@@ -1,7 +1,6 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import { DateTime, IANAZone } from "luxon";
-import { labelCover, storeBanners } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import { normalizeLocale, tryParseDuration } from "@/duration";
@@ -232,10 +231,6 @@ export async function applyConfig(
 
 	// The dates of the events depend on these values: they must be recreated
 	if (changes.hhmm || changes.zone || changes.blockMs) {
-		// Save the banners while the covers of the events still exist
-		s.banners = await storeBanners(guild.id, s.banners ?? {}, (label) =>
-			labelCover(guild, g, scheduleId, label)
-		);
 		await deleteFutureEvents(guild, g, scheduleId);
 	} else await updateFutureEvents(guild, g, scheduleId, changes);
 

@@ -1,6 +1,5 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
-import { pruneBanners } from "@/banners";
 import type { EClient } from "@/client";
 import { getSettings } from "@/utils";
 import { deleteDiscordEvent } from "./events";
@@ -35,7 +34,6 @@ export async function deleteSchedule(
 	}
 
 	client.settings.set(guild.id, g);
-	await pruneBanners(guild.id, g);
 	return failed;
 }
 

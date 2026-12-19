@@ -1,6 +1,5 @@
 import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
-import { labelCover, pruneBanners, storeBanners } from "@/banners";
 import { createEvent } from "@/buffer";
 import type { EClient } from "@/client";
 import {
@@ -302,14 +301,10 @@ async function confirmWizard(
 	client.wizards.delete(wizardKey(state.guildId, state.userId));
 	await interaction.deferUpdate();
 
-	const banners = await storeBanners(
-		guild.id,
-		pickLabels(state.banners, labels),
-		(label) =>
-			editingScheduleId &&
-			labelCover(guild, client.settings.get(guild.id)!, editingScheduleId, label)
-	);
-	const content = { description: pickLabels(state.descriptions, labels), banners };
+	const content = {
+		description: pickLabels(state.descriptions, labels),
+		banners: pickLabels(state.banners, labels),
+	};
 	const g = client.settings.get(guild.id)!;
 	let scheduleId: string;
 
@@ -344,7 +339,6 @@ async function confirmWizard(
 		Object.assign(result.schedule, content);
 	}
 	client.settings.set(guild.id, g);
-	await pruneBanners(guild.id, g);
 
 	await interaction.editReply(
 		panelMessage([

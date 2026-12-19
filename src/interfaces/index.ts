@@ -61,7 +61,6 @@ type StartSpec = { hhmm: string; zone: string };
 export type BannerSpec = {
 	url: string;
 	contentType: string | null;
-	file?: string; // name of the copy saved on the disk
 };
 
 export type Schedule = {
