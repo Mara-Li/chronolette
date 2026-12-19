@@ -1,6 +1,6 @@
-# Welcome to Chronomage! 🎉
+# Welcome to Chronolette! 🎉
 
-Chronomage automates recurring Discord Scheduled Events with dynamic content (dates, counters, weather).
+Chronolette automates recurring Discord Scheduled Events with dynamic content (dates, counters, weather).
 
 ## Quick start
 

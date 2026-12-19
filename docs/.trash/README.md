@@ -8,4 +8,4 @@
 
 ---
 
-Report bugs via [GitHub Issues](https://github.com/Mara-Li/chronomage/issues).
+Report bugs via [GitHub Issues](https://github.com/Mara-Li/chronolette/issues).

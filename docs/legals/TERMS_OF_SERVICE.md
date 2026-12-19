@@ -1,13 +1,13 @@
-# Terms of Service for Chronomage
+# Terms of Service for Chronolette
 **Last Updated: October 25, 2025**
 
 ## 1. Acceptance of Terms
-By inviting, accessing, or using Chronomage ("the Bot", "Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, you must not use the Bot.
+By inviting, accessing, or using Chronolette ("the Bot", "Service"), you agree to be bound by these Terms of Service ("Terms"). If you do not agree to these Terms, you must not use the Bot.
 
-These Terms constitute a legally binding agreement between you (whether as an individual or on behalf of a Discord server) and the operators of Chronomage.
+These Terms constitute a legally binding agreement between you (whether as an individual or on behalf of a Discord server) and the operators of Chronolette.
 
 ## 2. Description of Service
-Chronomage is a Discord bot that provides automated creation and management of recurring scheduled events. The Service includes:
+Chronolette is a Discord bot that provides automated creation and management of recurring scheduled events. The Service includes:
 
 - Creation of recurring Discord scheduled events
 - Management tools for schedules (list, pause, cancel)
@@ -17,7 +17,7 @@ Chronomage is a Discord bot that provides automated creation and management of r
 - Multi-language support (English and French)
 
 ## 3. Eligibility
-To use Chronomage, you must:
+To use Chronolette, you must:
 
 - Be at least 13 years old (or the minimum age required in your jurisdiction)
 - Have a valid Discord account
@@ -77,7 +77,7 @@ You must NOT:
 
 ## 6. Bot Availability and Modifications
 ### 6.1 Service Availability
-We strive to keep Chronomage operational, but:
+We strive to keep Chronolette operational, but:
 - We do not guarantee 100% uptime or availability
 - The Bot may be temporarily unavailable for maintenance, updates, or due to technical issues
 - We may modify, suspend, or discontinue features at any time
@@ -95,7 +95,7 @@ THE BOT IS PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, E
 
 ## 7. Data and Privacy
 ### 7.1 Data Collection
-By using Chronomage, you acknowledge and consent to:
+By using Chronolette, you acknowledge and consent to:
 - Collection and storage of server IDs, user IDs, and interaction data
 - Storage of schedule configurations and event content you create
 - Processing of data necessary to provide the Service
@@ -117,7 +117,7 @@ While we implement security measures to protect your data:
 
 ## 8. Third-Party Services
 ### 8.1 Discord
-Chronomage operates within Discord and relies on Discord's platform:
+Chronolette operates within Discord and relies on Discord's platform:
 - Discord's Terms of Service apply to your use of Discord
 - We are not responsible for Discord's actions or policies
 - Discord may change APIs or policies that affect the Bot
@@ -136,7 +136,7 @@ Event content may include external links or images:
 
 ## 9. Intellectual Property
 ### 9.1 Bot Ownership
-Chronomage, including its code, design, and functionality, is owned by its developers and protected by intellectual property laws. You may not:
+Chronolette, including its code, design, and functionality, is owned by its developers and protected by intellectual property laws. You may not:
 - Copy, modify, or distribute the Bot's code without permission
 - Claim ownership of the Bot or its features
 - Remove or alter copyright notices or attributions
@@ -268,7 +268,7 @@ For questions, concerns, or notices regarding these Terms:
 - **Legal Notices:** Use contact information provided in documentation
 
 ## 17. Acknowledgment
-By using Chronomage, you acknowledge that:
+By using Chronolette, you acknowledge that:
 
 - You have read and understood these Terms of Service
 - You have read and understood the Privacy Policy
@@ -304,7 +304,7 @@ By using Chronomage, you acknowledge that:
 ---
 
 ## Acceptance
-**BY USING CHRONOMAGE, YOU INDICATE YOUR ACCEPTANCE OF THESE TERMS OF SERVICE. IF YOU DO NOT ACCEPT THESE TERMS, YOU MUST NOT USE THE BOT.**
+**BY USING CHRONOLETTE, YOU INDICATE YOUR ACCEPTANCE OF THESE TERMS OF SERVICE. IF YOU DO NOT ACCEPT THESE TERMS, YOU MUST NOT USE THE BOT.**
 
 ---
 

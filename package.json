@@ -1,5 +1,5 @@
 {
-	"name": "chronomage",
+	"name": "chronolette",
 	"version": "1.2.0",
 	"private": "true",
 	"description": "",
@@ -15,10 +15,10 @@
 		"prerelease": "pnpm run build",
 		"release": "commit-and-tag-version",
 		"start": "pm2 start pm2.config.cjs",
-		"stop": "pm2 stop chronomage",
+		"stop": "pm2 stop chronolette",
 		"prerestart": "pnpm run build",
-		"restart": "pm2 restart chronomage",
-		"delete": "pm2 delete chronomage",
+		"restart": "pm2 restart chronolette",
+		"delete": "pm2 delete chronolette",
 		"dev": "tsx watch --clear-screen=false src/index.ts",
 		"dev:prod": "cross-env ENV=production tsx watch --clear-screen=false src/index.ts",
 		"test": "vitest run test"

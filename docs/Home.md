@@ -12,7 +12,7 @@
 4. **Add dynamic content**: `/variables config date|count|weather`
 
 # Support
-- [GitHub](https://github.com/Mara-Li/chronomage)
-- [Issue]([https://github.com/Mara-Li/chronomage](https://github.com/Mara-Li/chronomage/issues?q=sort%3Aupdated-desc+is%3Aissue+is%3Aopen))
+- [GitHub](https://github.com/Mara-Li/chronolette)
+- [Issue]([https://github.com/Mara-Li/chronolette](https://github.com/Mara-Li/chronolette/issues?q=sort%3Aupdated-desc+is%3Aissue+is%3Aopen))
 
 > [!warning] Even if I used IA, majority of the code was re-read and rewritten with human brain (mine). Vibe coding PR and issue will be closed.

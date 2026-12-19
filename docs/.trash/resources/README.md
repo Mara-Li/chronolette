@@ -2,11 +2,11 @@
 
 ## General
 
-### What is Chronomage?
+### What is Chronolette?
 
-Chronomage is a Discord bot that automatically creates and manages recurring scheduled events. Define a pattern once, and the bot maintains future events automatically.
+Chronolette is a Discord bot that automatically creates and manages recurring scheduled events. Define a pattern once, and the bot maintains future events automatically.
 
-### Is Chronomage free to use?
+### Is Chronolette free to use?
 
 Yes, completely free with no premium features or paid tiers.
 

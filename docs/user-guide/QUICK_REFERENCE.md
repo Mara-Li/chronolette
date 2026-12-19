@@ -1,5 +1,5 @@
 # Quick Reference
-Essential Chronomage commands and syntax at a glance.
+Essential Chronolette commands and syntax at a glance.
 
 ## [Schedule](commands/schedule.md)
 > [!example]

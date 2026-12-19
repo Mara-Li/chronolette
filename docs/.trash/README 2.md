@@ -1,10 +1,10 @@
-# Chronomage Documentation
+# Chronolette Documentation
 
-Chronomage is a Discord bot that automates recurring scheduled events with dynamic placeholders (dates, counters and weather).
+Chronolette is a Discord bot that automates recurring scheduled events with dynamic placeholders (dates, counters and weather).
 
 ## For users
 
-📖 **[User Guide](./user-guide/README.md)** — Complete guide for using Chronomage
+📖 **[User Guide](./user-guide/README.md)** — Complete guide for using Chronolette
 - [Getting Started](user-guide/getting-started.md)
 - [Core Concepts](user-guide/core-concepts.md)
 - [Creating Your First Schedule](user-guide/creating-your-first-schedule.md)
@@ -40,4 +40,4 @@ Chronomage is a Discord bot that automates recurring scheduled events with dynam
 
 The bot supports **English** and **Français**. Set the language with `/settings language`.
 
-For the latest updates, visit the [GitHub repository](https://github.com/Mara-Li/chronomage).
+For the latest updates, visit the [GitHub repository](https://github.com/Mara-Li/chronolette).
