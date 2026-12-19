@@ -1,0 +1,286 @@
+import * as Djs from "discord.js";
+import type { TFunction } from "i18next";
+import { DateTime } from "luxon";
+import { labelAt, ongoingBlock } from "@/buffer/utils";
+import {
+	bannerGallery,
+	button,
+	buttonRow,
+	COLORS,
+	separator,
+	text,
+} from "@/commands/components";
+import { scheduleLabels, scheduleSettings } from "@/commands/schedule/panel";
+import type { ScheduleSettings, WizardState } from "@/interface";
+import { BANNER_EXTENSIONS } from "@/utils";
+
+/** Prefix of every component of the wizard: `wizard:<action>:<userId>:<startedAt>` */
+export const WIZARD_PREFIX = "wizard";
+
+export type WizardAction =
+	| "previous"
+	| "next"
+	| "modify"
+	| "add"
+	| "remove"
+	| "blocks"
+	| "summary"
+	| "settings"
+	| "startDate"
+	| "ongoing"
+	| "ignore"
+	| "confirm"
+	| "cancel"
+	// modals
+	| "block"
+	| "saveSettings"
+	| "saveStartDate";
+
+export const MAX_BLOCKS = 20;
+
+type WizardId = Pick<WizardState, "userId" | "startedAt">;
+
+export function wizardId(action: WizardAction, state: WizardId, index?: number) {
+	const id = `${WIZARD_PREFIX}:${action}:${state.userId}:${state.startedAt}`;
+	return index === undefined ? id : `${id}:${index}`;
+}
+
+/** Day of the first event: today unless another one was chosen */
+export function anchorOf(state: WizardState) {
+	const zone = state.settings?.start.zone ?? state.zone;
+	return state.anchorISO ?? DateTime.now().setZone(zone).toISODate()!;
+}
+
+/** Modal to fill the block `index` (1-based), with its current values */
+export function buildBlockModal(state: WizardState, index: number, ul: TFunction) {
+	const label: string | undefined = state.labels[index - 1];
+	const description = label && state.descriptions[label];
+
+	const labelInput = new Djs.TextInputBuilder()
+		.setCustomId("label")
+		.setStyle(Djs.TextInputStyle.Short)
+		.setMaxLength(100)
+		.setRequired(true);
+	if (label) labelInput.setValue(label);
+
+	const descriptionInput = new Djs.TextInputBuilder()
+		.setCustomId("description")
+		.setStyle(Djs.TextInputStyle.Paragraph)
+		.setMaxLength(1000)
+		.setRequired(false)
+		.setPlaceholder(ul("modals.description"));
+	if (description) descriptionInput.setValue(description);
+
+	const modal = new Djs.ModalBuilder()
+		.setCustomId(wizardId("block", state, index))
+		.setTitle(ul("wizard.block", { index }))
+		.addLabelComponents(
+			new Djs.LabelBuilder()
+				.setLabel(ul("common.label"))
+				.setDescription(ul("modals.placeholder"))
+				.setTextInputComponent(labelInput),
+			new Djs.LabelBuilder()
+				.setLabel(ul("common.description"))
+				.setDescription(ul("modals.placeholder"))
+				.setTextInputComponent(descriptionInput),
+			new Djs.LabelBuilder()
+				.setLabel(ul("modals.scheduleEvent.image.label"))
+				.setDescription(ul("modals.scheduleEvent.image.description"))
+				.setFileUploadComponent((input) =>
+					input
+						.setCustomId("image")
+						.setRequired(false)
+						.setMaxValues(1)
+						.setFileTypes(...BANNER_EXTENSIONS)
+				)
+		);
+	if (label && state.banners[label])
+		modal.addLabelComponents(
+			new Djs.LabelBuilder()
+				.setLabel(ul("wizard.removeBanner"))
+				.setCheckboxComponent((input) => input.setCustomId("removeBanner"))
+		);
+	return modal;
+}
+
+export function buildStartDateModal(state: WizardState, ul: TFunction) {
+	return new Djs.ModalBuilder()
+		.setCustomId(wizardId("saveStartDate", state))
+		.setTitle(ul("wizard.startDate"))
+		.addLabelComponents(
+			new Djs.LabelBuilder()
+				.setLabel(ul("anchor.description"))
+				.setDescription(ul("wizard.startDateHelp"))
+				.setTextInputComponent((input) =>
+					input
+						.setCustomId("startDate")
+						.setStyle(Djs.TextInputStyle.Short)
+						.setMaxLength(50)
+						.setValue(anchorOf(state))
+				)
+		);
+}
+
+/** Panel of the wizard: the invalid settings, the summary or the current block */
+export function buildWizardPanel(state: WizardState, ul: TFunction, locale: string) {
+	if (state.error || !state.settings) return buildInvalidSettings(state, ul);
+	if (!state.labels.length) return buildNoBlock(state, ul);
+	return state.view === "summary"
+		? buildSummary(state, state.settings, ul, locale)
+		: buildBlock(state, ul);
+}
+
+function title(state: WizardState, ul: TFunction, subtitle: string) {
+	const name = state.editingScheduleId
+		? ul("wizard.editTitle", { scheduleId: state.editingScheduleId })
+		: ul("modals.title");
+	return text(`## ${name}\n-# ${subtitle}`);
+}
+
+function wizardButton(
+	action: WizardAction,
+	state: WizardState,
+	label: string,
+	style = Djs.ButtonStyle.Secondary
+) {
+	return button(wizardId(action, state), label).setStyle(style);
+}
+
+function buildInvalidSettings(state: WizardState, ul: TFunction) {
+	const buttons = [
+		wizardButton("settings", state, ul("wizard.fix"), Djs.ButtonStyle.Primary),
+	];
+	// The previous settings are still there when they were being changed
+	if (state.settings) buttons.push(wizardButton("ignore", state, ul("wizard.ignore")));
+	return [
+		new Djs.ContainerBuilder()
+			.setAccentColor(COLORS.danger)
+			.addTextDisplayComponents(
+				title(state, ul, ul("config.title")),
+				text(`⚠️ ${state.error ?? ul("error.noLocation")}\n-# ${ul("wizard.kept")}`)
+			)
+			.addActionRowComponents(buttonRow(...buttons, cancelButton(state, ul))),
+	];
+}
+
+function buildNoBlock(state: WizardState, ul: TFunction) {
+	const buttons = [
+		wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary).setEmoji("➕"),
+	];
+	if (!state.editingScheduleId)
+		buttons.push(wizardButton("settings", state, ul("list.config")).setEmoji("⚙️"));
+	return [
+		new Djs.ContainerBuilder()
+			.setAccentColor(COLORS.info)
+			.addTextDisplayComponents(title(state, ul, ul("wizard.empty")))
+			.addActionRowComponents(buttonRow(...buttons, cancelButton(state, ul))),
+	];
+}
+
+function buildBlock(state: WizardState, ul: TFunction) {
+	const { current, labels } = state;
+	const total = labels.length;
+	const label = labels[current - 1];
+	const description = state.descriptions[label];
+
+	const container = new Djs.ContainerBuilder()
+		.setAccentColor(COLORS.info)
+		.addTextDisplayComponents(
+			title(state, ul, ul("wizard.step", { current, total })),
+			text(`### ${label}\n${description || `-# ${ul("wizard.noDescription")}`}`)
+		);
+	const gallery = bannerGallery([label], state.banners);
+	if (gallery) container.addMediaGalleryComponents(gallery);
+
+	const progress = labels.map((l, i) => {
+		const line = `${i + 1}. \`${l}\``;
+		return i === current - 1 ? `**${line}**` : line;
+	});
+	container
+		.addSeparatorComponents(separator())
+		.addTextDisplayComponents(text(progress.join("\n")))
+		.addSeparatorComponents(separator())
+		.addActionRowComponents(
+			buttonRow(
+				wizardButton("previous", state, ul("common.previous")).setDisabled(current === 1),
+				wizardButton("next", state, ul("common.next")).setDisabled(current === total),
+				wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
+				wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️")
+			),
+			buttonRow(
+				wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary)
+					.setEmoji("➕")
+					.setDisabled(total >= MAX_BLOCKS),
+				wizardButton("summary", state, ul("wizard.summary"), Djs.ButtonStyle.Success),
+				cancelButton(state, ul)
+			)
+		);
+	return [container];
+}
+
+function buildSummary(
+	state: WizardState,
+	settings: ScheduleSettings,
+	ul: TFunction,
+	locale: string
+) {
+	const container = new Djs.ContainerBuilder()
+		.setAccentColor(COLORS.active)
+		.addTextDisplayComponents(
+			title(state, ul, ul("wizard.summary")),
+			text(
+				scheduleSettings(
+					{ ...settings, anchor: anchorOf(state), createdBy: state.createdBy },
+					ul,
+					locale
+				)
+			)
+		)
+		.addSeparatorComponents(separator())
+		.addTextDisplayComponents(text(scheduleLabels(state.labels, state.descriptions, ul)));
+	const gallery = bannerGallery(state.labels, state.banners);
+	if (gallery) container.addMediaGalleryComponents(gallery);
+	container.addSeparatorComponents(separator());
+
+	// An edition only concerns the blocks: the settings have their own modal
+	if (state.editingScheduleId)
+		container.addTextDisplayComponents(text(`-# ${ul("wizard.editWarning")}`));
+	else {
+		const buttons = [
+			wizardButton("settings", state, ul("list.config")).setEmoji("⚙️"),
+			wizardButton("startDate", state, ul("wizard.startDate")).setEmoji("📅"),
+		];
+		const ongoing = ongoingBlock({ ...settings, anchorISO: anchorOf(state) });
+		if (ongoing) {
+			const isOn = state.createOngoing;
+			const label = labelAt(state, ongoing.index).replaceAll("`", "'");
+			const help = isOn ? ul("wizard.ongoingOn") : ul("wizard.ongoingOff");
+			container.addTextDisplayComponents(
+				text(`⏳ ${ul("wizard.ongoing", { label })}\n-# ${help}`)
+			);
+			buttons.push(
+				wizardButton(
+					"ongoing",
+					state,
+					ul("wizard.createOngoing"),
+					isOn ? Djs.ButtonStyle.Success : Djs.ButtonStyle.Secondary
+				).setEmoji(isOn ? "✅" : "⬜")
+			);
+		}
+		container.addActionRowComponents(buttonRow(...buttons));
+	}
+	container.addActionRowComponents(
+		buttonRow(
+			wizardButton("blocks", state, ul("wizard.blocks")),
+			wizardButton("confirm", state, ul("wizard.confirm"), Djs.ButtonStyle.Success),
+			cancelButton(state, ul)
+		)
+	);
+	return [container];
+}
+
+function cancelButton(state: WizardState, ul: TFunction) {
+	return button(wizardId("cancel", state), ul("common.cancel")).setStyle(
+		Djs.ButtonStyle.Danger
+	);
+}
