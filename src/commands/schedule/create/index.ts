@@ -1,50 +1,52 @@
 import * as Djs from "discord.js";
 import humanId from "human-id";
 import type { TFunction } from "i18next";
-import { DateTime } from "luxon";
+import { DateTime, IANAZone } from "luxon";
 import { computeInitialBlockIndex } from "@/buffer/utils";
 import type { EClient } from "@/client";
-import { startWizardFromSlash } from "@/commands/schedule/create/wizard";
-import { anchorIsoDate } from "@/commands/template/date";
-import { parseDurationLocalized } from "@/duration";
-import type { EventGuildData, Schedule } from "@/interface";
+import { replyError } from "@/commands/components";
+import { editableDuration, parseAnchor } from "@/commands/schedule/config";
+import { startCreation } from "@/commands/schedule/create/wizard";
+import type {
+	ConfigValues,
+	EventGuildData,
+	Schedule,
+	ScheduleSettings,
+} from "@/interface";
 import { DEFAULT_ZONE } from "@/interface/constant";
 import { t, tFn } from "@/localization";
+import { getSettings } from "@/utils";
+
+/** Starting values of the modal */
+const DEFAULT_BLOCK = 86400000;
+const DEFAULT_LENGTH = 7200000;
+const DEFAULT_START = "21:00";
 
 export function createSchedule(
 	g: EventGuildData,
 	args: {
-		guildId: string;
 		labels: string[]; // ["A","B"] ou ["A","A","B","B"] etc.
-		blocMs: number; // ms
-		startHHMM: string; // "21:00"
-		lenMs: number; // ms
+		settings: ScheduleSettings;
 		anchorISO?: string; // "YYYY-MM-DD"
+		createOngoing?: boolean;
 		createdBy: string;
-		zone?: string;
-		location: string;
-		locationType: Djs.GuildScheduledEventEntityType;
 	}
 ) {
-	const zone = args.zone ?? g.settings?.zone ?? DEFAULT_ZONE;
-	const anchorISO = args.anchorISO ?? DateTime.now().setZone(zone).toISODate()!;
-	const blockMs = args.blocMs;
-	const lenMs = args.lenMs;
+	const { labels, settings, createdBy } = args;
+	const { blockMs, start } = settings;
+	const anchorISO = args.anchorISO ?? DateTime.now().setZone(start.zone).toISODate()!;
 
 	const scheduleId = humanId({ separator: "-", capitalize: false });
 	const s: Schedule = {
+		...settings,
 		scheduleId,
-		labels: args.labels,
-		blockMs,
-		start: { hhmm: args.startHHMM, zone },
-		lenMs,
+		labels,
 		anchorISO,
-		nextBlockIndex: computeInitialBlockIndex(anchorISO, blockMs, zone, args.startHHMM),
+		nextBlockIndex: computeInitialBlockIndex(anchorISO, blockMs, start.zone, start.hhmm),
+		createOngoing: args.createOngoing,
 		active: true,
-		createdBy: args.createdBy,
+		createdBy,
 		createdAt: Date.now(),
-		location: args.location,
-		locationType: args.locationType,
 	};
 
 	g.schedules[scheduleId] = s;
@@ -52,44 +54,46 @@ export function createSchedule(
 	return { scheduleId, schedule: s };
 }
 
+/**
+ * Every option is optional: they only prefill the settings, which are asked with a modal
+ * unless all the needed ones are given.
+ */
 export async function handleCreate(
 	interaction: Djs.ChatInputCommandInteraction,
 	client: EClient
 ) {
-	const { ul, locale } = tFn(
-		interaction.locale,
-		interaction.guild!,
-		client.settings.get(interaction.guild!.id)!
-	);
-	const total = interaction.options.getInteger(t("count.name"), true);
+	const guild = interaction.guild!;
+	const data = getSettings(client, guild, interaction.locale);
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const { options } = interaction;
 
-	const date = client.settings.get(interaction.guild!.id)?.templates.date;
 	const zone =
-		interaction.options.getString(t("timezone.name")) || date?.timezone || "UTC";
+		options.getString(t("timezone.name")) ?? data.settings?.zone ?? DEFAULT_ZONE;
+	if (!IANAZone.isValidZone(zone))
+		return replyError(interaction, ul("error.invalidTimezone", { tz: zone }));
 
-	// Validate inputs here if necessary, e.g., check date formats, timezones, etc.
+	let anchorISO: string | undefined;
+	const day = options.getString(t("anchor.name"));
+	if (day) {
+		const result = parseAnchor(day, zone, ul, locale, data.templates.date.format);
+		if ("error" in result) return replyError(interaction, result.error);
+		anchorISO = result.anchorISO;
+	}
 
-	const timeData = await getTimes(interaction, ul, locale);
-	if (!timeData) return;
-	const { blocMs, lenMs, startHHMM } = timeData;
-	const anchor = anchorIsoDate(interaction, ul, zone, locale, date);
-	if (!anchor) return; //anchorIsoDate already replied with error
-
-	const locationData = await getLocation(interaction, ul);
-	if (!locationData) return;
-	const { finalLocation, locationType } = locationData;
-
-	const modal = await startWizardFromSlash(interaction, client, {
-		total,
-		blocMs,
-		startHHMM,
-		lenMs,
-		anchorISO: anchor,
-		zone,
-		location: finalLocation!,
-		locationType,
-	});
-	return await interaction.showModal(modal);
+	const block = options.getString(t("bloc.name"));
+	const len = options.getString(t("common.len"));
+	const hhmm = options.getString(t("common.start"));
+	const locationText = options.getString(t("location.string.name"));
+	const channel = options.getChannel(t("location.vocal.name"));
+	const draft: ConfigValues = {
+		block: block ?? editableDuration(DEFAULT_BLOCK, locale),
+		len: len ?? editableDuration(DEFAULT_LENGTH, locale),
+		start: `${hhmm ?? DEFAULT_START} ${zone}`,
+		locationText: locationText ?? "",
+		channel: channel ? { id: channel.id, type: channel.type } : undefined,
+	};
+	const isFilled = !!(block && len && hhmm && (locationText || channel));
+	return startCreation(interaction, client, { draft, zone, anchorISO, isFilled });
 }
 
 export async function getLocation(
@@ -126,39 +130,4 @@ export async function getLocation(
 		return false;
 	}
 	return { finalLocation: finalLocation!, locationType };
-}
-
-export async function getTimes(
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction,
-	locale: string
-) {
-	const blocStr = interaction.options.getString(t("bloc.name"), true);
-	const startHHMM = interaction.options.getString(t("common.start"), true);
-	const lenStr = interaction.options.getString(t("common.len"), true);
-	const blocMs = parseDurationLocalized(blocStr, locale);
-	const lenMs = parseDurationLocalized(lenStr, locale);
-	if (!blocMs || blocMs <= 0) {
-		await interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.invalidBlock", { blocStr }),
-		});
-		return false;
-	}
-	if (!lenMs || lenMs <= 0) {
-		await interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.invalidLength", { lenStr }),
-		});
-		return false;
-	}
-	//validate time with regex HH:MM
-	if (!/^\d{2}:\d{2}$/.test(startHHMM)) {
-		await interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.invalidStartTime", { startHHMM }),
-		});
-		return false;
-	}
-	return { blocMs, lenMs, startHHMM };
 }

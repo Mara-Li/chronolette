@@ -19,33 +19,20 @@ export const schedule = {
 		.setDescriptions("schedule.description")
 		.setContexts(Djs.InteractionContextType.Guild)
 		.setIntegrationTypes(Djs.ApplicationIntegrationType.GuildInstall)
+		.setDefaultMemberPermissions(Djs.PermissionFlagsBits.ManageEvents)
 		//CREATE SUBCOMMAND
 		.addSubcommand((sub) =>
 			sub
 				.setNames("schedule.create.name")
 				.setDescriptions("schedule.create.description")
-				.addIntegerOption((o) =>
-					o
-						.setNames("count.name")
-						.setDescriptions("count.description")
-						.setRequired(true)
-						.setMinValue(1)
-						.setMaxValue(20)
-				)
 				.addStringOption((s) =>
-					s.setNames("bloc.name").setDescriptions("bloc.description").setRequired(true)
+					s.setNames("bloc.name").setDescriptions("bloc.description")
 				)
 				.addStringOption((o) =>
-					o
-						.setNames("common.start")
-						.setDescriptions("schedule.create.start")
-						.setRequired(true)
+					o.setNames("common.start").setDescriptions("schedule.create.start")
 				)
 				.addStringOption((o) =>
-					o
-						.setNames("common.len")
-						.setDescriptions("schedule.create.len.description")
-						.setRequired(true)
+					o.setNames("common.len").setDescriptions("schedule.create.len.description")
 				)
 				.addStringOption((o) =>
 					o
@@ -162,13 +149,6 @@ export const schedule = {
 								.setDescriptions("schedule.edit.id")
 								.setAutocomplete(true)
 								.setRequired(true)
-						)
-						.addIntegerOption((o) =>
-							o
-								.setNames("count.name")
-								.setDescriptions("count.description")
-								.setMinValue(1)
-								.setMaxValue(20)
 						)
 				)
 		),

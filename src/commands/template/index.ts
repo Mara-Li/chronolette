@@ -239,7 +239,7 @@ export const template = {
 
 		switch (subcommand) {
 			case t("weather.name"):
-				return weather(client, interaction, ul, settings, locale);
+				return weather(client, interaction, ul, locale);
 			case t("common.date"):
 				return date(client, interaction, ul, settings);
 			case t("count.name"):
@@ -365,13 +365,17 @@ async function displayTemplateChannels(
 	if (!type) {
 		//on affiche tout
 		if (settings.renameChannels && settings.renameChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.rename"));
+			finalMessage.push(
+				ul("template.channels.display.rename", { count: settings.renameChannels.size })
+			);
 			for (const [channelId, template] of settings.renameChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
 		}
 		if (settings.textChannels && settings.textChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.send"));
+			finalMessage.push(
+				ul("template.channels.display.send", { count: settings.textChannels.size })
+			);
 			for (const [channelId, template] of settings.textChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
@@ -386,7 +390,9 @@ async function displayTemplateChannels(
 	} else if (type === "rename") {
 		//on affiche les rename
 		if (settings.renameChannels && settings.renameChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.rename"));
+			finalMessage.push(
+				ul("template.channels.display.rename", { count: settings.renameChannels.size })
+			);
 			for (const [channelId, template] of settings.renameChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
@@ -403,7 +409,9 @@ async function displayTemplateChannels(
 	} else if (type === "send") {
 		//on affiche les send
 		if (settings.textChannels && settings.textChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.send"));
+			finalMessage.push(
+				ul("template.channels.display.send", { count: settings.textChannels.size })
+			);
 			for (const [channelId, template] of settings.textChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}

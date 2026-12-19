@@ -21,7 +21,8 @@ export async function handlePause(
 	}
 	return interaction.reply(ul("pause.success", { scheduleId }));
 }
-function setScheduleActive(
+
+export function setScheduleActive(
 	guildId: string,
 	scheduleId: string,
 	active: boolean,

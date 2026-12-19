@@ -61,6 +61,7 @@ type StartSpec = { hhmm: string; zone: string };
 export type BannerSpec = {
 	url: string;
 	contentType: string | null;
+	file?: string; // name of the copy saved on the disk
 };
 
 export type Schedule = {
@@ -71,6 +72,7 @@ export type Schedule = {
 	lenMs: number; // parse-duration
 	anchorISO: string; // YYYY-MM-DD (start of local day)
 	nextBlockIndex: number;
+	createOngoing?: boolean; // the block already started still has to be created
 	active: boolean;
 	createdBy: string;
 	createdAt: number;
@@ -112,37 +114,38 @@ export type EventGuildData = {
 	textChannels?: ChannelTextT;
 };
 
+/** Part of a schedule edited by the modal of the settings */
+export type ScheduleSettings = Pick<
+	Schedule,
+	"blockMs" | "lenMs" | "start" | "location" | "locationType"
+>;
+
+/** Raw content of the modal of the settings */
+export type ConfigValues = {
+	block: string;
+	len: string;
+	start: string; // "21:00 Europe/Paris"
+	locationText: string;
+	channel?: { id: string; type: Djs.ChannelType };
+};
+
 export type WizardState = {
 	guildId: string;
 	userId: string;
-	total: number;
-	current: number; // current index (1-based)
-	base: {
-		blocMs: number;
-		startHHMM: string;
-		lenMs: number;
-		anchorISO?: string;
-		zone?: string;
-	};
+	view: "blocks" | "summary";
+	current: number; // displayed block (1-based)
+	zone: string; // used when the settings don't give any
+	settings?: ScheduleSettings; // undefined until valid ones are given
+	draft?: ConfigValues; // last input, kept to be corrected
+	error?: string; // why the draft is invalid
+	anchorISO?: string; // today by default
+	createOngoing?: boolean; // also create the block already started, if any
 	labels: string[];
 	descriptions: Record<string, string>;
+	banners: Record<string, BannerSpec>;
 	createdBy: string;
 	startedAt: number;
-	location: string;
-	locationType: Djs.GuildScheduledEventEntityType;
-	banners: Record<string, BannerSpec>;
 	editingScheduleId?: string; // If set, we're editing an existing schedule
-};
-
-export type WizardOptions = {
-	total: number;
-	blocMs: number;
-	startHHMM: string;
-	lenMs: number;
-	anchorISO?: string;
-	zone?: string;
-	location: string;
-	locationType: Djs.GuildScheduledEventEntityType;
 };
 
 /**

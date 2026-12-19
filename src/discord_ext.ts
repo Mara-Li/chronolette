@@ -1,75 +1,75 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: Djs simplification */
 import * as Djs from "discord.js";
-import { cmdLn, t } from "@/localization";
+import { cmdLn, type TranslationKey, t } from "@/localization";
 
 declare module "discord.js" {
 	interface SlashCommandBuilder {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandSubcommandBuilder {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	// noinspection JSClassNamingConvention
 	interface SlashCommandSubcommandGroupBuilder {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandStringOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandBooleanOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandChannelOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandRoleOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandNumberOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandIntegerOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandMentionableOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandUserOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 
 	interface SlashCommandAttachmentOption {
-		setNames(key: string): this;
-		setDescriptions(key: string): this;
+		setNames(key: TranslationKey): this;
+		setDescriptions(key: TranslationKey): this;
 	}
 }
 
-const SET_NAMES_IMPL = function (this: any, key: string) {
+const SET_NAMES_IMPL = function (this: any, key: TranslationKey) {
 	return this.setName(t(key)).setNameLocalizations(cmdLn(key));
 };
 
-const SET_DESCRIPTIONS_IMPL = function (this: any, key: string) {
+const SET_DESCRIPTIONS_IMPL = function (this: any, key: TranslationKey) {
 	return this.setDescription(t(key)).setDescriptionLocalizations(cmdLn(key, true));
 };
 

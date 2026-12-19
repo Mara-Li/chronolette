@@ -2,7 +2,7 @@
 Manage placeholder templates used in event names and descriptions.
 
 # Config
-Configure a template. Run a subcommand with no options to display current settings; pass one or more options to update the template.
+Configure a template. Run a subcommand with no options to display a panel with the settings and the current value of every template, where each one can be paused or resumed; pass one or more options to update the template.
 
 ## Date
 Configure the `{{date}}` placeholder.
@@ -46,7 +46,7 @@ Pause or resume one or all template cron jobs.
 
 > [!usage]
 > `/variables switch (variable)`
-> - **`variables`** — which template to toggle ; choose between `date`, `count`, `weather`, or `all`
+> - **`variables`** — which template to toggle ; choose between `date`, `count`, `weather`, or `all` ; if omitted, the panel is shown
 
 # Channel
 Automatically rename channels or send messages whenever a template value changes.

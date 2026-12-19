@@ -5,37 +5,11 @@ import { WeatherDescribe } from "weather-describe";
 import type { EClient } from "@/client";
 import { setWeather } from "@/cron";
 import { normalizeLocale } from "@/duration";
-import type { EventGuildData, WeatherT } from "@/interface";
+import type { WeatherT } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
 import { defaultTemplate, getSettings } from "@/utils";
-
-function display(
-	interaction: Djs.ChatInputCommandInteraction,
-	settings: EventGuildData,
-	ul: TFunction
-) {
-	if (!interaction.guild) return;
-	const weather = settings?.templates?.weather;
-	const embed = new Djs.EmbedBuilder()
-		.setTitle(ul("weather.display.title"))
-		.setColor("Blue")
-		.addFields(
-			{
-				name: ul("weather.display.location"),
-				value: weather?.location ?? ul("common.not_set"),
-			},
-			{
-				name: ul("template.compute.name").toTitle().replace(/_/g, " "),
-				value: `\`${weather?.computeAtStart ? "✅" : "❌"}\``,
-			},
-			{
-				name: ul("common.cron").toTitle(),
-				value: `\`${weather?.cron ?? ul("common.not_set")}\``,
-			}
-		);
-	return interaction.reply({ embeds: [embed] });
-}
+import { displayVariables } from "./panel";
 
 async function set(
 	client: EClient,
@@ -52,11 +26,15 @@ async function set(
 	const temp = defaultTemplate();
 
 	const weather: WeatherT = {
+		...oldSettings,
 		location: location || oldSettings?.location || temp.weather.location,
 		computeAtStart:
-			computeAtStart || oldSettings?.computeAtStart || temp.weather.computeAtStart,
+			computeAtStart ?? oldSettings?.computeAtStart ?? temp.weather.computeAtStart,
 		cron: oldSettings?.cron || temp.weather.cron,
 	};
+
+	// The saved value is the one of the previous city
+	if (weather.location !== oldSettings?.location) weather.currentValue = undefined;
 
 	if (cron && cron !== "/") {
 		if (isValidCron(cron)) weather.cron = cron;
@@ -102,7 +80,6 @@ export function weather(
 	client: EClient,
 	interaction: Djs.ChatInputCommandInteraction,
 	ul: TFunction,
-	settings: EventGuildData,
 	locale: string
 ) {
 	if (!interaction.guild) return;
@@ -111,7 +88,7 @@ export function weather(
 	const computeAtStart = options.getBoolean(t("template.compute.name"));
 	const cron = options.getString(t("common.cron"));
 	if (!location && computeAtStart == null && !cron)
-		return display(interaction, settings, ul);
+		return displayVariables(interaction, client);
 
 	return set(client, interaction, ul, locale);
 }

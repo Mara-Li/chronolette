@@ -10,19 +10,21 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 	const settings = client.settings.get(guild.id);
 	const weather = settings?.templates.weather;
 	if (!weather) return;
-	const cron = weather.cron;
-	if (!cron || !weather.stopped) return;
+	// stop any existing job first: the cron may have been removed
 	if (WeatherJobs.has(guild.id)) {
 		const existingJob = WeatherJobs.get(guild.id);
 		existingJob?.stop();
 		WeatherJobs.delete(guild.id);
 	}
 
+	const cron = weather.cron;
+	if (!cron || weather.stopped) return;
+
 	const stableZone = settings.settings?.zone || "utc";
 
-	const job = new CronJob(
-		cron,
-		async () => {
+	const job = CronJob.from({
+		cronTime: cron,
+		onTick: async () => {
 			const liveSettings = client.settings.get(guild.id);
 			// Here we could call a function to update the weather
 			const liveCounter = liveSettings?.templates.weather;
@@ -58,9 +60,8 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 				return;
 			}
 		},
-		null,
-		true,
-		stableZone // <- timezone used by the CronJob itself
-	);
+		start: true,
+		timeZone: stableZone, // <- timezone used by the CronJob itself
+	});
 	WeatherJobs.set(guild.id, job);
 }

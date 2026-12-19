@@ -40,19 +40,25 @@ export function getSettings(
 			futurMinBlock: 2,
 			zone: DEFAULT_ZONE,
 		},
-	}
+	};
 	return client.settings.ensure(guild!.id, defaultData) ?? defaultData;
 }
 
-export function getBannerHash(
-	interaction: Djs.ModalSubmitInteraction
-): BannerSpec | undefined {
-	const banner = interaction.fields.getUploadedFiles("image", false);
-	if (!banner) return;
-	const file = banner.first();
-	if (!file) return;
-	return {
-		url: file.url,
-		contentType: file.contentType,
-	};
+/** Formats accepted by Discord for the cover of an event */
+const BANNER_TYPES = ["image/png", "image/jpeg", "image/gif"];
+/** Same formats, to filter the files in the modal: Discord only checks the extension there */
+export const BANNER_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif"] as const;
+
+/** Banner sent in a modal, or the name of the file if it can't be used as a cover */
+export function getUploadedBanner(interaction: Djs.ModalSubmitInteraction): {
+	banner?: BannerSpec;
+	invalidFile?: string;
+} {
+	const file = interaction.fields.getUploadedFiles("image", false)?.first();
+	if (!file) return {};
+	const { url, contentType, width } = file;
+	const type = contentType?.split(";")[0].trim().toLowerCase();
+	// Discord only gives a width to the files it can read as an image
+	if (!type || !BANNER_TYPES.includes(type) || !width) return { invalidFile: file.name };
+	return { banner: { url, contentType } };
 }

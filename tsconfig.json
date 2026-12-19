@@ -27,6 +27,7 @@
 		"sourceMap": false,
 		"paths": {
 			"@/root": ["./src/index.js"],
+			"@/banners": ["./src/banners.js"],
 			"@/client": ["./src/client"],
 			"@/interface": ["./src/interfaces/index.js"],
 			"@/interface/*": ["./src/interfaces/*"],

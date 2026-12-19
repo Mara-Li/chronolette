@@ -18,9 +18,9 @@ export function setDate(guild: Djs.Guild, client: EClient) {
 	}
 
 	const stableZone = counter.timezone || settings?.settings?.zone || "utc";
-	const job = new CronJob(
-		cron,
-		async () => {
+	const job = CronJob.from({
+		cronTime: cron,
+		onTick: async () => {
 			const liveSettings = client.settings.get(guild.id);
 			const liveCounter = liveSettings?.templates?.date;
 
@@ -52,10 +52,8 @@ export function setDate(guild: Djs.Guild, client: EClient) {
 				liveSettings?.textChannels
 			);
 		},
-		null,
-		true,
-		stableZone // <- timezone utilisée par le CronJob lui-même
-	);
+		start: true,
+		timeZone: stableZone, // <- timezone utilisée par le CronJob lui-même
+	});
 	DateJobs.set(guild.id, job);
-	job.start();
 }

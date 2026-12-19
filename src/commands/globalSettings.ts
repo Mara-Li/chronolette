@@ -1,7 +1,11 @@
 import "../discord_ext.js";
 import * as Djs from "discord.js";
+import { IANAZone } from "luxon";
 import type { EClient } from "@/client";
+import { panelMessage, replyError } from "@/commands/components";
 import { ln, t, tFn } from "@/localization";
+import { getSettings } from "@/utils";
+import { buildSettingsPanel, LANGUAGES, MAX_BUFFER } from "./settingsPanel";
 
 export const globalSettings = {
 	data: new Djs.SlashCommandBuilder()
@@ -9,6 +13,12 @@ export const globalSettings = {
 		.setDescriptions("globalSettings.description")
 		.setContexts(Djs.InteractionContextType.Guild)
 		.setIntegrationTypes(Djs.ApplicationIntegrationType.GuildInstall)
+		.setDefaultMemberPermissions(Djs.PermissionFlagsBits.ManageEvents)
+		.addSubcommand((sub) =>
+			sub
+				.setNames("globalSettings.display.name")
+				.setDescriptions("globalSettings.display.description")
+		)
 		.addSubcommand((sub) =>
 			sub
 				.setNames("timezone.name")
@@ -29,10 +39,7 @@ export const globalSettings = {
 						.setNames("globalSettings.language.name")
 						.setDescriptions("globalSettings.language.description")
 						.setRequired(true)
-						.addChoices(
-							{ name: "English", value: Djs.Locale.EnglishUS },
-							{ name: "Français", value: Djs.Locale.French }
-						)
+						.addChoices(...LANGUAGES)
 				)
 		)
 		.addSubcommand((sub) =>
@@ -45,6 +52,7 @@ export const globalSettings = {
 						.setDescriptions("globalSettings.minFuturBlock.description")
 						.setRequired(true)
 						.setMinValue(1)
+						.setMaxValue(MAX_BUFFER)
 				)
 		)
 		.addSubcommand((sub) =>
@@ -62,13 +70,14 @@ export const globalSettings = {
 		const subcommand = interaction.options.getSubcommand();
 
 		if (!interaction.guild) return;
-		const { ul } = tFn(
-			interaction.locale,
-			interaction.guild,
-			client.settings.get(interaction.guild.id)!
-		);
+		const data = getSettings(client, interaction.guild, interaction.locale);
+		const { ul, locale } = tFn(interaction.locale, interaction.guild, data);
+		if (subcommand === t("globalSettings.display.name"))
+			return interaction.reply(panelMessage(buildSettingsPanel(data, ul, locale)));
 		if (subcommand === t("timezone.name")) {
 			const timezone = interaction.options.getString(t("timezone.name"), true);
+			if (!IANAZone.isValidZone(timezone))
+				return replyError(interaction, ul("error.invalidTimezone", { tz: timezone }));
 			client.settings.set(interaction.guild.id, timezone, "settings.zone");
 			return interaction.reply(ul("globalSettings.timezone.set", { tz: timezone }));
 		}
@@ -77,15 +86,12 @@ export const globalSettings = {
 				t("globalSettings.language.name"),
 				true
 			) as Djs.Locale;
-			client.settings.set(interaction.guild.id, { language }, "settings");
+			client.settings.set(interaction.guild.id, language, "settings.language");
 			const ul = ln(language);
 			return interaction.reply(ul("globalSettings.language.set", { lang: language }));
 		}
 		if (subcommand === t("globalSettings.minFuturBlock.name")) {
-			const minFuturBlock = interaction.options.getInteger(
-				t("common.value"),
-				true
-			);
+			const minFuturBlock = interaction.options.getInteger(t("common.value"), true);
 			client.settings.set(interaction.guild.id, minFuturBlock, "settings.futurMinBlock");
 
 			return interaction.reply(

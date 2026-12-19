@@ -39,3 +39,13 @@ export function parseDurationLocalized(input: string, discordLocale?: string): n
 		parse.unit = prevUnit; // restore to avoid affecting other calls
 	}
 }
+
+/** Same as `parseDurationLocalized`, but gives null if the duration is invalid or not positive. */
+export function tryParseDuration(input: string, discordLocale?: string): number | null {
+	try {
+		const ms = parseDurationLocalized(input, discordLocale);
+		return ms > 0 ? ms : null;
+	} catch {
+		return null;
+	}
+}

@@ -3,6 +3,7 @@ import { CronJob } from "cron";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import { commandsList } from "@/commands";
+import { pruneWizards } from "@/commands/schedule/create/wizard";
 import { initAll } from "@/cron";
 import { VERSION } from "@/root";
 
@@ -13,6 +14,7 @@ export default (client: EClient): void => {
 		if (!client.user || !client.application || !process.env.CLIENT_ID) return;
 
 		console.info(`${client.user.username} is online; v.${VERSION}`);
+		pruneWizards(client);
 		const serializedCommands = commandsList.map((command) => command.data.toJSON());
 
 		// Register commands for all guilds concurrently
@@ -44,9 +46,9 @@ export default (client: EClient): void => {
 		await Promise.all(guildPromises);
 		console.info("All guilds registered.");
 		//create a cron job that runs every 5 minute to check all guilds
-		new CronJob(
-			"*/5 * * * *",
-			async () => {
+		CronJob.from({
+			cronTime: "*/5 * * * *",
+			onTick: async () => {
 				for (const guild of client.guilds.cache.values()) {
 					try {
 						await ensureBufferForGuild(client, guild.id);
@@ -55,8 +57,7 @@ export default (client: EClient): void => {
 					}
 				}
 			},
-			null,
-			true
-		).start();
+			start: true,
+		});
 	});
 };

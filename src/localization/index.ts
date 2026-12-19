@@ -1,6 +1,10 @@
 import * as Djs from "discord.js";
+import type { ParseKeys } from "i18next";
 import type { EventGuildData } from "@/interface";
 import i18next, { resources } from "./init";
+
+/** Any key of the translation files */
+export type TranslationKey = ParseKeys;
 
 export const t = i18next.getFixedT("en");
 
@@ -13,7 +17,7 @@ export function ln(userLang: Djs.Locale) {
 	return i18next.getFixedT(localeName?.[1] ?? "en");
 }
 
-export function cmdLn(key: string, toTitle?: boolean) {
+export function cmdLn(key: TranslationKey, toTitle?: boolean) {
 	const localized: Djs.LocalizationMap = {};
 	const allValidLocale = Object.entries(Djs.Locale);
 	const allTranslatedLanguages = Object.keys(resources).filter(

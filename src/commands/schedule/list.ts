@@ -1,173 +1,167 @@
-import dedent from "dedent";
 import * as Djs from "discord.js";
-import humanizeDuration from "humanize-duration";
-import type { TFunction } from "i18next";
-import { DateTime } from "luxon";
+import { labelCover } from "@/banners";
+import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
-import type { DateT, Schedule } from "@/interface";
-import { tFn } from "@/localization";
-import { normalizeLocale } from "../../duration";
+import {
+	canManage,
+	type PanelInteraction,
+	panelMessage,
+	replyError,
+} from "@/commands/components";
+import { t, tFn } from "@/localization";
+import { deleteSchedule, deletionMessage } from "./cancel";
+import {
+	applyConfig,
+	buildConfigModal,
+	configValues,
+	parseConfig,
+	readConfigModal,
+} from "./config";
+import { startEdition } from "./create/wizard";
+import { buildEmptyPanel, buildSchedulePanel, type PanelAction, panelId } from "./panel";
+import { setScheduleActive } from "./pause";
 
-function listUpcomingEventsForSchedule(
-	guildId: string,
-	scheduleId: string,
+/** Actions that only change what is displayed, hence allowed to everyone */
+const NAVIGATION: PanelAction[] = ["select", "show", "previous", "next"];
+
+/** Render a schedule, or the first one if it doesn't exist (anymore). */
+function render(
+	interaction: Djs.ChatInputCommandInteraction | PanelInteraction,
 	client: EClient,
-	limit = 5
+	scheduleId?: string | null,
+	confirmDelete = false
 ) {
-	return listAllUpcomingForSchedule(guildId, scheduleId, client).slice(0, limit);
-}
-
-type Part = { label: string; lines: string[]; upcoming: string[] };
-
-export function listAllUpcomingForSchedule(
-	guildId: string,
-	scheduleId: string,
-	client: EClient
-) {
-	const g = client.settings.get(guildId);
-	if (!g) return [];
-	const now = DateTime.now();
-	return Object.values(g.events)
-		.filter((e) => {
-			if (e.status !== "created" || e.scheduleId !== scheduleId) return false;
-			const eventStart = DateTime.fromISO(e.start.iso, { zone: e.start.zone });
-			return eventStart > now; // Only future events
+	const guild = interaction.guild!;
+	const data = client.settings.get(guild.id);
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const id =
+		scheduleId && data?.schedules?.[scheduleId]
+			? scheduleId
+			: Object.keys(data?.schedules ?? {})[0];
+	if (!data || !id) return panelMessage(buildEmptyPanel(ul));
+	return panelMessage(
+		buildSchedulePanel({
+			data,
+			scheduleId: id,
+			ul,
+			locale,
+			confirmDelete,
+			getCover: (label) => labelCover(guild, data, id, label),
 		})
-		.sort((a, b) => a.start.iso.localeCompare(b.start.iso));
-}
-
-function listSchedules(guildId: string, client: EClient) {
-	const g = client.settings.get(guildId);
-	if (!g) return [];
-	return Object.entries(g.schedules).map(([id, s]) => ({ id, s }));
+	);
 }
 
 export async function handleList(
 	interaction: Djs.ChatInputCommandInteraction,
 	client: EClient
 ) {
-	const { ul, locale } = tFn(
-		interaction.locale,
-		interaction.guild!,
-		client.settings.get(interaction.guild!.id)!
-	);
-	await interaction.deferReply();
-	const schedules = listSchedules(interaction.guild!.id, client);
-	const globalSettings = client.settings.get(interaction.guild!.id)?.templates.date;
-	if (!schedules.length) {
-		return interaction.editReply({
-			content: ul("error.noSchedules"),
-		});
+	const data = client.settings.get(interaction.guild!.id);
+	const id = interaction.options.getString(t("common.id"));
+	if (id && !data?.schedules?.[id]) {
+		const { ul } = tFn(interaction.locale, interaction.guild!, data);
+		return replyError(interaction, ul("error.invalidScheduleId", { scheduleId: id }));
 	}
-	const id = interaction.options.getString(ul("common.id"));
-	const parts: Part[] = [];
+	return interaction.reply(render(interaction, client, id));
+}
 
-	if (id) {
-		const schedule = schedules.find((s) => s.id === id);
-		if (!schedule) {
-			return interaction.editReply({
-				content: ul("error.invalidScheduleId", { scheduleId: id }),
+/** Handle the buttons, the select menu and the modal of the panel */
+export async function handleListComponent(
+	interaction: PanelInteraction,
+	client: EClient
+) {
+	const guild = interaction.guild!;
+	const [, action, scheduleId] = interaction.customId.split(":") as [
+		string,
+		PanelAction,
+		string,
+	];
+	const data = client.settings.get(guild.id);
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const ids = Object.keys(data?.schedules ?? {});
+	const index = ids.indexOf(scheduleId);
+
+	if (!NAVIGATION.includes(action)) {
+		if (!(await canManage(interaction, ul))) return;
+		// The panel is outdated
+		if (index === -1)
+			return replyError(interaction, ul("error.invalidScheduleId", { scheduleId }));
+	}
+
+	if (interaction.isModalSubmit()) return saveConfig(interaction, client, scheduleId);
+
+	switch (action) {
+		case "select":
+			if (!interaction.isStringSelectMenu()) return;
+			return interaction.update(render(interaction, client, interaction.values[0]));
+		case "show":
+			return interaction.update(render(interaction, client, scheduleId));
+		case "previous":
+			return interaction.update(render(interaction, client, ids[index - 1]));
+		case "next":
+			return interaction.update(render(interaction, client, ids[index + 1]));
+		case "pause":
+			setScheduleActive(guild.id, scheduleId, false, client);
+			return interaction.update(render(interaction, client, scheduleId));
+		case "resume":
+			await interaction.deferUpdate();
+			setScheduleActive(guild.id, scheduleId, true, client);
+			try {
+				// create the missing events now instead of waiting for the next check
+				await ensureBufferForGuild(client, guild.id);
+			} finally {
+				await interaction.editReply(render(interaction, client, scheduleId));
+			}
+			return;
+		case "config":
+			return interaction.showModal(
+				buildConfigModal(
+					panelId("config", scheduleId),
+					configValues(data!.schedules[scheduleId], locale),
+					ul
+				)
+			);
+		case "edit":
+			if (!interaction.isButton()) return;
+			return startEdition(interaction, client, data!.schedules[scheduleId]);
+		case "delete":
+			return interaction.update(render(interaction, client, scheduleId, true));
+		case "confirm": {
+			await interaction.deferUpdate();
+			const failed = (await deleteSchedule(guild, scheduleId, client)) ?? 0;
+			await interaction.editReply(
+				render(interaction, client, ids[index + 1] ?? ids[index - 1])
+			);
+			return interaction.followUp({
+				content: deletionMessage(ul, scheduleId, failed),
+				flags: Djs.MessageFlags.Ephemeral,
 			});
 		}
-		const part = formatMessage(
-			schedule.s,
-			id,
-			ul,
-			locale,
-			interaction,
-			client,
-			globalSettings,
-			true
-		);
-		parts.push(part);
-	} else {
-		for (const { id, s } of schedules) {
-			const part = formatMessage(s, id, ul, locale, interaction, client, globalSettings);
-			parts.push(part);
-		}
-	}
-	const allLines = parts.map((p) => p.lines.join("\n")).join("\n");
-	if (allLines.length >= 1090) {
-		//send in a message each part
-		for (const p of parts) {
-			let finalMessages = p.label ? `- ${p.label}\n  - ` : "  - ";
-			finalMessages += p.lines.join("\n  - ");
-			if (p.upcoming.length > 0) {
-				finalMessages += `\n     - ${p.upcoming.join("\n     - ")}`;
-			}
-			await interaction.followUp({ content: finalMessages });
-		}
-	} else {
-		const message = parts
-			.map((p) => {
-				let msg = p.label ? ` - ${p.label}\n   - ` : "   - ";
-				msg += p.lines.join("\n   - ");
-				if (p.upcoming.length > 0) {
-					msg += `\n     - ${p.upcoming.join("\n     - ")}`;
-				}
-				return msg;
-			})
-			.join("\n\n");
-		return interaction.editReply({ content: id ? dedent(message) : message });
 	}
 }
 
-function formatMessage(
-	s: Schedule,
-	id: string,
-	ul: TFunction,
-	locale: string,
-	interaction: Djs.ChatInputCommandInteraction,
+/** Save the modal of the settings, opened from the panel or from `/schedule edit config` */
+async function saveConfig(
+	interaction: Djs.ModalSubmitInteraction,
 	client: EClient,
-	globalSettings?: DateT,
-	unique?: boolean
+	scheduleId: string
 ) {
-	const formatDate = DateTime.fromISO(s.anchorISO, { zone: s.start.zone }).toFormat(
-		globalSettings?.format ?? "f"
+	const guild = interaction.guild!;
+	const data = client.settings.get(guild.id)!;
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const result = parseConfig(
+		readConfigModal(interaction),
+		data.schedules[scheduleId],
+		ul,
+		locale
 	);
-	const language = normalizeLocale(locale);
-	const part: Part = { label: "", lines: [], upcoming: [] };
-	part.label = unique ? "" : `**${id}** ${s.active ? "✅" : "❌"}`;
-	part.lines.push(
-		`__${ul("list.labels")}__\n     - ${s.labels.map((l) => `\`${l}\``).join("\n     - ")}`,
-		`__${ul("list.block")}__ \`${humanizeDuration(s.blockMs, { language })}\``,
-		`__${ul("list.len")}__ \`${humanizeDuration(s.lenMs, { language })}\``,
-		`__${ul("list.start")}__ \`${s.start.hhmm} (${s.start.zone})\``,
-		`__${ul("list.anchor")}__ ${formatDate}`,
-		`__${ul("list.location")}__ ${s.locationType === Djs.GuildScheduledEventEntityType.External ? s.location : `<#${s.location}>`}`,
-		`__${ul("list.createdBy")}__ <@${s.createdBy}>`
-	);
-	if (s.description) {
-		const descEntries = Object.entries(s.description);
-		if (descEntries.length > 0) {
-			const descLines = descEntries.map(
-				([lbl, txt]) =>
-					`\`${lbl}\`: \`${txt.slice(0, 100)}${txt.length > 100 ? "…" : ""}\``
-			);
-			part.lines.push(
-				`__${ul("list.description")}__\n     - ${descLines.join("\n     - ")}`
-			);
-		}
+	if ("error" in result) return replyError(interaction, result.error);
+
+	if (interaction.isFromMessage()) await interaction.deferUpdate();
+	else await interaction.deferReply();
+	try {
+		if (Object.keys(result.changes).length)
+			await applyConfig(guild, client, scheduleId, result.changes);
+	} finally {
+		await interaction.editReply(render(interaction, client, scheduleId));
 	}
-	if (s.banners) {
-		const bannerBits = Object.entries(s.banners)
-			.map(([lbl, url]) => `[${lbl}](<${url.url}>)`)
-			.join(" | ");
-		if (bannerBits || bannerBits.length > 0) {
-			part.lines.push(`__${ul("list.banners")}__ ${bannerBits}`);
-		}
-	}
-	const upcoming = listUpcomingEventsForSchedule(interaction.guildId!, id, client, 5).map(
-		(ev) => {
-			const ts = Math.floor(
-				DateTime.fromISO(ev.start.iso, { zone: ev.start.zone }).toSeconds()
-			);
-			return `\`${ev.label}\` - <t:${ts}:f>`;
-		}
-	);
-	if (upcoming.length) {
-		part.lines.push(`__${ul("list.upcomingEvents")}__`);
-		for (const u of upcoming) part.upcoming.push(`  ${u}`);
-	}
-	return part;
 }

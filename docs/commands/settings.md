@@ -1,7 +1,14 @@
 # /settings
 Configure global bot settings for this guild.
 
+By default, this command requires the **Manage Events** permission. This can be changed in the integrations settings of the server.
+
 ## Subcommands
+### Display
+> [!usage] `/settings display`
+
+Show all the current settings in a panel, and edit them from there.
+
 ### Server language
 > [!usage] `/settings language [language]`
 > - **`language`** — English ; Français
@@ -16,7 +23,7 @@ Number of future events we always want visible.
 It controls the buffer size : Higher values mean more events created in advance.
 > [!usage]
 > `/settings buffer_size [value]`
-> - **`[value]`** — Frequency of the future events the boot keeps created ahead of time.
+> - **`[value]`** — Frequency of the future events the bot keeps created ahead of time (1–100).
 
 Increase this for high-frequency schedules.
 

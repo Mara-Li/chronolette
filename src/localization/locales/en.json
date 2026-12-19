@@ -1,278 +1,346 @@
 {
-	"anchor": {
-		"description": "First event date",
-		"name": "start_date"
-	},
-	"bloc": {
-		"description": "Interval between the start of successive events (e.g., 2d, 48h)",
-		"name": "bloc"
-	},
-	"cancel": {
-		"allSuccess": "All events was deleted.",
-		"success": "🧹 Cycle **{{scheduleId}}** deleted.\nRelated future events are purged from local storage."
-	},
-	"common": {
-		"all": "All",
-		"cancel": "Cancel",
-		"channel": "channel",
-		"cron": "cron",
-		"date": "date",
-		"description": "Description",
-		"disabled": "disabled",
-		"enabled": "activated",
-		"example": "__Example__: `{{ex}}`",
-		"format": "format",
-		"id": "id",
-		"label": "Label",
-		"len": "len",
-		"message": "text",
-		"next": "Next",
-		"not_set": "/",
-		"start": "start_time",
-		"step": "step",
-		"success": "The settings was successfully saved.",
-		"type": "type",
-		"value": "value"
-	},
-	"count": {
-		"description": "Number of different events (labels and descriptions)",
-		"display": {
-			"title": "Configuration - Count"
-		},
-		"name": "count",
-		"start": "start_number"
-	},
-	"date": {
-		"display": {
-			"title": "Configuration - Date"
-		},
-		"set": {
-			"success": "The date was set successfully.\n__Example__: {{ex}}"
-		}
-	},
-	"description": {
-		"cron": "Set the schedule (cron) for when the variable should be updated",
-		"location": "Enter the location for which you want the weather.",
-		"start": {
-			"date": "First date that will be used",
-			"number": "Set the start number"
-		},
-		"step": "How much to add to the variable"
-	},
-	"edit": {
-		"success": "✅ Schedule **{{id}}** updated.\n- __Block__: {{bloc}}\n- __Duration__: {{lenStr}}\n- __Time__: {{start}}\n- __Zone__: {{zone}}\n- __Location__: {{location}}"
-	},
-	"error": {
-		"cron": "The cron is invalid.",
-		"duplicateLabel": "The label `{{label}}` is already used for block {{index}}. Each label must be unique.",
-		"invalidAnchorDate": "Invalid anchor date \"{{anchorISO}}\". Expected format `{{format}}`.",
-		"invalidBlock": "Invalid bloc \"{{blocStr}}\"",
-		"invalidLength": "Invalid duration “{{lenStr}}”",
-		"invalidScheduleId": "No cycle with id `{{scheduleId}}` found.",
-		"invalidStartTime": "Invalid time “{{startHHMM}}”. Expected format `HH:MM`.",
-		"invalid_cron": "The Cron used is invalid.",
-		"limitReached": "You cannot have more than 5 channels for auto-renaming.",
-		"locationConflict": "Only one location can be used at the same time.",
-		"noLocation": "A location is mandatory for event.",
-		"noSchedules": "No cycle configured",
-		"pastAnchorDate": "The start_date `{{anchor}}` is in the past.",
-		"unauthorized": "This modal is not for you.",
-		"unknown": "Unknown error: {{error}}",
-		"unknownSubcommand": "Unknow subcommand",
-		"wizardNotFound": "Wizard state not found or has expired."
-	},
-	"globalSettings": {
-		"autorename": {
-			"description": "Automatically rename channels that contain templates",
-			"name": "autorename_channel",
-			"set": "Auto renaming was {{status}}.",
-			"switch": "Enable/disable auto-renaming"
-		},
-		"description": "Edit the global bot settings",
-		"language": {
-			"description": "Change the lang of the bot",
-			"name": "language",
-			"set": "The bot language is now {{lang}}."
-		},
-		"minFuturBlock": {
-			"description": "Adjust the number of event that will be created at each cycle.",
-			"name": "buffer_size",
-			"set": "Each cycle will create {{futurMinBlock}} events."
-		},
-		"settings": "settings",
-		"timezone": {
-			"set": "The default time zone has been set to {{tz}}."
-		}
-	},
-	"list": {
-		"anchor": "Start date :",
-		"banners": "Image(s):",
-		"block": "Bloc duration:",
-		"createdBy": "Created by:",
-		"description": "Description(s):",
-		"labels": "Label(s):",
-		"len": "Event's duration:",
-		"location": "Location:",
-		"start": "Bloc start time :",
-		"upcomingEvents": "Upcoming events :"
-	},
-	"location": {
-		"string": {
-			"description": "Set any location (plain text)",
-			"name": "location_elsewhere"
-		},
-		"vocal": {
-			"description": "Set a channel location (stage or voice)",
-			"name": "location_channel"
-		}
-	},
-	"modals": {
-		"canceled": "Canceled",
-		"description": "Supports Markdown syntax, newlines and links.",
-		"placeholder": "Supports placeholder variables. Refer to the documentation for more information.",
-		"scheduleEvent": {
-			"completedError": "Error: {{e}}",
-			"completedQuick": "The event `{{scheduleId}}` has been planned correctly! Please wait a few minutes before viewing.",
-			"edited": "The event `{{scheduleId}}` has been correctly modified! \nPlease wait a few minutes before updating.",
-			"image": {
-				"description": "Optional banner for the event. Recommended format: at least 800px wide and 320px high.",
-				"label": "Banner"
-			},
-			"nextPrompt": "Event {{current}}/{{total}} saved as `{{label}`. Preparing next event..."
-		},
-		"title": "Cycle creation"
-	},
-	"pause": {
-		"success": "⏸️ Cycle **{{scheduleId}}** paused.\nIt will no longer generate new events, but events that have already been created will remain."
-	},
-	"schedule": {
-		"cancel": {
-			"description": "Delete a cycle and its future events.",
-			"id": "Cycle id to delete",
-			"name": "cancel"
-		},
-		"config": {
-			"description": "Change cycle settings (bloc, len, duration...)",
-			"name": "config"
-		},
-		"create": {
-			"description": "Create a new recurring event",
-			"len": {
-				"description": "Len of each events (eg, 2h)"
-			},
-			"name": "create",
-			"start": "Local time at which each event starts",
-			"zone": {
-				"name": "Time zone (e.g. Europe/Paris)"
-			}
-		},
-		"description": "Manage cycles events based on duration",
-		"edit": {
-			"bloc": {
-				"description": "Edit the fields of an event (bloc, description, label...)",
-				"name": "blocs"
-			},
-			"description": "Edit an scheduled event",
-			"id": "Cycle id to be edited",
-			"name": "edit"
-		},
-		"list": {
-			"description": "List actives cycles and upcoming events",
-			"id": "Cycle ID to display",
-			"name": "list"
-		},
-		"name": "schedule",
-		"pause": {
-			"description": "Pause a cycle",
-			"id": "ID of the cycle to be paused",
-			"name": "pause"
-		}
-	},
-	"template": {
-		"channels": {
-			"channelId": "Channel ID to change",
-			"description": "Rename or send messages related to templates at times of changes.",
-			"display": {
-				"description": "Shows configuration for channels (message/renaming)",
-				"name": "display",
-				"noTemplates": "No channels configured.",
-				"rename": "__Renamed channel(s)__:",
-				"send": "__Message(s) sent__:",
-				"type": "Type we want to display"
-			},
-			"rename": {
-				"deleteSuccess": "The channel <#{{channel}}> will no longer be renamed automatically.",
-				"description": "Rename a channel according to a template",
-				"name": "rename",
-				"success": "The channel <#{{channel}}> will be renamed according to `{{template}}`."
-			},
-			"send": {
-				"deleteSuccess": "The channel <#{{channel}}> will no longer receive messages automatically.",
-				"description": "Send a message with templates in a channel when values ​​change.",
-				"name": "send",
-				"success": "The channel <#{{channel}}> will receive the message `{{template}}` when there is a change in variables."
-			},
-			"text": {
-				"description": "Text with template values ​​to use"
-			}
-		},
-		"compute": {
-			"description": "Allows you to calculate (or not) the value at the time the event is launched.",
-			"name": "compute_at_start"
-		},
-		"count": {
-			"description": "Number to increment or decrement",
-			"pause": "The count was paused.",
-			"resume": "The count was correctly restarted."
-		},
-		"currentValue": "Current value: {{ex}}",
-		"date": {
-			"description": "Manage date : timezone, cron, format, start...",
-			"format": "Set how the date should be displayed",
-			"pause": "The date template was successfully paused.",
-			"resume": "The date template was successfully restarted.",
-			"step": "Duration to add as set"
-		},
-		"decimal": {
-			"description": "Number of digits after the decimal point",
-			"name": "decimal"
-		},
-		"description": "Manage variables template (date, number and weather)",
-		"manage": {
-			"description": "Manage template settings (date, weather, and counter)",
-			"name": "config"
-		},
-		"name": "variables",
-		"pause": {
-			"description": "Pause or restart one (or all) of the variables",
-			"disabled": "Disabled",
-			"enabled": "Active",
-			"name": "switch",
-			"status": {
-				"overall": "Variable statuses:\n- __Date__: {{date.value}} (`{{date.cron}}`)\n- __Count__: {{count.value}} (`{{count.cron}}`)\n- __Weather__: {{weather.value}}{{weather.cron}}"
-			},
-			"variable": "Variable to pause or restart"
-		},
-		"weather": {
-			"cron": "Set the schedule (cron) for the weather update. Use \"/\" to delete.",
-			"description": "Set the weather location",
-			"not_set": "The weather cron is not configured. ",
-			"pause": "The weather cron has been paused.",
-			"resume": "The weather timer has been restarted."
-		}
-	},
-	"timezone": {
-		"description": "Set the timezone (eg Europe/Paris)",
-		"name": "timezone"
-	},
-	"weather": {
-		"description": "Get the weather for a given city / default template city",
-		"display": {
-			"location": "Location",
-			"title": "Configuration - Weather"
-		},
-		"location": "location",
-		"locationNotFound": "The city {{location}} cannot be found.",
-		"name": "weather"
-	}
+  "anchor": {
+    "description": "First event date",
+    "name": "start_date"
+  },
+  "bloc": {
+    "description": "Interval between the start of successive events (e.g., 2d, 48h)",
+    "name": "bloc"
+  },
+  "cancel": {
+    "aborted": "Deletion canceled, nothing was changed.",
+    "allPartial": "🧹 The cycles are deleted, but not all the events of the server.",
+    "allSuccess": "All events were deleted.",
+    "confirmAll_one": "## ⚠️ Delete everything?\nThis deletes **{{count}}** cycle and **all the events of the server** ({{events}}), including those not created by the bot. This cannot be undone.",
+    "confirmAll_other": "## ⚠️ Delete everything?\nThis deletes **{{count}}** cycles and **all the events of the server** ({{events}}), including those not created by the bot. This cannot be undone.",
+    "confirmButton": "Delete everything",
+    "failed_one": "⚠️ **{{count}}** event could not be deleted: delete it from Discord, and check the permissions of the bot.",
+    "failed_other": "⚠️ **{{count}}** events could not be deleted: delete them from Discord, and check the permissions of the bot.",
+    "partial": "🧹 Cycle **{{scheduleId}}** deleted, but not all its Discord events.",
+    "pending": "Deleting…",
+    "success": "🧹 Cycle **{{scheduleId}}** deleted, with its current and upcoming Discord events."
+  },
+  "common": {
+    "all": "All",
+    "cancel": "Cancel",
+    "channel": "channel",
+    "cron": "cron",
+    "date": "date",
+    "description": "Description",
+    "disable": "Disable",
+    "disabled": "disabled",
+    "enable": "Enable",
+    "enabled": "activated",
+    "example": "__Example__: `{{ex}}`",
+    "format": "format",
+    "id": "id",
+    "label": "Label",
+    "len": "len",
+    "message": "text",
+    "next": "Next",
+    "not_set": "/",
+    "previous": "Previous",
+    "start": "start_time",
+    "step": "step",
+    "success": "The settings was successfully saved.",
+    "type": "type",
+    "value": "value"
+  },
+  "config": {
+    "block": "Bloc duration",
+    "channel": "Voice or stage channel",
+    "channelHelp": "Leave empty if the event takes place elsewhere.",
+    "durationHelp": "E.g. 2 days, 48h, 1h30m",
+    "len": "Event's duration",
+    "locationText": "Elsewhere (if not in a channel)",
+    "locationTextHelp": "E.g. Twitch, an address, a link",
+    "start": "Start time and time zone",
+    "startHelp": "E.g. 21:00 Europe/Paris",
+    "title": "Cycle settings"
+  },
+  "count": {
+    "name": "count",
+    "start": "start_number"
+  },
+  "date": {
+    "set": {
+      "success": "The date was set successfully.\n__Example__: {{ex}}"
+    }
+  },
+  "description": {
+    "cron": "Set the schedule (cron) for when the variable should be updated",
+    "location": "Enter the location for which you want the weather.",
+    "start": {
+      "date": "First date that will be used",
+      "number": "Set the start number"
+    },
+    "step": "How much to add to the variable"
+  },
+  "edit": {
+    "success": "✅ Schedule **{{id}}** updated.\n- __Block__: {{bloc}}\n- __Duration__: {{lenStr}}\n- __Time__: {{start}}\n- __Zone__: {{zone}}\n- __Location__: {{location}}"
+  },
+  "error": {
+    "cron": "The cron is invalid.",
+    "duplicateLabel": "The label `{{label}}` is already used for block {{index}}. Each label must be unique.",
+    "emptyLabel": "Every bloc must have a label.",
+    "invalidAnchorDate": "Invalid anchor date \"{{anchorISO}}\". Expected format `{{format}}`.",
+    "invalidBanner": "⚠️ `{{file}}` can't be used as a banner: send a PNG, JPEG or GIF image.\nThe text of the bloc is saved: click \"Edit\" to send another image.",
+    "invalidBlock": "Invalid bloc \"{{blocStr}}\"",
+    "invalidBuffer": "The number of events must be between 1 and {{max}}.",
+    "invalidLength": "Invalid duration “{{lenStr}}”",
+    "invalidScheduleId": "No cycle with id `{{scheduleId}}` found.",
+    "invalidStartTime": "Invalid time “{{startHHMM}}”. Expected format `HH:MM`.",
+    "invalidTimezone": "The time zone `{{tz}}` is invalid. Expected example: `Europe/Paris`.",
+    "invalid_cron": "The Cron used is invalid.",
+    "limitReached": "You cannot have more than 5 channels for auto-renaming.",
+    "locationConflict": "Only one location can be used at the same time.",
+    "missingPermission": "You need the \"Manage Events\" permission to do this.",
+    "noLocation": "A location is mandatory for event.",
+    "noSchedules": "No cycle configured",
+    "pastAnchorDate": "The start_date `{{anchor}}` is in the past.",
+    "unauthorized": "This action is not for you.",
+    "unknown": "Unknown error: {{error}}",
+    "unknownSubcommand": "Unknow subcommand",
+    "wizardNotFound": "Wizard state not found or has expired."
+  },
+  "globalSettings": {
+    "autorename": {
+      "description": "Automatically rename channels that contain templates",
+      "name": "autorename_channel",
+      "set": "Auto renaming was {{status}}.",
+      "switch": "Enable/disable auto-renaming"
+    },
+    "description": "Edit the global bot settings",
+    "display": {
+      "description": "Display and edit the bot settings",
+      "name": "display"
+    },
+    "language": {
+      "description": "Change the lang of the bot",
+      "name": "language",
+      "set": "The bot language is now {{lang}}."
+    },
+    "minFuturBlock": {
+      "description": "Adjust the number of event that will be created at each cycle.",
+      "name": "buffer_size",
+      "set": "Each cycle will create {{futurMinBlock}} events."
+    },
+    "panel": {
+      "buffer": "Events created in advance",
+      "language": "Language",
+      "rename": "Automatic channel renaming",
+      "timezone": "Default time zone",
+      "title": "Bot settings"
+    },
+    "settings": "settings",
+    "timezone": {
+      "set": "The default time zone has been set to {{tz}}."
+    }
+  },
+  "list": {
+    "active": "Active",
+    "anchor": "Start date:",
+    "block": "Bloc duration:",
+    "config": "Settings",
+    "confirmDelete": "⚠️ Delete **{{scheduleId}}** and all its events? This cannot be undone.",
+    "createdBy": "Created by:",
+    "delete": "Delete",
+    "edit": "Edit blocs",
+    "labels_one": "Label:",
+    "labels_other": "Labels:",
+    "len": "Event's duration:",
+    "location": "Location:",
+    "more_one": "… and {{count}} more",
+    "more_other": "… and {{count}} more",
+    "noUpcoming": "No upcoming events.",
+    "page": "Cycle {{current}}/{{total}}",
+    "pause": "Pause",
+    "paused": "Paused",
+    "resume": "Resume",
+    "select": "Choose a cycle",
+    "start": "First bloc start time:",
+    "upcomingEvents": "Upcoming events:"
+  },
+  "location": {
+    "string": {
+      "description": "Set any location (plain text)",
+      "name": "location_elsewhere"
+    },
+    "vocal": {
+      "description": "Set a channel location (stage or voice)",
+      "name": "location_channel"
+    }
+  },
+  "modals": {
+    "canceled": "Wizard canceled, nothing was changed.",
+    "description": "Supports Markdown syntax, newlines and links.",
+    "placeholder": "Supports placeholder variables. Refer to the documentation for more information.",
+    "scheduleEvent": {
+      "completedError": "Error: {{e}}",
+      "completedQuick": "The event `{{scheduleId}}` has been planned correctly! Please wait a few minutes before viewing.",
+      "edited": "The event `{{scheduleId}}` has been correctly modified! \nPlease wait a few minutes before updating.",
+      "image": {
+        "description": "PNG, JPEG or GIF (optional). Recommended size: at least 800 × 320 px.",
+        "label": "Banner"
+      }
+    },
+    "title": "Cycle creation"
+  },
+  "pause": {
+    "success": "⏸️ Cycle **{{scheduleId}}** paused.\nIt will no longer generate new events, but events that have already been created will remain."
+  },
+  "schedule": {
+    "cancel": {
+      "description": "Delete a cycle and its future events.",
+      "id": "Cycle id to delete",
+      "name": "cancel"
+    },
+    "config": {
+      "description": "Change cycle settings (bloc, len, duration...)",
+      "name": "config"
+    },
+    "create": {
+      "description": "Create a new recurring event",
+      "len": {
+        "description": "Len of each events (eg, 2h)"
+      },
+      "name": "create",
+      "start": "Local time at which the first event starts",
+      "zone": {
+        "name": "Time zone (e.g. Europe/Paris)"
+      }
+    },
+    "description": "Manage cycles events based on duration",
+    "edit": {
+      "bloc": {
+        "description": "Edit the fields of an event (bloc, description, label...)",
+        "name": "blocs"
+      },
+      "description": "Edit an scheduled event",
+      "id": "Cycle id to be edited",
+      "name": "edit"
+    },
+    "list": {
+      "description": "List actives cycles and upcoming events",
+      "id": "Cycle ID to display",
+      "name": "list"
+    },
+    "name": "schedule",
+    "pause": {
+      "description": "Pause a cycle",
+      "id": "ID of the cycle to be paused",
+      "name": "pause"
+    }
+  },
+  "template": {
+    "channels": {
+      "channelId": "Channel ID to change",
+      "description": "Rename or send messages related to templates at times of changes.",
+      "display": {
+        "description": "Shows configuration for channels (message/renaming)",
+        "name": "display",
+        "noTemplates": "No channels configured.",
+        "rename_one": "__Renamed channel__:",
+        "rename_other": "__Renamed channels__:",
+        "send_one": "__Message sent__:",
+        "send_other": "__Messages sent__:",
+        "type": "Type we want to display"
+      },
+      "rename": {
+        "deleteSuccess": "The channel <#{{channel}}> will no longer be renamed automatically.",
+        "description": "Rename a channel according to a template",
+        "name": "rename",
+        "success": "The channel <#{{channel}}> will be renamed according to `{{template}}`."
+      },
+      "send": {
+        "deleteSuccess": "The channel <#{{channel}}> will no longer receive messages automatically.",
+        "description": "Send a message with templates in a channel when values ​​change.",
+        "name": "send",
+        "success": "The channel <#{{channel}}> will receive the message `{{template}}` when there is a change in variables."
+      },
+      "text": {
+        "description": "Text with template values ​​to use"
+      }
+    },
+    "compute": {
+      "description": "Allows you to calculate (or not) the value at the time the event is launched.",
+      "name": "compute_at_start"
+    },
+    "count": {
+      "description": "Number to increment or decrement",
+      "pause": "The count was paused.",
+      "resume": "The count was correctly restarted."
+    },
+    "currentValue": "Current value: {{ex}}",
+    "date": {
+      "description": "Manage date: timezone, cron, format, start...",
+      "format": "Set how the date should be displayed",
+      "pause": "The date template was successfully paused.",
+      "resume": "The date template was successfully restarted.",
+      "step": "Duration to add as set"
+    },
+    "decimal": {
+      "description": "Number of digits after the decimal point",
+      "name": "decimal"
+    },
+    "description": "Manage variables template (date, number and weather)",
+    "manage": {
+      "description": "Manage template settings (date, weather, and counter)",
+      "name": "config"
+    },
+    "name": "variables",
+    "panel": {
+      "noCron": "No automatic update",
+      "title": "Variables"
+    },
+    "pause": {
+      "description": "Pause or restart one (or all) of the variables",
+      "name": "switch",
+      "variable": "Variable to pause or restart"
+    },
+    "weather": {
+      "cron": "Set the schedule (cron) for the weather update. Use \"/\" to delete.",
+      "description": "Set the weather location",
+      "not_set": "The weather cron is not configured. ",
+      "pause": "The weather cron has been paused.",
+      "resume": "The weather timer has been restarted."
+    }
+  },
+  "timezone": {
+    "description": "Set the timezone (eg Europe/Paris)",
+    "name": "timezone"
+  },
+  "weather": {
+    "description": "Get the weather for a given city / default template city",
+    "display": {
+      "location": "Location"
+    },
+    "location": "location",
+    "locationNotFound": "The city {{location}} cannot be found.",
+    "name": "weather"
+  },
+  "wizard": {
+    "add": "Add a bloc",
+    "block": "Bloc {{index}}",
+    "blocks": "Back to the blocs",
+    "confirm": "Confirm",
+    "createOngoing": "Create the current bloc",
+    "editTitle": "Editing {{scheduleId}}",
+    "editWarning": "The upcoming events will be deleted, then recreated.",
+    "empty": "No bloc yet: add at least one event.",
+    "fix": "Fix",
+    "ignore": "Ignore the changes",
+    "kept": "Your input is kept.",
+    "modify": "Edit",
+    "noDescription": "No description",
+    "ongoing": "The bloc `{{label}}` has already started.",
+    "ongoingOff": "Its event will not be created: the first one will be the next bloc.",
+    "ongoingOn": "Its event will start one minute after the creation, and end at the planned time.",
+    "remove": "Delete this bloc",
+    "removeBanner": "Remove the current banner",
+    "startDate": "Start date",
+    "startDateHelp": "Format: YYYY-MM-DD",
+    "step": "Bloc {{current}}/{{total}}",
+    "summary": "Summary"
+  }
 }
