@@ -12,6 +12,7 @@ vi.mock("enmap", () => ({ default: class {} }));
 
 const { buildConfigModal, configValues, editableDuration, parseAnchor, parseConfig } =
 	await import("../src/commands/schedule/config");
+const { schedule: command } = await import("../src/commands/schedule");
 const { buildSettingsPanel } = await import("../src/commands/settingsPanel");
 const { buildVariablesPanel } = await import("../src/commands/template/panel");
 const { processTemplate } = await import("../src/commands/template/count");
@@ -157,5 +158,14 @@ describe("translations", () => {
 		const isDefined = (key: string) =>
 			defined.has(key) || (defined.has(`${key}_one`) && defined.has(`${key}_other`));
 		expect(used.filter((k) => !isDefined(k))).toEqual([]);
+	});
+});
+
+describe("/schedule", () => {
+	it("is a valid command", () => {
+		const { options } = command.data.toJSON();
+		const names = ["create", "manage"];
+		expect(options?.map((o) => o.name)).toEqual(names);
+		expect(options?.[1].name_localizations?.fr).toBe("gérer");
 	});
 });

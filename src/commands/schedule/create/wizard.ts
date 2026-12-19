@@ -69,7 +69,7 @@ export async function startCreation(
 
 /** Start the edition of the blocks of a schedule, from the existing ones */
 export async function startEdition(
-	interaction: Djs.ChatInputCommandInteraction | Djs.ButtonInteraction,
+	interaction: Djs.ButtonInteraction,
 	client: EClient,
 	schedule: Schedule
 ) {
@@ -186,7 +186,12 @@ export async function handleWizard(interaction: PanelInteraction, client: EClien
 			await replyError(interaction, ul("error.invalidBanner", { file: invalidFile }));
 		return;
 	}
-	if (!interaction.isButton()) return;
+	if (interaction.isStringSelectMenu()) {
+		// The menu may be older than the removal of a block
+		state.current = Math.min(Number(interaction.values[0]), state.labels.length);
+		saveWizard(client, state);
+		return interaction.update(panelMessage(buildWizardPanel(state, ul, locale)));
+	}
 
 	switch (action) {
 		case "settings":
@@ -200,12 +205,6 @@ export async function handleWizard(interaction: PanelInteraction, client: EClien
 			return interaction.showModal(buildBlockModal(state, state.labels.length + 1, ul));
 		case "remove":
 			removeBlock(state);
-			break;
-		case "previous":
-			state.current = Math.max(1, state.current - 1);
-			break;
-		case "next":
-			state.current = Math.min(state.labels.length, state.current + 1);
 			break;
 		case "summary":
 		case "blocks":

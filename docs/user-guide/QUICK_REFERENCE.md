@@ -4,12 +4,8 @@ Essential Chronolette commands and syntax at a glance.
 ## [Schedule](commands/schedule.md)
 > [!example]
 > - `/schedule create bloc:2d start_time:21:00 len:2h location_elsewhere:Online`
-> - `/schedule list`
-> - `/schedule pause id:your-schedule-id`
-> - `/schedule cancel id:your-schedule-id`
-> - `/schedule cancel id:all`
-> - `/schedule edit config id:your-schedule-id start_time:20:00`
-> - `/schedule edit blocs id:your-schedule-id`
+> - `/schedule manage`
+> - `/schedule manage id:your-schedule-id`, then **Pause**, **Settings**, **Edit blocs** or **Delete**
 
 ---
 

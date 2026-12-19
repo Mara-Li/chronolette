@@ -4,7 +4,7 @@ Templates control how placeholders are resolved in event names and descriptions.
 
 ## Event placeholders
 
-Use these in event labels and descriptions created via `/schedule create` (or `/schedule edit blocs`).
+Use these in event labels and descriptions created via `/schedule create` (or the **Edit blocs** button of `/schedule manage`).
 
 | Placeholder | Template | Description |
 |---|---|---|

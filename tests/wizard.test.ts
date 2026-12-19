@@ -88,6 +88,18 @@ describe("wizard panel", () => {
 		for (const state of states) expectValid(flatten(buildWizardPanel(state, ul, "fr")));
 	});
 
+	it("offers a menu to change the block when there are several", () => {
+		const menu = (state: WizardState) =>
+			flatten(buildWizardPanel(state, ul, "fr")).find(
+				(c) => c.type === ComponentType.StringSelect
+			);
+		expect(menu(wizard(["a"]))).toBeUndefined();
+		expect(menu(wizard(["a", "b"], { current: 2 })).options).toMatchObject([
+			{ label: "1. a", value: "1", default: false },
+			{ label: "2. b", value: "2", default: true },
+		]);
+	});
+
 	it("only asks for a block when there are none", () => {
 		expect(actions(wizard([]))).toEqual(["add", "settings", "cancel"]);
 	});
@@ -221,7 +233,8 @@ describe("saved wizards", () => {
 	const click = async (
 		wizards: ReturnType<typeof database>,
 		state: WizardState,
-		action: "next" | "ongoing" | "remove" | "cancel"
+		action: "select" | "ongoing" | "remove" | "cancel",
+		values: string[] = []
 	) => {
 		const update = vi.fn();
 		const interaction = {
@@ -231,7 +244,9 @@ describe("saved wizards", () => {
 			user: { id: state.userId },
 			locale: "fr",
 			isModalSubmit: () => false,
-			isButton: () => true,
+			isButton: () => action !== "select",
+			isStringSelectMenu: () => action === "select",
+			values,
 			update,
 		};
 		// Each click gets a new client, as after a restart
@@ -244,7 +259,7 @@ describe("saved wizards", () => {
 		const state = wizard(["a", "b", "c"]);
 		const key = wizardKey(state.guildId, state.userId);
 		const wizards = database(state);
-		await click(wizards, state, "next");
+		await click(wizards, state, "select", ["2"]);
 		await click(wizards, state, "remove");
 		await click(wizards, state, "ongoing");
 		expect(wizards.get(key)).toMatchObject({

@@ -2,7 +2,6 @@ import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import { autoCompleteCommands, commandsList } from "@/commands";
 import { type PanelInteraction, replyError } from "@/commands/components";
-import { CANCEL_PREFIX, handleCancelAll } from "@/commands/schedule/cancel";
 import { WIZARD_PREFIX } from "@/commands/schedule/create/view";
 import { handleWizard } from "@/commands/schedule/create/wizard";
 import { handleListComponent } from "@/commands/schedule/list";
@@ -16,7 +15,6 @@ const COMPONENTS: Record<
 	string,
 	(interaction: PanelInteraction, client: EClient) => Promise<unknown>
 > = {
-	[CANCEL_PREFIX]: handleCancelAll,
 	[PANEL_PREFIX]: handleListComponent,
 	[SETTINGS_PREFIX]: handleSettings,
 	[VARIABLES_PREFIX]: handleVariables,

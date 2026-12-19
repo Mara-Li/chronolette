@@ -36,7 +36,7 @@ Description: Join us for an exciting Mario Kart competition!
 
 For each modal: fill it in and click **Submit**. A message then shows the bloc: click **Add a bloc** for the following one, or **Edit** to correct it.
 
-![Wizard message: current bloc, list of the blocs and buttons](../_media/screenshots/Wizard_bloc.png)
+![Wizard message: current bloc, menu of the blocs and buttons](../_media/screenshots/Wizard_bloc.png)
 
 After the last one, open the **Summary**, check it and click **Confirm**: the bot creates the cycle and begins generating future events.
 
@@ -47,8 +47,8 @@ After the last one, open the **Summary**, check it and click **Confirm**: the bo
 
 ## Verify
 > [!usage]
-> `/schedule list`
+> `/schedule manage`
 
 Within a minute, events appear in Discord's Events section (Server name → Events).
 
-![Panel of a cycle: settings, labels, banners, upcoming events and buttons](../_media/screenshots/example_display.png)
+![Panel of a cycle: settings, labels, banners, upcoming events, buttons and menu of the cycles](../_media/screenshots/example_display.png)

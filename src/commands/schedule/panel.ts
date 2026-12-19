@@ -13,20 +13,23 @@ import {
 import { normalizeLocale } from "@/duration";
 import type { EventGuildData, EventRow, Schedule } from "@/interface";
 
-/** Prefix of every component of the panel: `schedule:<action>:<scheduleId>` */
+/** Prefix of every component of the panel: `schedule:<action>:<scheduleId>[:single]` */
 export const PANEL_PREFIX = "schedule";
 
 export type PanelAction =
 	| "select"
 	| "show"
-	| "previous"
-	| "next"
 	| "pause"
 	| "resume"
 	| "config"
 	| "edit"
 	| "delete"
-	| "confirm";
+	| "confirm"
+	// on every schedule
+	| "pauseAll"
+	| "resumeAll"
+	| "deleteAll"
+	| "confirmAll";
 
 const MAX_UPCOMING = 5;
 const MAX_SELECT_OPTIONS = 25;
@@ -40,12 +43,14 @@ type PanelOptions = {
 	locale: string;
 	/** Gives the cover of an event of this label, whose URL never expires. */
 	getCover?: (label: string) => string | null | undefined;
-	/** Replace the actions by a confirmation of the deletion */
-	confirmDelete?: boolean;
+	/** Replace the actions by a confirmation of the deletion of this schedule, or of all */
+	confirmDelete?: "one" | "all";
+	/** Opened for a given schedule: hide the actions on all of them */
+	isSingle?: boolean;
 };
 
-export function panelId(action: PanelAction, scheduleId: string) {
-	return `${PANEL_PREFIX}:${action}:${scheduleId}`;
+export function panelId(action: PanelAction, scheduleId: string, isSingle = false) {
+	return `${PANEL_PREFIX}:${action}:${scheduleId}${isSingle ? ":single" : ""}`;
 }
 
 export function listUpcomingEvents(data: EventGuildData, scheduleId: string) {
@@ -65,7 +70,7 @@ export function buildEmptyPanel(ul: TFunction) {
 
 /** Build the panel of one schedule, with the navigation to the others. */
 export function buildSchedulePanel(options: PanelOptions) {
-	const { data, scheduleId, ul, confirmDelete } = options;
+	const { data, scheduleId, ul, confirmDelete, isSingle } = options;
 	const s = data.schedules[scheduleId];
 	const ids = Object.keys(data.schedules);
 
@@ -86,13 +91,21 @@ export function buildSchedulePanel(options: PanelOptions) {
 		.addSeparatorComponents(new Djs.SeparatorBuilder());
 
 	if (confirmDelete)
-		container.addTextDisplayComponents(text(ul("list.confirmDelete", { scheduleId })));
+		container.addTextDisplayComponents(
+			text(
+				confirmDelete === "all"
+					? ul("list.confirmDeleteAll", { count: ids.length })
+					: ul("list.confirmDelete", { scheduleId })
+			)
+		);
 	container.addActionRowComponents(
-		confirmDelete ? confirmRow(scheduleId, ul) : actionRow(s, scheduleId, ul)
+		confirmDelete ? confirmRow(options, confirmDelete) : actionRow(options)
 	);
 
 	if (ids.length < 2) return [container];
-	return [container, selectRow(data, ids, scheduleId, ul), pageRow(ids, scheduleId, ul)];
+	const select = selectRow(options, ids);
+	if (isSingle || confirmDelete) return [container, select];
+	return [container, select, allRow(options)];
 }
 
 function eventStart(ev: EventRow) {
@@ -170,40 +183,60 @@ function upcoming({ data, scheduleId, ul }: PanelOptions) {
 	return [`### ${ul("list.upcomingEvents")}`, ...lines].join("\n");
 }
 
-function panelButton(action: PanelAction, scheduleId: string, label: string) {
-	return button(panelId(action, scheduleId), label);
+function panelButton(
+	action: PanelAction,
+	{ scheduleId, isSingle }: PanelOptions,
+	label: string
+) {
+	return button(panelId(action, scheduleId, isSingle), label);
 }
 
-function actionRow(s: Schedule, scheduleId: string, ul: TFunction) {
+function actionRow(options: PanelOptions) {
+	const { data, scheduleId, ul } = options;
 	return buttonRow(
-		s.active
-			? panelButton("pause", scheduleId, ul("list.pause")).setEmoji("⏸️")
-			: panelButton("resume", scheduleId, ul("list.resume"))
+		data.schedules[scheduleId].active
+			? panelButton("pause", options, ul("list.pause")).setEmoji("⏸️")
+			: panelButton("resume", options, ul("list.resume"))
 					.setEmoji("▶️")
 					.setStyle(Djs.ButtonStyle.Success),
-		panelButton("config", scheduleId, ul("list.config")).setEmoji("⚙️"),
-		panelButton("edit", scheduleId, ul("list.edit")).setEmoji("✏️"),
-		panelButton("delete", scheduleId, ul("list.delete"))
+		panelButton("config", options, ul("list.config")).setEmoji("⚙️"),
+		panelButton("edit", options, ul("list.edit")).setEmoji("✏️"),
+		panelButton("delete", options, ul("list.delete"))
 			.setEmoji("🗑️")
 			.setStyle(Djs.ButtonStyle.Danger)
 	);
 }
 
-function confirmRow(scheduleId: string, ul: TFunction) {
+/** Actions on every schedule */
+function allRow(options: PanelOptions) {
+	const { ul } = options;
+	const schedules = Object.values(options.data.schedules);
+	const buttons: Djs.ButtonBuilder[] = [];
+	if (schedules.some((s) => s.active))
+		buttons.push(panelButton("pauseAll", options, ul("list.pauseAll")).setEmoji("⏸️"));
+	if (schedules.some((s) => !s.active))
+		buttons.push(panelButton("resumeAll", options, ul("list.resumeAll")).setEmoji("▶️"));
 	return buttonRow(
-		panelButton("confirm", scheduleId, ul("list.delete")).setStyle(
-			Djs.ButtonStyle.Danger
-		),
-		panelButton("show", scheduleId, ul("common.cancel"))
+		...buttons,
+		panelButton("deleteAll", options, ul("list.deleteAll"))
+			.setEmoji("🗑️")
+			.setStyle(Djs.ButtonStyle.Danger)
 	);
 }
 
-function selectRow(
-	data: EventGuildData,
-	ids: string[],
-	scheduleId: string,
-	ul: TFunction
-) {
+function confirmRow(options: PanelOptions, target: "one" | "all") {
+	const { ul } = options;
+	const confirm =
+		target === "all"
+			? panelButton("confirmAll", options, ul("list.deleteAll"))
+			: panelButton("confirm", options, ul("list.delete"));
+	return buttonRow(
+		confirm.setStyle(Djs.ButtonStyle.Danger),
+		panelButton("show", options, ul("common.cancel"))
+	);
+}
+
+function selectRow({ data, scheduleId, ul, isSingle }: PanelOptions, ids: string[]) {
 	// Only 25 options are allowed: keep the ones around the current schedule
 	const first = Math.max(
 		0,
@@ -213,7 +246,7 @@ function selectRow(
 		)
 	);
 	const select = new Djs.StringSelectMenuBuilder()
-		.setCustomId(panelId("select", scheduleId))
+		.setCustomId(panelId("select", scheduleId, isSingle))
 		.setPlaceholder(ul("list.select"))
 		.addOptions(
 			ids.slice(first, first + MAX_SELECT_OPTIONS).map((id) => ({
@@ -225,16 +258,4 @@ function selectRow(
 			}))
 		);
 	return new Djs.ActionRowBuilder<Djs.StringSelectMenuBuilder>().addComponents(select);
-}
-
-function pageRow(ids: string[], scheduleId: string, ul: TFunction) {
-	const index = ids.indexOf(scheduleId);
-	return buttonRow(
-		panelButton("previous", scheduleId, ul("common.previous"))
-			.setEmoji("◀️")
-			.setDisabled(index === 0),
-		panelButton("next", scheduleId, ul("common.next"))
-			.setEmoji("▶️")
-			.setDisabled(index === ids.length - 1)
-	);
 }

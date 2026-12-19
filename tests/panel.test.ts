@@ -49,7 +49,11 @@ function guildData(nbSchedules: number, nbLabels: number, label = "label") {
 function render(
 	data: EventGuildData,
 	scheduleId: string,
-	options: { confirmDelete?: boolean; getCover?: (id: string) => string } = {}
+	options: {
+		confirmDelete?: "one" | "all";
+		isSingle?: boolean;
+		getCover?: (id: string) => string;
+	} = {}
 ) {
 	return flatten(buildSchedulePanel({ data, scheduleId, ul, locale: "fr", ...options }));
 }
@@ -67,8 +71,6 @@ describe("scheduleLabels", () => {
 		expect(scheduleLabels(["a"], undefined, ul)).toBe("### Label :\n1. `a`");
 		expect(ul("list.more", { count: 1 })).toBe("… et 1 autre");
 		expect(ul("list.more", { count: 2 })).toBe("… et 2 autres");
-		expect(ul("cancel.confirmAll", { count: 1, events: 3 })).toContain("**1** cycle et");
-		expect(ul("cancel.confirmAll", { count: 2, events: 3 })).toContain("**2** cycles et");
 	});
 });
 
@@ -77,10 +79,11 @@ describe("buildSchedulePanel", () => {
 		const data = guildData(40, 20, "l".repeat(97));
 		for (const id of Object.keys(data.schedules)) {
 			const all = render(data, id, {
-				confirmDelete: true,
+				confirmDelete: "all",
 				getCover: () => "https://cdn.discordapp.com/cover.png",
 			});
 			expectValid(all);
+			expectValid(render(data, id));
 			const select = all.find((c) => c.type === ComponentType.StringSelect);
 			expect(select.options).toHaveLength(25);
 			expect(select.options.find((o: { default: boolean }) => o.default).value).toBe(id);
@@ -105,10 +108,30 @@ describe("buildSchedulePanel", () => {
 	});
 
 	it("asks for a confirmation before deleting", () => {
-		expect(ids(render(guildData(1, 2), "cycle-0", { confirmDelete: true }))).toEqual([
+		expect(ids(render(guildData(1, 2), "cycle-0", { confirmDelete: "one" }))).toEqual([
 			"schedule:confirm:cycle-0",
 			"schedule:show:cycle-0",
 		]);
+	});
+
+	it("only offers the actions on all the schedules when none was asked", () => {
+		const actions = (...args: Parameters<typeof render>) =>
+			ids(render(...args)).filter((id) => id.includes("All"));
+		expect(actions(guildData(2, 2), "cycle-1")).toEqual([
+			"schedule:pauseAll:cycle-1",
+			"schedule:resumeAll:cycle-1",
+			"schedule:deleteAll:cycle-1",
+		]);
+		expect(actions(guildData(2, 2), "cycle-1", { confirmDelete: "all" })).toEqual([
+			"schedule:confirmAll:cycle-1",
+		]);
+		expect(actions(guildData(2, 2), "cycle-1", { isSingle: true })).toEqual([]);
+		expect(actions(guildData(1, 2), "cycle-0")).toEqual([]);
+	});
+
+	it("remembers that a schedule was asked", () => {
+		const customIds = ids(render(guildData(2, 2), "cycle-1", { isSingle: true }));
+		expect(customIds.every((id) => id.endsWith(":cycle-1:single"))).toBe(true);
 	});
 
 	it("ignores the expired banners without cover", () => {

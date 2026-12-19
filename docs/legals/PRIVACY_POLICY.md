@@ -108,12 +108,12 @@ We may share information only in the following limited circumstances:
 You have the right to:
 
 1. **View Your Data:**
-   - Use `/schedule list` to see your active schedules
+   - Use `/schedule manage` to see your active schedules
    - Use `/variables` commands to view your template configurations
    - Use `/settings` to view your server configuration
 
 2. **Delete Your Data:**
-   - Use `/schedule cancel` to delete individual schedules and their events
+   - Use the **Delete** button of `/schedule manage` to delete individual schedules and their events
    - Remove the bot from your server to delete all server data
    - Contact the bot administrator to request complete data deletion
 
@@ -124,8 +124,8 @@ You have the right to:
 
 ### Opt-Out Options
 You can stop using the bot's features at any time:
-- Pause schedules using `/schedule pause`
-- Cancel schedules using `/schedule cancel`
+- Pause schedules using the **Pause** button of `/schedule manage`
+- Cancel schedules using the **Delete** button of `/schedule manage`
 - Remove the bot from your server entirely
 
 ## Third-Party Services

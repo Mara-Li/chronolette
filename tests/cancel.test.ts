@@ -4,14 +4,14 @@ import { ul } from "./helpers";
 
 vi.mock("enmap", () => ({ default: class {} }));
 
-const { cancelAll, deleteSchedule, deletionMessage } = await import(
+const { deleteSchedule, deletionMessage } = await import(
 	"../src/commands/schedule/cancel"
 );
 
 const apiError = (code: number) =>
 	new DiscordAPIError({ code, message: "" }, code, 403, "DELETE", "", {});
 
-/** Two events of the cycle "a", one of "b" and one created by hand; `errors` are by event */
+/** Two events of the cycle "a" and one of "b"; `errors` are by event */
 function setup(errors: Record<string, Error> = {}) {
 	const event = (scheduleId: string, discordEventId: string) => ({
 		scheduleId,
@@ -25,7 +25,6 @@ function setup(errors: Record<string, Error> = {}) {
 	const guild = {
 		id: "test",
 		scheduledEvents: {
-			fetch: async () => ["1", "2", "3", "manual"].map((id) => ({ id })),
 			delete: async (id: string) => {
 				if (errors[id]) throw errors[id];
 				deleted.push(id);
@@ -61,15 +60,6 @@ describe("deletion", () => {
 		});
 		expect(await deleteSchedule(guild, "a", client)).toBe(1);
 		expect(deleted).toEqual([]);
-	});
-
-	it("deletes everything even if an event is refused", async () => {
-		const { data, deleted, guild, client } = setup({
-			1: apiError(RESTJSONErrorCodes.MissingPermissions),
-		});
-		expect(await cancelAll(guild, client)).toBe(1);
-		expect(deleted).toEqual(["2", "3", "manual"]);
-		expect(data).toEqual({ schedules: {}, events: {} });
 	});
 
 	it("only mentions the failures when there are some", () => {

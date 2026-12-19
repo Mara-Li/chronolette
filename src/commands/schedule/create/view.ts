@@ -9,6 +9,7 @@ import {
 	COLORS,
 	separator,
 	text,
+	truncate,
 } from "@/commands/components";
 import { scheduleLabels, scheduleSettings } from "@/commands/schedule/panel";
 import type { ScheduleSettings, WizardState } from "@/interface";
@@ -18,8 +19,7 @@ import { BANNER_EXTENSIONS } from "@/utils";
 export const WIZARD_PREFIX = "wizard";
 
 export type WizardAction =
-	| "previous"
-	| "next"
+	| "select"
 	| "modify"
 	| "add"
 	| "remove"
@@ -192,30 +192,37 @@ function buildBlock(state: WizardState, ul: TFunction) {
 	const gallery = bannerGallery([label], state.banners);
 	if (gallery) container.addMediaGalleryComponents(gallery);
 
-	const progress = labels.map((l, i) => {
-		const line = `${i + 1}. \`${l}\``;
-		return i === current - 1 ? `**${line}**` : line;
-	});
-	container
-		.addSeparatorComponents(separator())
-		.addTextDisplayComponents(text(progress.join("\n")))
-		.addSeparatorComponents(separator())
-		.addActionRowComponents(
-			buttonRow(
-				wizardButton("previous", state, ul("common.previous")).setDisabled(current === 1),
-				wizardButton("next", state, ul("common.next")).setDisabled(current === total),
-				wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
-				wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️")
-			),
-			buttonRow(
-				wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary)
-					.setEmoji("➕")
-					.setDisabled(total >= MAX_BLOCKS),
-				wizardButton("summary", state, ul("wizard.summary"), Djs.ButtonStyle.Success),
-				cancelButton(state, ul)
-			)
-		);
+	container.addSeparatorComponents(separator());
+	if (total > 1) container.addActionRowComponents(blockSelect(state, ul));
+	container.addActionRowComponents(
+		buttonRow(
+			wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
+			wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️")
+		),
+		buttonRow(
+			wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary)
+				.setEmoji("➕")
+				.setDisabled(total >= MAX_BLOCKS),
+			wizardButton("summary", state, ul("wizard.summary"), Djs.ButtonStyle.Success),
+			cancelButton(state, ul)
+		)
+	);
 	return [container];
+}
+
+/** Menu to display another block: there are never more than the 25 options allowed */
+function blockSelect(state: WizardState, ul: TFunction) {
+	const select = new Djs.StringSelectMenuBuilder()
+		.setCustomId(wizardId("select", state))
+		.setPlaceholder(ul("wizard.select"))
+		.addOptions(
+			state.labels.map((label, i) => ({
+				label: truncate(`${i + 1}. ${label}`, 100),
+				value: `${i + 1}`,
+				default: i === state.current - 1,
+			}))
+		);
+	return new Djs.ActionRowBuilder<Djs.StringSelectMenuBuilder>().addComponents(select);
 }
 
 function buildSummary(

@@ -5,10 +5,7 @@ By default, this command requires the **Manage Events** permission. This can be 
 
 ## Subcommands
 - **create** — define a cycle; opens a wizard to enter labels, optional descriptions, and optional banner images
-- **list** — browse the cycles and their upcoming events, and pause, resume, edit or delete them
-- **pause** — pause a cycle (stops creating new events; existing ones remain)
-- **cancel** — delete a cycle and purge its future events (also deletes linked events on Discord when possible)
-- **edit** — edit an existing cycle (see below)
+- **manage** — browse the cycles and their upcoming events, and pause, resume, edit or delete them
 
 ## create
 > [!usage]
@@ -40,7 +37,7 @@ For each bloc (up to 20), a modal will prompt for:
 
 The wizard stays in a single message, that shows the current bloc:
 
-- **Previous** / **Next** — browse the blocs
+- **Menu** — choose the bloc to display, once there are at least two of them
 - **Edit** / **Delete this bloc** — change the displayed bloc
 - **Add a bloc** — open the modal of a new bloc, added at the end
 - **Summary** — check everything; for a new cycle, the settings and the start date can still be changed there
@@ -55,14 +52,14 @@ A wizard in progress is kept if the bot restarts. When the bot starts, the ones 
 > You can use placeholders (`{{date}}`, `{{count}}`, `{{weather:short}}`, etc.) in labels and descriptions.
 > See [Templates](user-guide/Templates.md) for the full list.
 
-## List
+## Manage
 > [!usage]
-> **`/schedule list (*id)`**
-> - **`id`** — open the panel on a specific schedule ID
+> **`/schedule manage (*id)`**
+> - **`id`** — open the panel on a specific schedule ID, without the actions on all the cycles
 
-The bot replies with a panel showing one cycle at a time, green when active and grey when paused. Use the menu or the **Previous** / **Next** buttons to browse the others. For each cycle you'll see:
+The bot replies with a panel showing one cycle at a time, green when active and grey when paused. Use the menu to display another one. For each cycle you'll see:
 
-- **Schedule ID** — used with pause/cancel/edit commands
+- **Schedule ID** — the name of the cycle, to open it directly with the `id` option
 - **Labels** — the event titles in this cycle, with the start of their description
 - **Bloc duration** — interval between events
 - **Event duration**
@@ -74,63 +71,24 @@ The bot replies with a panel showing one cycle at a time, green when active and 
 
 Members with the **Manage Events** permission can also use the buttons of the panel:
 
-- **Pause** / **Resume** — stop or restart the creation of events
-- **Settings** — edit the timing and the location in a modal, like `/schedule edit config`
-- **Edit blocs** — open the wizard, like `/schedule edit blocs`
-- **Delete** — delete the cycle and its events, after a confirmation
+- **Pause** / **Resume** — stop or restart the creation of events; the existing ones remain in Discord
+- **Settings** — edit the timing and the location in a modal; the upcoming events are recreated if the bloc duration, the start time or the time zone changes
+- **Edit blocs** — change the labels, descriptions and banners in the wizard, which starts from the existing blocs; the upcoming events are recreated once confirmed
+- **Delete** — delete the cycle with its current and upcoming events, after a confirmation. If some of them can't be deleted (e.g., missing permission), the bot tells how many are left: delete them from Discord
 
-![Panel of a cycle: settings, labels, banners, upcoming events and buttons](../_media/screenshots/example_display.png)
+Without `id`, and with at least two cycles, other buttons act on all of them at once:
 
-## Pause
-> [!usage]
-> **`/schedule pause [*id]`**
-> - **`id`** — ID of the cycle to pause. Use `all` to pause everything.
+- **Pause all** / **Resume all**
+- **Delete all** — delete every cycle with its events, after a confirmation. The events that were not created by the bot are kept
 
-Stops new events from being created. Existing events remain in Discord. To restart a paused cycle, use the **Resume** button of `/schedule list`.
-
-## Cancel
-> [!usage]
-> **`/schedule cancel [*id]`**
-> - **`id`** — ID of the cycle to cancel; use `all` to cancel every cycle
-
-> [!WARNING]
-> `all` also deletes the events of the server that were not created by the bot. A confirmation is asked first.
-
-This permanently removes the cycle, with its current and upcoming events. If some of them can't be deleted (e.g., missing permission), the bot tells how many are left: delete them from Discord.
-
-## Edit
-### Config
-Edit a cycle's timing and location. With only the `id`, a modal opens with the current settings; otherwise only the given options are changed. Future events are recreated automatically if the block interval, start time, or time zone changes.
-
-> [!usage]
-> **`/schedule edit config [*id] (bloc) (len) (start_time) (timezone) (location_elsewhere) (location_channel)`**
-> - **`id`** — ID of the cycle to edit
-> - **`bloc`** — new block interval
-> - **`len`** — new event duration
-> - **`start_time`** — new start time of the first event (HH:MM)
-> - **`timezone`** — new IANA time zone
-> - **`location_elsewhere`** — new plain text location
-> - **`location_channel`** — new Voice or Stage channel
-
-When `start_time`, `timezone`, or `bloc` changes, all future events are automatically deleted and recreated.
-
-### Blocs
-Edit labels, descriptions, and banners for a cycle via the wizard, which starts from the existing blocs. The future events are recreated once confirmed.
-
-> [!usage]
-> **`/schedule edit blocs [*id]`**
-> - **`id`** — ID of the cycle to edit
+![Panel of a cycle: settings, labels, banners, upcoming events, buttons and menu of the cycles](../_media/screenshots/example_display.png)
 
 > [!example]
 >
 > ```bash
 > /schedule create bloc:2d start_time:21:00 len:2h timezone:Europe/Paris location_elsewhere:Online
-> /schedule list
-> /schedule pause id:my-cycle-123
-> /schedule cancel id:my-cycle-123
-> /schedule cancel id:all
-> /schedule edit config id:my-cycle-123 start_time:20:00
-> /schedule edit blocs id:my-cycle-123
+> /schedule manage
+> /schedule manage id:my-cycle-123
 > ```
 
 [1]: Locales supported are french (fr), english (en), deutsch (de), spanish (es), japanese (ja), portuguese (pt), russian (ru) and chinese (zh). See [parse-duration locales](https://github.com/jkroso/parse-duration/tree/master/locale)

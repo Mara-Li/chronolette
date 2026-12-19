@@ -8,16 +8,11 @@
     "name": "bloc"
   },
   "cancel": {
-    "aborted": "Suppression annulée, rien n'a été modifié.",
-    "allPartial": "🧹 Les cycles sont supprimés, mais pas tous les évènements du serveur.",
-    "allSuccess": "Tous les évènements ont été supprimés.",
-    "confirmAll_one": "## ⚠️ Tout supprimer ?\nCela supprime **{{count}}** cycle et **tous les évènements du serveur** ({{events}}), y compris ceux qui n'ont pas été créés par le bot. Cette action est irréversible.",
-    "confirmAll_other": "## ⚠️ Tout supprimer ?\nCela supprime **{{count}}** cycles et **tous les évènements du serveur** ({{events}}), y compris ceux qui n'ont pas été créés par le bot. Cette action est irréversible.",
-    "confirmButton": "Tout supprimer",
+    "allPartial": "🧹 Tous les cycles sont supprimés, mais pas tous leurs évènements Discord.",
+    "allSuccess": "🧹 Tous les cycles sont supprimés, ainsi que leurs évènements Discord en cours et à venir.",
     "failed_one": "⚠️ **{{count}}** évènement n'a pas pu être supprimé : supprimez-le depuis Discord, et vérifiez les permissions du bot.",
     "failed_other": "⚠️ **{{count}}** évènements n'ont pas pu être supprimés : supprimez-les depuis Discord, et vérifiez les permissions du bot.",
     "partial": "🧹 Cycle **{{scheduleId}}** supprimé, mais pas tous ses évènements Discord.",
-    "pending": "Suppression en cours…",
     "success": "🧹 Cycle **{{scheduleId}}** supprimé, ainsi que ses évènements Discord en cours et à venir."
   },
   "common": {
@@ -37,9 +32,7 @@
     "label": "Nom",
     "len": "durée",
     "message": "texte",
-    "next": "Suivant",
     "not_set": "/",
-    "previous": "Précédent",
     "start": "heure_début",
     "step": "pas",
     "success": "Les paramètres ont bien été sauvegardés.",
@@ -76,16 +69,12 @@
     },
     "step": "Nombre à ajouter à la variable"
   },
-  "edit": {
-    "success": "✅ Planning **{{id}}** mis à jour.\n- __Bloc__ : {{bloc}}\n- __Durée__ : {{lenStr}}\n- __Heure__ : {{start}}\n- __Zone__ : {{zone}}\n- __Localisation__ : {{location}}"
-  },
   "error": {
     "cron": "Le cron est invalide.",
     "duplicateLabel": "Le label `{{label}}` est déjà utilisé pour le bloc {{index}}. Chaque label doit être unique.",
     "emptyLabel": "Chaque bloc doit avoir un nom.",
     "invalidAnchorDate": "Date d'ancrage \"{{anchorISO}}\" invalide. Format attendu `{{format}}.`",
     "invalidBanner": "⚠️ `{{file}}` ne peut pas servir de bannière : envoyez une image PNG, JPEG ou GIF.\nLe texte du bloc est enregistré : cliquez sur « Modifier » pour envoyer une autre image.",
-    "invalidBlock": "Bloc \"{{blocStr}}\" invalide",
     "invalidBuffer": "Le nombre d'évènements doit être compris entre 1 et {{max}}.",
     "invalidLength": "Durée \"{{lenStr}}\" invalide",
     "invalidScheduleId": "Aucun cyle avec l'id `{{scheduleId}}` trouvé.",
@@ -143,8 +132,11 @@
     "block": "Durée d'un bloc :",
     "config": "Configurer",
     "confirmDelete": "⚠️ Supprimer **{{scheduleId}}** et tous ses évènements ? Cette action est irréversible.",
+    "confirmDeleteAll_one": "⚠️ Supprimer le cycle (**{{count}}**) et tous ses évènements ? Cette action est irréversible.",
+    "confirmDeleteAll_other": "⚠️ Supprimer les **{{count}}** cycles et tous leurs évènements ? Cette action est irréversible.",
     "createdBy": "Créé par :",
     "delete": "Supprimer",
+    "deleteAll": "Tout supprimer",
     "edit": "Modifier les blocs",
     "labels_one": "Label :",
     "labels_other": "Labels :",
@@ -155,8 +147,10 @@
     "noUpcoming": "Aucun évènement à venir.",
     "page": "Cycle {{current}}/{{total}}",
     "pause": "Pause",
+    "pauseAll": "Tout mettre en pause",
     "paused": "En pause",
     "resume": "Reprendre",
+    "resumeAll": "Tout reprendre",
     "select": "Choisir un cycle",
     "start": "Heure du premier bloc :",
     "upcomingEvents": "Prochains évènements :"
@@ -186,19 +180,7 @@
     },
     "title": "Création d'un cycle"
   },
-  "pause": {
-    "success": "⏸️ Cycle **{{scheduleId}}** mise en pause.\nElle ne générera plus de nouveaux events, mais les events déjà créés restent."
-  },
   "schedule": {
-    "cancel": {
-      "description": "Supprimer un cycle et ses évènements futurs.",
-      "id": "ID du cycle à supprimer",
-      "name": "annulation"
-    },
-    "config": {
-      "description": "Modifier les paramètres d'un cycle (blocage, longueur, durée, etc.)",
-      "name": "config"
-    },
     "create": {
       "description": "Créer un nouvel événement récurrent",
       "len": {
@@ -211,26 +193,12 @@
       }
     },
     "description": "Gérer des cycles d'évènements à partir de durée",
-    "edit": {
-      "bloc": {
-        "description": "Modifier les champs d'un événement (bloc, description, label...)",
-        "name": "blocs"
-      },
-      "description": "Modifier un évènement programmé",
-      "id": "ID du cycle à modifier",
-      "name": "edit"
-    },
     "list": {
-      "description": "Lister les cycles actifs et les prochains évènements",
+      "description": "Consulter, mettre en pause, modifier ou supprimer les cycles, et voir les prochains évènements",
       "id": "ID du cycle à afficher",
-      "name": "lister"
+      "name": "gérer"
     },
-    "name": "schedule",
-    "pause": {
-      "description": "Mettre un cycle en pause",
-      "id": "ID du cycle à mettre en pause",
-      "name": "pause"
-    }
+    "name": "schedule"
   },
   "template": {
     "channels": {
@@ -338,6 +306,7 @@
     "ongoingOn": "Son évènement commencera une minute après la création, et finira à l'heure prévue.",
     "remove": "Supprimer ce bloc",
     "removeBanner": "Retirer la bannière actuelle",
+    "select": "Choisir un bloc",
     "startDate": "Date de début",
     "startDateHelp": "Format : AAAA-MM-JJ",
     "step": "Bloc {{current}}/{{total}}",

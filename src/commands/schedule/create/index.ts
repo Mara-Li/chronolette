@@ -1,6 +1,5 @@
-import * as Djs from "discord.js";
+import type * as Djs from "discord.js";
 import humanId from "human-id";
-import type { TFunction } from "i18next";
 import { DateTime, IANAZone } from "luxon";
 import { computeInitialBlockIndex } from "@/buffer/utils";
 import type { EClient } from "@/client";
@@ -94,40 +93,4 @@ export async function handleCreate(
 	};
 	const isFilled = !!(block && len && hhmm && (locationText || channel));
 	return startCreation(interaction, client, { draft, zone, anchorISO, isFilled });
-}
-
-export async function getLocation(
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction
-) {
-	const location = interaction.options.getString(t("location.string.name"));
-	const vocalChannel = interaction.options.getChannel(t("location.vocal.name")) as
-		| Djs.VoiceChannel
-		| Djs.StageChannel
-		| null;
-	let finalLocation = location;
-	let locationType: Djs.GuildScheduledEventEntityType | null = null; //
-	if (location && vocalChannel) {
-		await interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.locationConflict"),
-		});
-		return false;
-	}
-	if (vocalChannel?.isVoiceBased()) {
-		finalLocation = vocalChannel.id;
-		//get if the channel is a stage or voice
-		if (vocalChannel instanceof Djs.StageChannel) {
-			locationType = Djs.GuildScheduledEventEntityType.StageInstance;
-		} else locationType = Djs.GuildScheduledEventEntityType.Voice;
-	} else if (location) locationType = Djs.GuildScheduledEventEntityType.External;
-
-	if (!locationType) {
-		await interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.noLocation"),
-		});
-		return false;
-	}
-	return { finalLocation: finalLocation!, locationType };
 }
