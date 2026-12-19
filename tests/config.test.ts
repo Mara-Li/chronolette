@@ -1,3 +1,4 @@
+import { globSync, readFileSync } from "node:fs";
 import { ChannelType, type Guild, GuildScheduledEventEntityType } from "discord.js";
 import { DateTime } from "luxon";
 import { describe, expect, it, vi } from "vitest";
@@ -138,15 +139,14 @@ describe("translations", () => {
 		Object.entries(o).flatMap(([k, v]) =>
 			typeof v === "string" ? `${prefix}${k}` : keys(v, `${prefix}${k}.`)
 		);
-	const sources = Object.values(
-		import.meta.glob("../src/**/*.ts", { query: "?raw", import: "default", eager: true })
-	) as string[];
+	const sources = globSync("src/**/*.ts").map((file) => readFileSync(file, "utf8"));
 
 	it("has the same keys in every language", () => {
 		expect(keys(fr).sort()).toEqual(keys(en).sort());
 	});
 
 	it("defines every key used by the code", () => {
+		expect(sources.length).toBeGreaterThan(0);
 		const used = sources.flatMap((s) =>
 			[...s.matchAll(/\b(?:ul|t|name|setNames|setDescriptions)\(\s*"([\w.]+)"/g)].map(
 				(m) => m[1]
