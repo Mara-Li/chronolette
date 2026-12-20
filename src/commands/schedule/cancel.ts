@@ -1,5 +1,6 @@
 import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
+import { adoptOngoing } from "@/buffer";
 import type { EClient } from "@/client";
 import type { EventKey } from "@/interface";
 import { updateGuild, withGuildLock } from "@/utils";
@@ -35,9 +36,20 @@ export function deleteSchedules(
 
 /** Same as `deleteSchedule`, once the lock of the guild is held */
 async function deleteLocked(guild: Djs.Guild, scheduleId: string, client: EClient) {
-	const g = client.settings.get(guild.id);
-	if (!g?.schedules?.[scheduleId]) return;
+	const s = client.settings.get(guild.id)?.schedules?.[scheduleId];
+	if (!s) return;
 	let failed = 0;
+	// The event of the ongoing block asked before a restart may exist without its row: its row
+	// is saved first, so that it is deleted with the others
+	if (s.ongoingRequest)
+		await adoptOngoing(client, guild, s).catch((err) => {
+			console.error(
+				`[${guild.id}] Failed to look for the ongoing event of ${scheduleId}:`,
+				err
+			);
+			failed++;
+		});
+	const g = client.settings.get(guild.id)!;
 	const deleted: EventKey[] = [];
 
 	for (const [key, event] of Object.entries(g.events ?? {}) as [

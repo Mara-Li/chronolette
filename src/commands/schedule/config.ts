@@ -286,6 +286,8 @@ export async function applyConfig(
 				Object.assign(live, mergeConfig(live, changes));
 				// Only the recreated events start again from the beginning
 				if (recreate) live.nextBlockIndex = 0;
+				// The approved ongoing block was the one of the previous times: it may be another one
+				if (recreate) delete live.createOngoing;
 			});
 			const banners = await logSchedule(client, guild, s, userId, "configured", files);
 			saveStoredBanners(client, guild.id, scheduleId, banners);

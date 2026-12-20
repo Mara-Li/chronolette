@@ -48,6 +48,27 @@ describe("deletion", () => {
 		expect(Object.keys(data.events)).toEqual(["b:3"]);
 	});
 
+	it("also deletes the ongoing event created just before a restart", async () => {
+		const { data, deleted, guild, client } = setup();
+		const request = {
+			index: 0,
+			name: "Day",
+			end: 1000,
+			start: { iso: "2026-12-19T00:00:00.000+01:00", zone: "Europe/Paris" },
+			label: "Day",
+			lenMs: 1000,
+		};
+		Object.assign(data.schedules.a, { scheduleId: "a", ongoingRequest: request });
+		const lost = { id: "9", name: "Day", creatorId: "bot", scheduledEndTimestamp: 1000 };
+		Object.assign((guild as { scheduledEvents: object }).scheduledEvents, {
+			fetch: async () => [lost],
+		});
+		Object.assign(client as object, { user: { id: "bot" } });
+		expect(await deleteSchedule(guild, "a", client)).toBe(0);
+		expect(deleted.sort()).toEqual(["1", "2", "9"]);
+		expect(Object.keys(data.events)).toEqual(["b:3"]);
+	});
+
 	it("reports an unknown cycle", async () => {
 		const { guild, client } = setup();
 		expect(await deleteSchedule(guild, "c", client)).toBeUndefined();

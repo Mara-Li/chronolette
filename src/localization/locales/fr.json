@@ -124,6 +124,7 @@
 			"channel": "Channel des logs (vide pour désactiver)",
 			"description": "Channel où les changements sont journalisés ; laisser vide pour désactiver les logs",
 			"disabled": "Les logs sont désactivés.",
+			"memberCannotSend": "Vous ne pouvez pas écrire dans <#{{channel}}> : choisissez un salon où vous pouvez envoyer des messages.",
 			"missingPermissions": "J'ai besoin de ces permissions dans <#{{channel}}> : {{permissions}}.",
 			"name": "logs",
 			"set": "Les changements seront journalisés dans <#{{channel}}>."

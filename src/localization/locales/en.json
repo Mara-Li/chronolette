@@ -124,6 +124,7 @@
 			"channel": "Channel of the logs (empty to disable)",
 			"description": "Channel where the changes are logged; leave empty to disable the logs",
 			"disabled": "The logs are disabled.",
+			"memberCannotSend": "You can't post in <#{{channel}}>: choose a channel where you can send messages.",
 			"missingPermissions": "I need these permissions in <#{{channel}}>: {{permissions}}.",
 			"name": "logs",
 			"set": "The changes will be logged in <#{{channel}}>."

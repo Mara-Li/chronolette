@@ -304,7 +304,7 @@ function setOngoingRequest(
  * its row if it was created. Then the approval is used up, so it is not created twice.
  * @returns false if Discord couldn't tell, to look again at the next check
  */
-async function adoptOngoing(client: EClient, guild: Djs.Guild, s: Schedule) {
+export async function adoptOngoing(client: EClient, guild: Djs.Guild, s: Schedule) {
 	const request = s.ongoingRequest;
 	if (!request) return true;
 	const tracked = new Set(

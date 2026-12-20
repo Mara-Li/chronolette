@@ -210,6 +210,17 @@ async function setLogs(
 				permissions: missing.join(", "),
 			})
 		);
+	// The logs show the changes of every member: only one who can post there chooses it
+	const member = await guild.members.fetch(interaction.user.id);
+	if (
+		!channel
+			.permissionsFor(member)
+			.has([Djs.PermissionFlagsBits.ViewChannel, Djs.PermissionFlagsBits.SendMessages])
+	)
+		return replyError(
+			interaction,
+			ul("globalSettings.logs.memberCannotSend", { channel: channel.id })
+		);
 	client.settings.set(guild.id, channel.id, "settings.logs");
 	void logSettings(interaction, client, change);
 	return interaction.reply(ul("globalSettings.logs.set", { channel: channel.id }));

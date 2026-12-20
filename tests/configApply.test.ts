@@ -47,6 +47,7 @@ function setup() {
 	const guild = {
 		id: "test",
 		scheduledEvents: {
+			delete: async () => undefined,
 			fetch: async (id: string) => ({
 				edit: async () => {
 					if (refused.has(id)) throw new Error("Missing permissions");
@@ -77,5 +78,12 @@ describe("applyConfig", () => {
 		expect(edited).toEqual(["1", "2"]);
 		expect(data().events["a:2"].lenMs).toBe(7200000);
 		expect(staleEvents(data(), "a", data().schedules.a)).toEqual([]);
+	});
+
+	it("forgets the approved ongoing block when the times change", async () => {
+		const { apply, data } = setup();
+		data().schedules.a.createOngoing = 0;
+		await apply({ hhmm: "22:00" });
+		expect(data().schedules.a.createOngoing).toBeUndefined();
 	});
 });
