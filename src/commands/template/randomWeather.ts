@@ -273,12 +273,14 @@ export async function handleRandomWeather(
 			const merged = mergePools(pool, presetPool(ul), MAX_RANDOM_WEATHER);
 			savePool(client, guild.id, merged.pool);
 			const message = (l: TFunction) =>
-				merged.overflow > 0
-					? l("randomWeather.import.overflow", {
-							added: merged.added,
-							overflow: merged.overflow,
-						})
-					: l("randomWeather.import.success", { added: merged.added });
+				[
+					l("randomWeather.import.success", { count: merged.added }),
+					merged.overflow > 0
+						? l("randomWeather.import.overflow", { count: merged.overflow })
+						: "",
+				]
+					.filter(Boolean)
+					.join(" ");
 			if (merged.added > 0) logPool(client, guild, userId, message);
 			return update({ ...weather, pool: merged.pool }, message(ul));
 		}
@@ -321,7 +323,9 @@ async function saveEntry(
 ) {
 	const guild = interaction.guild!;
 	// read again: the list may have changed since the modal was opened
-	const pool = [...(client.settings.get(guild.id)?.templates.weather.pool ?? [])];
+	const saved = client.settings.get(guild.id)?.templates.weather.pool ?? [];
+	// Without a custom list, the prefab one is in use: start from it rather than replace it
+	const pool = saved.length > 0 ? [...saved] : presetPool(ul);
 	const value = (key: keyof typeof RANDOM_WEATHER_LIMITS) =>
 		interaction.fields.getTextInputValue(key).trim();
 	const emoji = value("emoji");

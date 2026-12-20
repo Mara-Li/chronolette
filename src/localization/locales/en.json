@@ -237,7 +237,8 @@
 			"success": "The custom list was cleared."
 		},
 		"delete": {
-			"success": "{{count}} entry(ies) deleted."
+			"success_one": "{{count}} entry deleted.",
+			"success_other": "{{count}} entries deleted."
 		},
 		"description": "Manage the list used by the random weather",
 		"edit": {
@@ -251,8 +252,10 @@
 			"weight": "The weight must be a whole number between 1 and 100."
 		},
 		"import": {
-			"overflow": "{{added}} entry(ies) imported, {{overflow}} skipped: the list is full.",
-			"success": "{{added}} entry(ies) imported from the prefab list."
+			"overflow_one": "{{count}} entry skipped: the list is full.",
+			"overflow_other": "{{count}} entries skipped: the list is full.",
+			"success_one": "{{count}} entry imported from the prefab list.",
+			"success_other": "{{count}} entries imported from the prefab list."
 		},
 		"log": "Random weather list updated",
 		"modal": {
@@ -277,14 +280,15 @@
 		},
 		"name": "random_weather",
 		"panel": {
-			"custom": "Custom list: {{count}} entry(ies).",
+			"custom_one": "Custom list: {{count}} entry.",
+			"custom_other": "Custom list: {{count}} entries.",
 			"list": "List",
 			"modeOff": "Random mode is disabled. Enable it with `/variables config weather mode:Random`.",
 			"modeOn": "🎲 Random mode is **enabled**.",
 			"noRepeat": "No repeat",
 			"preset": "Prefab list",
 			"title": "Random weather",
-			"usingPreset": "Using the prefab list. Import it to customize it, or add your own entries."
+			"usingPreset": "Using the prefab list. Adding an entry copies the prefab list first, so you can edit it."
 		},
 		"preset": {
 			"cloudy": {

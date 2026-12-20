@@ -237,7 +237,8 @@
 			"success": "La liste personnalisée a été vidée."
 		},
 		"delete": {
-			"success": "{{count}} entrée(s) supprimée(s)."
+			"success_one": "{{count}} entrée supprimée.",
+			"success_other": "{{count}} entrées supprimées."
 		},
 		"description": "Gérer la liste utilisée par la météo aléatoire",
 		"edit": {
@@ -251,8 +252,10 @@
 			"weight": "Le poids doit être un nombre entier entre 1 et 100."
 		},
 		"import": {
-			"overflow": "{{added}} entrée(s) importée(s), {{overflow}} ignorée(s) : la liste est pleine.",
-			"success": "{{added}} entrée(s) importée(s) depuis la liste préfabriquée."
+			"overflow_one": "{{count}} entrée ignorée : la liste est pleine.",
+			"overflow_other": "{{count}} entrées ignorées : la liste est pleine.",
+			"success_one": "{{count}} entrée importée depuis la liste préfabriquée.",
+			"success_other": "{{count}} entrées importées depuis la liste préfabriquée."
 		},
 		"log": "Liste de météo aléatoire modifiée",
 		"modal": {
@@ -277,14 +280,15 @@
 		},
 		"name": "météo_aléatoire",
 		"panel": {
-			"custom": "Liste personnalisée : {{count}} entrée(s).",
+			"custom_one": "Liste personnalisée : {{count}} entrée.",
+			"custom_other": "Liste personnalisée : {{count}} entrées.",
 			"list": "Liste",
 			"modeOff": "Le mode aléatoire est désactivé. Active-le avec `/variables config météo mode:Aléatoire`.",
 			"modeOn": "🎲 Le mode aléatoire est **activé**.",
 			"noRepeat": "Sans répétition",
 			"preset": "Liste préfabriquée",
 			"title": "Météo aléatoire",
-			"usingPreset": "Utilisation de la liste préfabriquée. Importe-la pour la modifier, ou ajoute tes propres entrées."
+			"usingPreset": "Utilisation de la liste préfabriquée. Ajouter une entrée copie d'abord la liste préfabriquée, pour pouvoir la modifier."
 		},
 		"preset": {
 			"cloudy": {
