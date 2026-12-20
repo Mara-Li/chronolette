@@ -1,0 +1,357 @@
+import * as Djs from "discord.js";
+import type { TFunction } from "i18next";
+import type { EClient } from "@/client";
+import {
+	button,
+	buttonRow,
+	canManage,
+	notice,
+	panelMessage,
+	replyError,
+	separator,
+	text,
+	truncate,
+} from "@/commands/components";
+import type { PanelInteraction, RandomWeatherEntry, WeatherT } from "@/interface";
+import { COLORS, MAX_RANDOM_WEATHER, RANDOM_WEATHER_PREFIX } from "@/interface/constant";
+import { tFn } from "@/localization";
+import { log } from "@/logs";
+import { activePool, drawWeather, mergePools, presetPool } from "@/randomWeather";
+import { getSettings } from "@/utils";
+
+/**
+ * Custom ids: `randomWeather:<action>`, and `randomWeather:save:<index|new>` for the modal.
+ */
+const LIMITS = { emoji: 64, short: 50, long: 200, weight: 3 };
+const DISPLAY_LONG = 80;
+/** Discord allows 4000 characters of text in a message, the rest is for the header */
+const MAX_LIST_LENGTH = 3000;
+
+type Action =
+	| "add"
+	| "import"
+	| "repeat"
+	| "test"
+	| "clear"
+	| "confirmClear"
+	| "back"
+	| "edit"
+	| "delete"
+	| "save";
+
+const id = (action: Action, extra?: string | number) =>
+	extra === undefined
+		? `${RANDOM_WEATHER_PREFIX}:${action}`
+		: `${RANDOM_WEATHER_PREFIX}:${action}:${extra}`;
+
+function savePool(client: EClient, guildId: string, pool: RandomWeatherEntry[]) {
+	client.settings.set(guildId, pool, "templates.weather.pool");
+}
+
+function logPool(
+	client: EClient,
+	guild: Djs.Guild,
+	userId: string,
+	line: (ul: TFunction) => string
+) {
+	void log(client, guild, userId, (ul) => ({
+		title: ul("randomWeather.log"),
+		lines: [line(ul)],
+		color: COLORS.info,
+	}));
+}
+
+/** Panel listing the entries of the random weather, with the actions to manage them */
+export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?: string) {
+	const pool = weather.pool ?? [];
+	const custom = pool.length > 0;
+	const random = weather.mode === "random";
+	const shown = activePool(weather, ul);
+	const head = (entry: RandomWeatherEntry, i: number) =>
+		`**${i + 1}.** ${entry.emoji} **${entry.short}** · ×${entry.weight ?? 1}`;
+	let entries = shown
+		.map((entry, i) => `${head(entry, i)}\n-# ${truncate(entry.long, DISPLAY_LONG)}`)
+		.join("\n");
+	// Discord limits the text of a whole message: drop the long texts if needed
+	if (entries.length > MAX_LIST_LENGTH)
+		entries = truncate(shown.map(head).join("\n"), MAX_LIST_LENGTH);
+
+	const container = new Djs.ContainerBuilder()
+		.setAccentColor(random ? COLORS.active : COLORS.paused)
+		.addTextDisplayComponents(
+			text(`## ${ul("randomWeather.panel.title")}`),
+			text(
+				[
+					random ? ul("randomWeather.panel.modeOn") : ul("randomWeather.panel.modeOff"),
+					custom
+						? ul("randomWeather.panel.custom", { count: pool.length })
+						: ul("randomWeather.panel.usingPreset"),
+					`-# ${pool.length}/${MAX_RANDOM_WEATHER} · ${ul("randomWeather.panel.noRepeat")} : ${
+						weather.noRepeat ? "✅" : "❌"
+					}`,
+				].join("\n")
+			)
+		)
+		.addSeparatorComponents(separator())
+		.addTextDisplayComponents(text(entries));
+
+	if (info) container.addTextDisplayComponents(text(`-# ${info}`));
+
+	container.addActionRowComponents(
+		buttonRow(
+			button(id("add"), ul("randomWeather.button.add"))
+				.setEmoji("➕")
+				.setStyle(Djs.ButtonStyle.Primary)
+				.setDisabled(pool.length >= MAX_RANDOM_WEATHER),
+			button(id("import"), ul("randomWeather.button.import")).setEmoji("📥"),
+			button(id("repeat"), ul("randomWeather.panel.noRepeat"))
+				.setEmoji("🔁")
+				.setStyle(weather.noRepeat ? Djs.ButtonStyle.Success : Djs.ButtonStyle.Secondary),
+			button(id("test"), ul("randomWeather.button.test")).setEmoji("🎲"),
+			button(id("clear"), ul("randomWeather.button.clear"))
+				.setEmoji("🗑️")
+				.setStyle(Djs.ButtonStyle.Danger)
+				.setDisabled(!custom)
+		)
+	);
+
+	if (custom) {
+		const options = () =>
+			pool.map((entry, i) =>
+				new Djs.StringSelectMenuOptionBuilder()
+					.setLabel(truncate(`${i + 1}. ${entry.short}`, 100))
+					.setDescription(truncate(entry.long, 100))
+					.setValue(String(i))
+			);
+		container.addActionRowComponents(
+			new Djs.ActionRowBuilder<Djs.StringSelectMenuBuilder>().addComponents(
+				new Djs.StringSelectMenuBuilder()
+					.setCustomId(id("edit"))
+					.setPlaceholder(ul("randomWeather.select.edit"))
+					.addOptions(options())
+			),
+			new Djs.ActionRowBuilder<Djs.StringSelectMenuBuilder>().addComponents(
+				new Djs.StringSelectMenuBuilder()
+					.setCustomId(id("delete"))
+					.setPlaceholder(ul("randomWeather.select.delete"))
+					.setMinValues(1)
+					.setMaxValues(pool.length)
+					.addOptions(options())
+			)
+		);
+	}
+	return [container];
+}
+
+function buildConfirmClear(ul: TFunction) {
+	return [
+		notice(ul("randomWeather.clear.confirm"), COLORS.danger).addActionRowComponents(
+			buttonRow(
+				button(id("confirmClear"), ul("randomWeather.button.clear")).setStyle(
+					Djs.ButtonStyle.Danger
+				),
+				button(id("back"), ul("common.cancel"))
+			)
+		),
+	];
+}
+
+function buildModal(ul: TFunction, index?: number, entry?: RandomWeatherEntry) {
+	const field = (key: keyof typeof LIMITS, style: Djs.TextInputStyle, value?: string) => {
+		const input = new Djs.TextInputBuilder()
+			.setCustomId(key)
+			.setStyle(style)
+			.setMaxLength(LIMITS[key])
+			.setRequired(key === "emoji" || key === "short");
+		if (value) input.setValue(value);
+		return new Djs.LabelBuilder()
+			.setLabel(ul(`randomWeather.modal.${key}.label`))
+			.setDescription(
+				ul(`randomWeather.modal.${key}.description`, {
+					placeholder: `{{weather:${key}}}`,
+				})
+			)
+			.setTextInputComponent(input);
+	};
+
+	return new Djs.ModalBuilder()
+		.setCustomId(id("save", index ?? "new"))
+		.setTitle(
+			index === undefined
+				? ul("randomWeather.modal.addTitle")
+				: ul("randomWeather.modal.editTitle")
+		)
+		.setLabelComponents(
+			field("emoji", Djs.TextInputStyle.Short, entry?.emoji),
+			field("short", Djs.TextInputStyle.Short, entry?.short),
+			field("long", Djs.TextInputStyle.Paragraph, entry?.long),
+			field(
+				"weight",
+				Djs.TextInputStyle.Short,
+				entry?.weight !== undefined ? String(entry.weight) : undefined
+			)
+		);
+}
+
+/** `/variables random_weather`: display the panel, only to the user */
+export function randomWeatherPanel(
+	client: EClient,
+	interaction: Djs.ChatInputCommandInteraction
+) {
+	const data = getSettings(client, interaction.guild!, interaction.locale);
+	const { ul } = tFn(interaction.locale, interaction.guild!, data);
+	const message = panelMessage(buildRandomWeatherPanel(data.templates.weather, ul));
+	return interaction.reply({
+		...message,
+		flags: message.flags | Djs.MessageFlags.Ephemeral,
+	});
+}
+
+export async function handleRandomWeather(
+	interaction: PanelInteraction,
+	client: EClient
+) {
+	const guild = interaction.guild!;
+	const data = getSettings(client, guild, interaction.locale);
+	const { ul } = tFn(interaction.locale, guild, data);
+	if (!(await canManage(interaction, ul))) return;
+
+	const weather = data.templates.weather;
+	const pool = weather.pool ?? [];
+	const [, action, extra] = interaction.customId.split(":") as [string, Action, string?];
+	const userId = interaction.user.id;
+	const update = (w: WeatherT, info?: string) => {
+		const panel = panelMessage(buildRandomWeatherPanel(w, ul, info));
+		if (interaction.isModalSubmit() && !interaction.isFromMessage())
+			return interaction.reply({
+				...panel,
+				flags: panel.flags | Djs.MessageFlags.Ephemeral,
+			});
+		return (interaction as Djs.MessageComponentInteraction).update(panel);
+	};
+
+	if (interaction.isModalSubmit()) {
+		if (action !== "save") return;
+		return saveEntry(interaction, client, weather, ul, extra, update);
+	}
+
+	if (interaction.isStringSelectMenu()) {
+		const indexes = interaction.values.map(Number).filter((i) => pool[i] !== undefined);
+		if (action === "edit") {
+			const index = indexes[0];
+			if (index === undefined) return update(weather);
+			return interaction.showModal(buildModal(ul, index, pool[index]));
+		}
+		if (action === "delete") {
+			const newPool = pool.filter((_, i) => !indexes.includes(i));
+			savePool(client, guild.id, newPool);
+			const removed = pool.filter((_, i) => indexes.includes(i)).map((e) => e.short);
+			logPool(
+				client,
+				guild,
+				userId,
+				(l) =>
+					`${l("randomWeather.delete.success", { count: removed.length })} (${removed.join(", ")})`
+			);
+			return update(
+				{ ...weather, pool: newPool },
+				ul("randomWeather.delete.success", { count: removed.length })
+			);
+		}
+		return;
+	}
+	if (!interaction.isButton()) return;
+
+	switch (action) {
+		case "add":
+			return interaction.showModal(buildModal(ul));
+		case "import": {
+			const merged = mergePools(pool, presetPool(ul), MAX_RANDOM_WEATHER);
+			savePool(client, guild.id, merged.pool);
+			const message = (l: TFunction) =>
+				merged.overflow > 0
+					? l("randomWeather.import.overflow", {
+							added: merged.added,
+							overflow: merged.overflow,
+						})
+					: l("randomWeather.import.success", { added: merged.added });
+			if (merged.added > 0) logPool(client, guild, userId, message);
+			return update({ ...weather, pool: merged.pool }, message(ul));
+		}
+		case "repeat": {
+			const noRepeat = !weather.noRepeat;
+			client.settings.set(guild.id, noRepeat, "templates.weather.noRepeat");
+			return update({ ...weather, noRepeat });
+		}
+		case "test": {
+			const drawn = drawWeather(activePool(weather, ul));
+			return replyError(
+				interaction,
+				drawn
+					? ul("randomWeather.test", {
+							emoji: drawn.emoji,
+							short: drawn.short,
+							long: drawn.long,
+						})
+					: ul("randomWeather.empty")
+			);
+		}
+		case "clear":
+			return interaction.update(panelMessage(buildConfirmClear(ul)));
+		case "confirmClear":
+			savePool(client, guild.id, []);
+			logPool(client, guild, userId, (l) => l("randomWeather.clear.success"));
+			return update({ ...weather, pool: [] }, ul("randomWeather.clear.success"));
+		default:
+			return update(weather);
+	}
+}
+
+async function saveEntry(
+	interaction: Djs.ModalSubmitInteraction,
+	client: EClient,
+	weather: WeatherT,
+	ul: TFunction,
+	target: string | undefined,
+	update: (w: WeatherT, info?: string) => Promise<unknown>
+) {
+	const guild = interaction.guild!;
+	// read again: the list may have changed since the modal was opened
+	const pool = [...(client.settings.get(guild.id)?.templates.weather.pool ?? [])];
+	const value = (key: keyof typeof LIMITS) =>
+		interaction.fields.getTextInputValue(key).trim();
+	const emoji = value("emoji");
+	const short = value("short");
+	const long = value("long") || short;
+	const rawWeight = value("weight");
+	const weight = rawWeight ? Number(rawWeight) : 1;
+
+	if (!emoji || !short)
+		return replyError(interaction, ul("randomWeather.error.required"));
+	if (!Number.isInteger(weight) || weight < 1 || weight > 100)
+		return replyError(interaction, ul("randomWeather.error.weight"));
+
+	const entry: RandomWeatherEntry = { emoji, short, long, weight };
+	let message: (l: TFunction) => string;
+	if (target === "new") {
+		if (pool.length >= MAX_RANDOM_WEATHER)
+			return replyError(
+				interaction,
+				ul("randomWeather.error.full", { max: MAX_RANDOM_WEATHER })
+			);
+		pool.push(entry);
+		message = (l) => l("randomWeather.add.success", { short });
+	} else {
+		const index = Number(target);
+		if (!Number.isInteger(index) || pool[index] === undefined)
+			return replyError(interaction, ul("randomWeather.error.notFound"));
+		const before = pool[index]!.short;
+		pool[index] = entry;
+		message = (l) =>
+			l("randomWeather.edit.success", { short }) +
+			(before !== short ? ` (${before})` : "");
+	}
+	savePool(client, guild.id, pool);
+	logPool(client, guild, interaction.user.id, message);
+	return update({ ...weather, pool }, message(ul));
+}

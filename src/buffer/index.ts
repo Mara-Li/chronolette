@@ -5,10 +5,16 @@ import { labelCover, readBanner } from "@/banners";
 import type { EClient } from "@/client";
 import { replyError } from "@/commands/components";
 import { deleteDiscordEvent } from "@/commands/schedule/events";
-import type { EventGuildData, EventKey, EventRow, Schedule } from "@/interface";
+import type {
+	EventGuildData,
+	EventKey,
+	EventRow,
+	Schedule,
+	TemplateContext,
+} from "@/interface";
 import { publishPending } from "@/logs";
 import { ownEntry, updateGuild, withGuildLock } from "@/utils";
-import { eventKey } from "../interfaces/constant";
+import { eventKey, TEMPLATES } from "../interfaces/constant";
 import { blockStartAt, labelAt, ongoingBlock, processTemplate } from "./utils";
 
 const FUTURE_MIN_BLOCKS = 2; // number of future events we always want visible
@@ -206,9 +212,25 @@ async function createBlockEvent(
 			? { location: s.location }
 			: undefined;
 
-	const name = await processTemplate(label, client, guild);
+	// shared between name and description so a random weather stays the same
+	const templateContext: TemplateContext = {};
+	const name = await processTemplate(
+		label,
+		client,
+		guild,
+		false,
+		TEMPLATES,
+		templateContext
+	);
 	const description = rawDescription
-		? await processTemplate(rawDescription, client, guild)
+		? await processTemplate(
+				rawDescription,
+				client,
+				guild,
+				false,
+				TEMPLATES,
+				templateContext
+			)
 		: undefined;
 	const image = await readBanner(
 		guild,

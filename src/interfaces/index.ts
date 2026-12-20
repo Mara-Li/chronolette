@@ -85,13 +85,42 @@ export type Templates = {
 		location: string;
 		computeAtStart: boolean;
 		cron?: string;
-		currentValue?: {
-			emoji: string;
-			long: string;
-			short: string;
-		};
+		currentValue?: WeatherValue;
 		stopped?: boolean;
+		/**
+		 * `real` fetches the weather from the API for `location`,
+		 * `random` draws an entry from `pool` (or from the preset when the pool is empty).
+		 * Undefined means `real`.
+		 */
+		mode?: WeatherMode;
+		/** Custom list for the random mode. Empty or undefined = localized preset. */
+		pool?: RandomWeatherEntry[];
+		/** Avoid drawing the same entry twice in a row in random mode. */
+		noRepeat?: boolean;
+		/** Last random draw, used by `noRepeat` when there is no cron value. */
+		lastDraw?: WeatherValue;
 	};
+};
+
+export type WeatherValue = {
+	emoji: string;
+	long: string;
+	short: string;
+};
+
+export type WeatherMode = "real" | "random";
+
+export type RandomWeatherEntry = WeatherValue & {
+	/** Relative probability, defaults to 1. */
+	weight?: number;
+};
+
+/**
+ * Values shared between several `processTemplate` calls on the same target
+ * (e.g. the name and the description of one event), so that a random draw stays consistent.
+ */
+export type TemplateContext = {
+	weather?: WeatherValue;
 };
 
 export type ChannelT = {

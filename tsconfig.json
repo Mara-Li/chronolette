@@ -37,6 +37,7 @@
 			"@/utils": ["./src/utils.js"],
 			"@/cron/*": ["./src/cron/*"],
 			"@/duration": ["./src/duration.js"],
+			"@/randomWeather": ["./src/randomWeather.js"],
 			"@/buffer/*": ["./src/buffer/*"],
 			"@/buffer": ["./src/buffer/index.js"],
 			"@/commands/*": ["./src/commands/*"],

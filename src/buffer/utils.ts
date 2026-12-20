@@ -5,7 +5,7 @@ import type { EClient } from "@/client";
 import * as count from "@/commands/template/count";
 import * as date from "@/commands/template/date";
 import * as weather from "@/commands/template/weather";
-import type { Schedule } from "@/interface";
+import type { Schedule, TemplateContext } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 
 const MINUTE_MS = 60 * 1000;
@@ -117,7 +117,8 @@ async function processTemplate(
 	client: EClient,
 	guild: Djs.Guild,
 	start = false,
-	templatesRegex = TEMPLATES
+	templatesRegex = TEMPLATES,
+	context?: TemplateContext
 ): Promise<string> {
 	function getAllValues(obj: Record<string, any>): any[] {
 		return Object.values(obj).flatMap((v) =>
@@ -145,7 +146,8 @@ async function processTemplate(
 					guild,
 					result,
 					start,
-					templatesRegex
+					templatesRegex,
+					context
 				);
 		}
 	}

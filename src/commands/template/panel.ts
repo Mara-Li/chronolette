@@ -12,7 +12,12 @@ import {
 	text,
 } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type { EventGuildData, PanelInteraction, TranslationKey, Variable } from "@/interface";
+import type {
+	EventGuildData,
+	PanelInteraction,
+	TranslationKey,
+	Variable,
+} from "@/interface";
 import { COLORS, VARIABLES_PREFIX } from "@/interface/constant";
 import { tFn } from "@/localization";
 import { getSettings } from "@/utils";
@@ -93,9 +98,23 @@ export function buildVariablesPanel(
 			)
 			.addSeparatorComponents(separator())
 			.addSectionComponents(
-				section("weather", name("weather.name"), weather, weather.currentValue?.short, [
-					[ul("weather.display.location"), weather.location],
-				])
+				section(
+					"weather",
+					name("weather.name"),
+					weather,
+					weather.currentValue?.short,
+					weather.mode === "random"
+						? [
+								[ul("template.weather.mode.title"), ul("template.weather.mode.random")],
+								[
+									ul("randomWeather.panel.list"),
+									weather.pool?.length
+										? ul("randomWeather.panel.custom", { count: weather.pool.length })
+										: ul("randomWeather.panel.preset"),
+								],
+							]
+						: [[ul("weather.display.location"), weather.location]]
+				)
 			),
 	];
 }

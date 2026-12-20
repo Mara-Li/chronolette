@@ -1,6 +1,8 @@
 import * as Djs from "discord.js";
 import { processTemplate } from "@/buffer/utils";
 import type { EClient } from "@/client";
+import type { TemplateContext } from "@/interface";
+import { TEMPLATES } from "@/interface/constant";
 
 export default (client: EClient): void => {
 	client.on("guildScheduledEventUpdate", async (oldEvent, newEvent) => {
@@ -14,11 +16,27 @@ export default (client: EClient): void => {
 		) {
 			const settings = client.settings.get(newEvent.guild.id);
 			if (!settings?.templates) return;
+			// shared between name and description so a random weather stays the same
+			const context: TemplateContext = {};
 			let description = newEvent.description || undefined;
 			if (description)
-				description = await processTemplate(description, client, newEvent.guild, true);
+				description = await processTemplate(
+					description,
+					client,
+					newEvent.guild,
+					true,
+					TEMPLATES,
+					context
+				);
 			const name = newEvent.name
-				? await processTemplate(newEvent.name, client, newEvent.guild, true)
+				? await processTemplate(
+						newEvent.name,
+						client,
+						newEvent.guild,
+						true,
+						TEMPLATES,
+						context
+					)
 				: undefined;
 			//update the event with the computed description
 			await newEvent.edit({

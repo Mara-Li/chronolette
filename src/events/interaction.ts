@@ -6,9 +6,11 @@ import { handleWizard } from "@/commands/schedule/create/wizard";
 import { handleListComponent } from "@/commands/schedule/list";
 import { handleSettings } from "@/commands/settingsPanel";
 import { handleVariables } from "@/commands/template/panel";
+import { handleRandomWeather } from "@/commands/template/randomWeather";
 import type { PanelInteraction } from "@/interface";
 import {
 	PANEL_PREFIX,
+	RANDOM_WEATHER_PREFIX,
 	SETTINGS_PREFIX,
 	VARIABLES_PREFIX,
 	WIZARD_PREFIX,
@@ -21,6 +23,7 @@ const COMPONENTS: Record<
 	(interaction: PanelInteraction, client: EClient) => Promise<unknown>
 > = {
 	[PANEL_PREFIX]: handleListComponent,
+	[RANDOM_WEATHER_PREFIX]: handleRandomWeather,
 	[SETTINGS_PREFIX]: handleSettings,
 	[VARIABLES_PREFIX]: handleVariables,
 	[WIZARD_PREFIX]: handleWizard,

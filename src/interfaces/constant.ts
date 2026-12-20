@@ -81,6 +81,28 @@ export const CHANNEL_TEMPLATES = {
 	},
 };
 
+/** Prefix of every component of the random weather panel: `randomWeather:<action>[:index]` */
+export const RANDOM_WEATHER_PREFIX = "randomWeather";
+/** Maximum number of entries in a custom random weather list (= select menu limit). */
+export const MAX_RANDOM_WEATHER = 25;
+
+/**
+ * Prefab list for the random weather. Texts are localized with
+ * `randomWeather.preset.<key>.short` / `.long`.
+ */
+export const RANDOM_WEATHER_PRESET = [
+	{ key: "sunny", emoji: "☀️", weight: 4 },
+	{ key: "partlyCloudy", emoji: "⛅", weight: 4 },
+	{ key: "cloudy", emoji: "☁️", weight: 3 },
+	{ key: "fog", emoji: "🌫️", weight: 1 },
+	{ key: "drizzle", emoji: "🌦️", weight: 2 },
+	{ key: "rain", emoji: "🌧️", weight: 2 },
+	{ key: "storm", emoji: "⛈️", weight: 1 },
+	{ key: "snow", emoji: "🌨️", weight: 1 },
+	{ key: "wind", emoji: "💨", weight: 2 },
+	{ key: "heatwave", emoji: "🥵", weight: 1 },
+] as const;
+
 export const eventKey = (scheduleId: string, startIso: string): EventKey =>
 	`${scheduleId}:${startIso}`;
 export const wizardKey = (guildId: string, userId: string): WizardKey =>

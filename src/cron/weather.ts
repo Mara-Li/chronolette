@@ -1,9 +1,11 @@
 import { CronJob } from "cron";
-import type * as Djs from "discord.js";
+import * as Djs from "discord.js";
 import { WeatherDescribe } from "weather-describe";
 import type { EClient } from "@/client";
 import { normalizeLocale } from "@/duration";
 import { WeatherJobs } from "@/interface/constant";
+import { ln } from "@/localization";
+import { drawGuildWeather, isRandomMode } from "@/randomWeather";
 import { processTemplateChannels } from "./index.js";
 export function setWeather(guild: Djs.Guild, client: EClient) {
 	if (!client.settings.has(guild.id)) return;
@@ -29,6 +31,23 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 			// Here we could call a function to update the weather
 			const liveCounter = liveSettings?.templates.weather;
 			if (!liveCounter) return;
+			if (isRandomMode(liveCounter)) {
+				const drawn = drawGuildWeather(
+					client,
+					guild,
+					liveCounter,
+					ln(liveSettings?.settings?.language ?? Djs.Locale.EnglishUS)
+				);
+				if (!drawn) return;
+				client.settings.set(guild.id, drawn, "templates.weather.currentValue");
+				await processTemplateChannels(
+					guild,
+					client,
+					liveSettings?.renameChannels,
+					liveSettings?.textChannels
+				);
+				return;
+			}
 			let locale = liveSettings?.settings?.language || "en-US";
 			locale = normalizeLocale(locale);
 			if (locale !== "en" && locale !== "fr") locale = "en";
@@ -45,7 +64,7 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 				const current = client.settings.get(guild.id)?.templates.weather;
 				if (WeatherJobs.get(guild.id) !== job || !current?.cron || current.stopped)
 					return;
-				if (current.location !== liveCounter.location) return;
+				if (current.location !== liveCounter.location || isRandomMode(current)) return;
 				liveCounter.currentValue = {
 					emoji: weatherInfo.emoji,
 					long: weatherInfo.text.long,

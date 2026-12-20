@@ -222,6 +222,118 @@
 		},
 		"title": "Cycle creation"
 	},
+	"randomWeather": {
+		"add": {
+			"success": "`{{short}}` added."
+		},
+		"button": {
+			"add": "Add",
+			"clear": "Clear",
+			"import": "Import prefab",
+			"test": "Test"
+		},
+		"clear": {
+			"confirm": "Clear the custom list? The prefab list will be used again.",
+			"success": "The custom list was cleared."
+		},
+		"delete": {
+			"success": "{{count}} entry(ies) deleted."
+		},
+		"description": "Manage the list used by the random weather",
+		"edit": {
+			"success": "`{{short}}` updated."
+		},
+		"empty": "The list is empty.",
+		"error": {
+			"full": "The list cannot have more than {{max}} entries.",
+			"notFound": "This entry no longer exists, the list was changed in the meantime.",
+			"required": "The emoji and the short text are required.",
+			"weight": "The weight must be a whole number between 1 and 100."
+		},
+		"import": {
+			"overflow": "{{added}} entry(ies) imported, {{overflow}} skipped: the list is full.",
+			"success": "{{added}} entry(ies) imported from the prefab list."
+		},
+		"log": "Random weather list updated",
+		"modal": {
+			"addTitle": "Add a weather",
+			"editTitle": "Edit a weather",
+			"emoji": {
+				"description": "Used by {{placeholder}}",
+				"label": "Emoji"
+			},
+			"long": {
+				"description": "Used by {{placeholder}}. Defaults to the short text.",
+				"label": "Long text"
+			},
+			"short": {
+				"description": "Used by {{placeholder}}",
+				"label": "Short text"
+			},
+			"weight": {
+				"description": "Relative probability, from 1 to 100 (default: 1)",
+				"label": "Weight"
+			}
+		},
+		"name": "random_weather",
+		"panel": {
+			"custom": "Custom list: {{count}} entry(ies).",
+			"list": "List",
+			"modeOff": "Random mode is disabled. Enable it with `/variables config weather mode:Random`.",
+			"modeOn": "🎲 Random mode is **enabled**.",
+			"noRepeat": "No repeat",
+			"preset": "Prefab list",
+			"title": "Random weather",
+			"usingPreset": "Using the prefab list. Import it to customize it, or add your own entries."
+		},
+		"preset": {
+			"cloudy": {
+				"long": "Grey skies, the sun stays hidden.",
+				"short": "Cloudy"
+			},
+			"drizzle": {
+				"long": "Light showers with some sunny spells.",
+				"short": "Drizzle"
+			},
+			"fog": {
+				"long": "Thick fog, visibility is low.",
+				"short": "Foggy"
+			},
+			"heatwave": {
+				"long": "Scorching heat, stay in the shade.",
+				"short": "Heatwave"
+			},
+			"partlyCloudy": {
+				"long": "A mix of sun and clouds.",
+				"short": "Partly cloudy"
+			},
+			"rain": {
+				"long": "Steady rain, don't forget your umbrella.",
+				"short": "Rainy"
+			},
+			"snow": {
+				"long": "Snow is falling, everything turns white.",
+				"short": "Snowy"
+			},
+			"storm": {
+				"long": "Thunderstorms with heavy rain and lightning.",
+				"short": "Stormy"
+			},
+			"sunny": {
+				"long": "Clear skies and bright sunshine all day.",
+				"short": "Sunny"
+			},
+			"wind": {
+				"long": "Strong gusts of wind.",
+				"short": "Windy"
+			}
+		},
+		"select": {
+			"delete": "Delete entries…",
+			"edit": "Edit an entry…"
+		},
+		"test": "{{emoji}} **{{short}}**\n{{long}}"
+	},
 	"schedule": {
 		"create": {
 			"description": "Create a new recurring event",
@@ -311,6 +423,13 @@
 		"weather": {
 			"cron": "Set the schedule (cron) for the weather update. Use \"/\" to delete.",
 			"description": "Set the weather location",
+			"mode": {
+				"description": "Real weather (API) or random weather drawn from a list",
+				"name": "mode",
+				"random": "Random",
+				"real": "Real (API)",
+				"title": "Mode"
+			},
 			"not_set": "The weather cron is not configured. ",
 			"pause": "The weather cron has been paused.",
 			"resume": "The weather timer has been restarted."

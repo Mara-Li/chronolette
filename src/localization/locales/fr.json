@@ -222,6 +222,118 @@
 		},
 		"title": "Création d'un cycle"
 	},
+	"randomWeather": {
+		"add": {
+			"success": "`{{short}}` ajoutée."
+		},
+		"button": {
+			"add": "Ajouter",
+			"clear": "Vider",
+			"import": "Importer le préfabriqué",
+			"test": "Tester"
+		},
+		"clear": {
+			"confirm": "Vider la liste personnalisée ? La liste préfabriquée sera de nouveau utilisée.",
+			"success": "La liste personnalisée a été vidée."
+		},
+		"delete": {
+			"success": "{{count}} entrée(s) supprimée(s)."
+		},
+		"description": "Gérer la liste utilisée par la météo aléatoire",
+		"edit": {
+			"success": "`{{short}}` modifiée."
+		},
+		"empty": "La liste est vide.",
+		"error": {
+			"full": "La liste ne peut pas dépasser {{max}} entrées.",
+			"notFound": "Cette entrée n'existe plus, la liste a été modifiée entre-temps.",
+			"required": "L'emoji et le texte court sont obligatoires.",
+			"weight": "Le poids doit être un nombre entier entre 1 et 100."
+		},
+		"import": {
+			"overflow": "{{added}} entrée(s) importée(s), {{overflow}} ignorée(s) : la liste est pleine.",
+			"success": "{{added}} entrée(s) importée(s) depuis la liste préfabriquée."
+		},
+		"log": "Liste de météo aléatoire modifiée",
+		"modal": {
+			"addTitle": "Ajouter une météo",
+			"editTitle": "Modifier une météo",
+			"emoji": {
+				"description": "Utilisé par {{placeholder}}",
+				"label": "Emoji"
+			},
+			"long": {
+				"description": "Utilisé par {{placeholder}}. Par défaut, reprend le texte court.",
+				"label": "Texte long"
+			},
+			"short": {
+				"description": "Utilisé par {{placeholder}}",
+				"label": "Texte court"
+			},
+			"weight": {
+				"description": "Probabilité relative, de 1 à 100 (défaut : 1)",
+				"label": "Poids"
+			}
+		},
+		"name": "météo_aléatoire",
+		"panel": {
+			"custom": "Liste personnalisée : {{count}} entrée(s).",
+			"list": "Liste",
+			"modeOff": "Le mode aléatoire est désactivé. Active-le avec `/variables config météo mode:Aléatoire`.",
+			"modeOn": "🎲 Le mode aléatoire est **activé**.",
+			"noRepeat": "Sans répétition",
+			"preset": "Liste préfabriquée",
+			"title": "Météo aléatoire",
+			"usingPreset": "Utilisation de la liste préfabriquée. Importe-la pour la modifier, ou ajoute tes propres entrées."
+		},
+		"preset": {
+			"cloudy": {
+				"long": "Ciel gris, le soleil reste caché.",
+				"short": "Nuageux"
+			},
+			"drizzle": {
+				"long": "Petites averses avec quelques éclaircies.",
+				"short": "Bruine"
+			},
+			"fog": {
+				"long": "Brouillard épais, la visibilité est réduite.",
+				"short": "Brouillard"
+			},
+			"heatwave": {
+				"long": "Chaleur écrasante, restez à l'ombre.",
+				"short": "Canicule"
+			},
+			"partlyCloudy": {
+				"long": "Un mélange de soleil et de nuages.",
+				"short": "Partiellement nuageux"
+			},
+			"rain": {
+				"long": "Pluie continue, n'oubliez pas votre parapluie.",
+				"short": "Pluvieux"
+			},
+			"snow": {
+				"long": "La neige tombe, tout devient blanc.",
+				"short": "Neigeux"
+			},
+			"storm": {
+				"long": "Orages avec fortes pluies et éclairs.",
+				"short": "Orageux"
+			},
+			"sunny": {
+				"long": "Ciel dégagé et grand soleil toute la journée.",
+				"short": "Ensoleillé"
+			},
+			"wind": {
+				"long": "Fortes rafales de vent.",
+				"short": "Venteux"
+			}
+		},
+		"select": {
+			"delete": "Supprimer des entrées…",
+			"edit": "Modifier une entrée…"
+		},
+		"test": "{{emoji}} **{{short}}**\n{{long}}"
+	},
 	"schedule": {
 		"create": {
 			"description": "Créer un nouvel événement récurrent",
@@ -311,6 +423,13 @@
 		"weather": {
 			"cron": "Définissez le calendrier (cron) pour la mise à jour de la météo. Utilisez \"/\" pour supprimer.",
 			"description": "Définir la localisation de la météo",
+			"mode": {
+				"description": "Météo réelle (API) ou météo aléatoire tirée d'une liste",
+				"name": "mode",
+				"random": "Aléatoire",
+				"real": "Réelle (API)",
+				"title": "Mode"
+			},
 			"not_set": "Le cron de la météo n'est pas configuré.",
 			"pause": "La cron de la météo a été mise en pause.",
 			"resume": "Le timer de la météo a été relancé."
