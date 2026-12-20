@@ -1,3 +1,4 @@
+import { MersenneTwister19937, Random } from "random-js";
 import { describe, expect, it } from "vitest";
 import type { RandomWeatherEntry } from "../src/interfaces";
 import { drawWeather, mergePools, sameWeather } from "../src/randomWeather";
@@ -5,6 +6,19 @@ import { drawWeather, mergePools, sameWeather } from "../src/randomWeather";
 const sun: RandomWeatherEntry = { emoji: "☀️", short: "Sunny", long: "Sunny all day" };
 const rain: RandomWeatherEntry = { emoji: "🌧️", short: "Rain", long: "Rain all day" };
 const snow: RandomWeatherEntry = { emoji: "🌨️", short: "Snow", long: "Snow all day" };
+
+/** Draw many times with a fixed seed and count the results by short text */
+function countDraws(pool: RandomWeatherEntry[], previous?: RandomWeatherEntry) {
+	const rng = new Random(MersenneTwister19937.seed(42));
+	const counts: Record<string, number> = {};
+	for (let i = 0; i < DRAWS; i++) {
+		const short = drawWeather(pool, previous, !!previous, rng)!.short;
+		counts[short] = (counts[short] ?? 0) + 1;
+	}
+	return counts;
+}
+
+const DRAWS = 10_000;
 
 describe("drawWeather", () => {
 	it("returns undefined for an empty pool", () => {
@@ -16,23 +30,20 @@ describe("drawWeather", () => {
 			{ ...sun, weight: 1 },
 			{ ...rain, weight: 3 },
 		];
-		// total = 4: [0, 1) -> sun, [1, 4) -> rain
-		expect(drawWeather(pool, undefined, false, () => 0.2)?.short).toBe("Sunny");
-		expect(drawWeather(pool, undefined, false, () => 0.3)?.short).toBe("Rain");
-		expect(drawWeather(pool, undefined, false, () => 0.99)?.short).toBe("Rain");
+		const counts = countDraws(pool);
+		expect(counts.Sunny! / DRAWS).toBeCloseTo(0.25, 1);
+		expect(counts.Rain! / DRAWS).toBeCloseTo(0.75, 1);
 	});
 
 	it("defaults the weight to 1", () => {
-		const pool = [sun, rain];
-		expect(drawWeather(pool, undefined, false, () => 0.49)?.short).toBe("Sunny");
-		expect(drawWeather(pool, undefined, false, () => 0.5)?.short).toBe("Rain");
+		const counts = countDraws([sun, rain]);
+		expect(counts.Sunny! / DRAWS).toBeCloseTo(0.5, 1);
+		expect(counts.Rain! / DRAWS).toBeCloseTo(0.5, 1);
 	});
 
 	it("excludes the previous value with noRepeat", () => {
-		const pool = [sun, rain, snow];
-		for (const roll of [0, 0.3, 0.6, 0.99]) {
-			expect(drawWeather(pool, sun, true, () => roll)?.short).not.toBe("Sunny");
-		}
+		const counts = countDraws([sun, rain, snow], sun);
+		expect(Object.keys(counts).sort()).toEqual(["Rain", "Snow"]);
 	});
 
 	it("keeps the only entry even with noRepeat", () => {

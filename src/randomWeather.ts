@@ -1,8 +1,15 @@
 import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
+import { nodeCrypto, Random } from "random-js";
 import type { EClient } from "./client";
-import type { RandomWeatherEntry, WeatherT, WeatherValue } from "./interfaces";
-import { RANDOM_WEATHER_PRESET } from "./interfaces/constant";
+import {
+	RANDOM_WEATHER_PRESET,
+	type RandomWeatherEntry,
+	type WeatherT,
+	type WeatherValue,
+} from "./interfaces";
+
+const random = new Random(nodeCrypto);
 
 /**
  * The prefab list, translated with the given translation function.
@@ -36,15 +43,15 @@ export function sameWeather(a?: WeatherValue, b?: WeatherValue) {
 }
 
 /**
- * Weighted random draw.
+ * Weighted random draw: each entry is repeated `weight` times (whole number) in the sampled population.
  * @param previous last drawn value, excluded when `noRepeat` is true and another entry exists
- * @param rng random generator in [0, 1), injectable for tests
+ * @param rng random generator, injectable for tests
  */
 export function drawWeather(
 	pool: RandomWeatherEntry[],
 	previous?: WeatherValue,
 	noRepeat = false,
-	rng: () => number = Math.random
+	rng: Random = random
 ): WeatherValue | undefined {
 	let candidates = pool.filter((entry) => weightOf(entry) > 0);
 	if (noRepeat && previous && candidates.length > 1) {
@@ -52,14 +59,11 @@ export function drawWeather(
 		if (filtered.length > 0) candidates = filtered;
 	}
 	if (candidates.length === 0) return undefined;
-	const total = candidates.reduce((sum, entry) => sum + weightOf(entry), 0);
-	let roll = rng() * total;
-	for (const entry of candidates) {
-		roll -= weightOf(entry);
-		if (roll < 0) return toValue(entry);
-	}
-	// floating point safety net
-	return toValue(candidates[candidates.length - 1]!);
+	const population = candidates.flatMap((entry) =>
+		Array.from({ length: weightOf(entry) }, () => entry)
+	);
+	const [drawn] = rng.sample(population, 1);
+	return drawn && toValue(drawn);
 }
 
 /**

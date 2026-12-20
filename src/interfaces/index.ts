@@ -3,6 +3,8 @@ import type { ParseKeys, TFunction } from "i18next";
 import type parse from "parse-duration";
 import type { VARIABLE_NAMES } from "./constant";
 import type { LimitedMap } from "./limitedMap";
+export * from "./constant";
+export { LimitedMap } from "./limitedMap";
 
 /** Interactions triggered by a component or a modal of the bot */
 export type PanelInteraction =
