@@ -70,6 +70,7 @@
 		"@esbuild-plugins/tsconfig-paths": "^0.1.2",
 		"esbuild": "^0.28.2",
 		"glob": "^15.0.8",
+		"random-js": "^2.1.0",
 		"vitest": "^5.1.2"
 	}
 }
