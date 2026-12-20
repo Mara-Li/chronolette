@@ -10,9 +10,8 @@ const { wizardKey } = await import("../src/interfaces/constant");
 const { buildBlockModal, buildWizardPanel, wizardId } = await import(
 	"../src/commands/schedule/create/view"
 );
-const { handleWizard, pruneWizards, removeBlock, saveBlock, saveSettings } = await import(
-	"../src/commands/schedule/create/wizard"
-);
+const { handleWizard, pruneWizards, removeBlock, saveBlock, saveSettings, startEdition } =
+	await import("../src/commands/schedule/create/wizard");
 
 const banner = { url: "https://cdn.discordapp.com/a.png", contentType: "image/png" };
 
@@ -272,6 +271,46 @@ describe("saved wizards", () => {
 		});
 		await click(wizards, state, "cancel");
 		expect(wizards.rows.size).toBe(0);
+	});
+
+	it("doesn't overwrite a draft started during the confirmation", async () => {
+		const state = wizard(["a"]);
+		const key = wizardKey(state.guildId, state.userId);
+		const wizards = database(state);
+		const other = wizard(["b"], { startedAt: state.startedAt + 1 });
+		const user = { id: state.userId };
+		const base = {
+			guild: { id: state.guildId },
+			guildId: state.guildId,
+			user,
+			locale: "fr",
+		};
+		const client = { settings: { get: () => ({ schedules: {}, events: {} }) }, wizards };
+		const refused = vi.fn();
+		const followUp = vi.fn();
+		const interaction = {
+			...base,
+			customId: wizardId("confirm", state),
+			memberPermissions: { has: () => true },
+			isModalSubmit: () => false,
+			isStringSelectMenu: () => false,
+			followUp,
+			deferUpdate: async () => {
+				// A new wizard can't replace the draft while it is being confirmed
+				await startEdition(
+					{ ...base, reply: refused } as never,
+					client as never,
+					{ scheduleId: "x", start: { zone: "Europe/Paris" }, labels: [] } as never
+				);
+				// It is replaced anyway, as if it happened just before the confirmation
+				wizards.set(key, other);
+			},
+			deferred: true,
+		};
+		await handleWizard(interaction as never, client as never);
+		expect(refused.mock.calls[0][0].content).toBe(ul("error.confirming"));
+		expect(followUp.mock.calls[0][0].content).toBe(ul("error.wizardNotFound"));
+		expect(wizards.get(key)).toEqual(other);
 	});
 
 	it("deletes the abandoned ones, or the ones of a guild", () => {

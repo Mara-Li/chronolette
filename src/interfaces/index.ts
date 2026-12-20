@@ -5,9 +5,7 @@ import type { LimitedMap } from "./limitedMap";
 
 /** Interactions triggered by a component or a modal of the bot */
 export type PanelInteraction =
-	| Djs.ButtonInteraction
-	| Djs.StringSelectMenuInteraction
-	| Djs.ModalSubmitInteraction;
+	Djs.ButtonInteraction | Djs.StringSelectMenuInteraction | Djs.ModalSubmitInteraction;
 
 export type PanelAction =
 	| "select"
@@ -143,6 +141,14 @@ export type Schedule = {
 	nextBlockIndex: number;
 	/** Index of the block already started whose event still has to be created; `true` in older data */
 	createOngoing?: number | boolean;
+	/**
+	 * Set just before asking Discord for the event of the ongoing block, removed once its row is
+	 * saved: if it is left, the bot stopped in between and the event may exist without a row.
+	 * `end`: end of the event asked, to find it.
+	 */
+	ongoingRequest?: { index: number; end: number };
+	/** The log of the creation or the edition of the schedule has not been sent yet */
+	pendingLog?: { kind: "created" | "edited"; userId: string };
 	active: boolean;
 	createdBy: string;
 	createdAt: number;
@@ -198,9 +204,10 @@ export type ConfigChanges = Partial<
 
 /**
  * Why the settings were not applied: the schedule was deleted, its settings changed since
- * `revision`, or some events could not be deleted (their number)
+ * `revision`, or some events could not be deleted (their number). `notEdited`: the settings
+ * were saved, but some events could not be edited on Discord and keep the previous ones.
  */
-export type ConfigFailure = "missing" | "outdated" | number;
+export type ConfigFailure = "missing" | "outdated" | number | { notEdited: number };
 
 /** Raw content of the modal of the settings */
 export type ConfigValues = {

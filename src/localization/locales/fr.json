@@ -75,6 +75,8 @@
 		"blocksNotApplied_other": "⚠️ **{{count}}** évènements à venir n'ont pas pu être supprimés : les blocs n'ont pas été modifiés. Vérifiez les permissions du bot, puis confirmez à nouveau.",
 		"configNotApplied_one": "⚠️ **{{count}}** évènement à venir n'a pas pu être supprimé : les paramètres n'ont pas été modifiés. Vérifiez les permissions du bot, puis réessayez.",
 		"configNotApplied_other": "⚠️ **{{count}}** évènements à venir n'ont pas pu être supprimés : les paramètres n'ont pas été modifiés. Vérifiez les permissions du bot, puis réessayez.",
+		"configNotEdited_one": "⚠️ Les paramètres ont été enregistrés, mais **{{count}}** évènement à venir n'a pas pu être modifié sur Discord et garde les précédents. Vérifiez les permissions du bot, puis enregistrez à nouveau les paramètres pour réessayer.",
+		"configNotEdited_other": "⚠️ Les paramètres ont été enregistrés, mais **{{count}}** évènements à venir n'ont pas pu être modifiés sur Discord et gardent les précédents. Vérifiez les permissions du bot, puis enregistrez à nouveau les paramètres pour réessayer.",
 		"confirming": "L'assistant est déjà en cours de confirmation.",
 		"cron": "Le cron est invalide.",
 		"duplicateLabel": "Le label `{{label}}` est déjà utilisé pour le bloc {{index}}. Chaque label doit être unique.",

@@ -9,6 +9,7 @@ import type {
 	ConfigChanges,
 	ConfigFailure,
 	ConfigValues,
+	EventGuildData,
 	EventKey,
 	EventRow,
 	Schedule,
@@ -260,6 +261,11 @@ export async function applyConfig(
 			// Checked again once locked: another edit may have been applied while this one waited
 			if (revision !== undefined && revision !== configRevision(old)) return "outdated";
 			const s: Schedule = { ...old, ...mergeConfig(old, changes) };
+			// Nothing new: only retry the events that kept the previous settings
+			if (!Object.keys(changes).length) {
+				const notEdited = await updateFutureEvents(client, guild, scheduleId, s);
+				return notEdited ? { notEdited } : undefined;
+			}
 			// The dates of the events depend on these values: they must be recreated
 			const recreate = !!(changes.hhmm || changes.zone || changes.blockMs);
 
@@ -267,11 +273,12 @@ export async function applyConfig(
 			const files = await downloadBanners(client, guild, s, (label) =>
 				labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label))
 			);
+			let notEdited = 0;
 			if (recreate) {
 				const failed = await deleteFutureEvents(client, guild, scheduleId);
 				// They would be duplicated by the new ones: the user has to try again
 				if (failed) return failed;
-			} else await updateFutureEvents(client, guild, scheduleId, changes);
+			} else notEdited = await updateFutureEvents(client, guild, scheduleId, s);
 
 			updateGuild(client, guild.id, (data) => {
 				const live = data.schedules[scheduleId];
@@ -282,54 +289,82 @@ export async function applyConfig(
 			});
 			const banners = await logSchedule(client, guild, s, userId, "configured", files);
 			saveStoredBanners(client, guild.id, scheduleId, banners);
+			return notEdited ? { notEdited } : undefined;
 		}
 	);
 	// Also after a refused deletion, to create again the events that were deleted
-	if (failure === undefined || typeof failure === "number")
+	if (failure === undefined || typeof failure !== "string")
 		await ensureBufferForGuild(client, guild.id);
 	return failure;
 }
 
+/** Future events whose duration or location differ from the settings of their schedule */
+export function staleEvents(
+	data: EventGuildData,
+	scheduleId: string,
+	s: ScheduleSettings
+): [EventKey, EventRow][] {
+	return futureEvents(data, scheduleId).filter(
+		([, ev]) =>
+			ev.lenMs !== s.lenMs ||
+			(ev.locationSnapshot !== undefined && ev.locationSnapshot !== s.location) ||
+			(ev.locationTypeSnapshot !== undefined &&
+				Number(ev.locationTypeSnapshot) !== Number(s.locationType))
+	);
+}
+
+/**
+ * Edit the future events that differ from the settings. A row only takes the new values once
+ * Discord accepted them, so that the failed ones are tried again by the next save.
+ * @returns The number of events that could not be edited
+ */
 async function updateFutureEvents(
 	client: EClient,
 	guild: Djs.Guild,
 	scheduleId: string,
-	{ lenMs, location, locationType }: ConfigChanges
+	s: ScheduleSettings
 ) {
 	const data = client.settings.get(guild.id);
-	if (!data || (!lenMs && !location)) return;
-	const updated: [EventKey, EventRow][] = [];
-	for (const [key, ev] of futureEvents(data, scheduleId)) {
-		const update: Djs.GuildScheduledEventEditOptions<
-			Djs.GuildScheduledEventStatus,
-			Djs.GuildScheduledEventSetStatusArg<Djs.GuildScheduledEventStatus>
-		> = {};
-		if (lenMs) {
-			ev.lenMs = lenMs;
-			update.scheduledEndTime = DateTime.fromISO(ev.start.iso, { zone: ev.start.zone })
-				.plus({ milliseconds: lenMs })
-				.toJSDate();
+	if (!data) return 0;
+	const { lenMs, location, locationType } = s;
+	const updated: EventKey[] = [];
+	let failed = 0;
+	for (const [key, ev] of staleEvents(data, scheduleId, s)) {
+		if (ev.discordEventId) {
+			const external =
+				Number(locationType) === Djs.GuildScheduledEventEntityType.External;
+			const update: Djs.GuildScheduledEventEditOptions<
+				Djs.GuildScheduledEventStatus,
+				Djs.GuildScheduledEventSetStatusArg<Djs.GuildScheduledEventStatus>
+			> = {
+				scheduledEndTime: DateTime.fromISO(ev.start.iso, { zone: ev.start.zone })
+					.plus({ milliseconds: lenMs })
+					.toJSDate(),
+				entityType: locationType,
+				channel: external ? null : location,
+			};
+			if (external) update.entityMetadata = { location };
+			try {
+				const discordEvent = await guild.scheduledEvents.fetch(ev.discordEventId);
+				await discordEvent.edit(update);
+			} catch (err) {
+				// Continue with the other events even if one fails
+				console.error(`Failed to update Discord event ${ev.discordEventId}:`, err);
+				failed++;
+				continue;
+			}
 		}
-		if (location && locationType) {
-			ev.locationSnapshot = location;
-			ev.locationTypeSnapshot = locationType;
-			update.entityType = locationType;
-			if (locationType === Djs.GuildScheduledEventEntityType.External) {
-				update.channel = null;
-				update.entityMetadata = { location };
-			} else update.channel = location;
-		}
-		updated.push([key, ev]);
-		if (!ev.discordEventId) continue;
-		try {
-			const discordEvent = await guild.scheduledEvents.fetch(ev.discordEventId);
-			await discordEvent.edit(update);
-		} catch (err) {
-			// Continue with the other events even if one fails
-			console.error(`Failed to update Discord event ${ev.discordEventId}:`, err);
-		}
+		updated.push(key);
 	}
-	updateGuild(client, guild.id, (g) => {
-		for (const [key, ev] of updated) if (g.events[key]) g.events[key] = ev;
-	});
+	if (updated.length)
+		updateGuild(client, guild.id, (g) => {
+			for (const key of updated) {
+				const ev = g.events[key];
+				if (!ev) continue;
+				ev.lenMs = lenMs;
+				ev.locationSnapshot = location;
+				ev.locationTypeSnapshot = locationType;
+			}
+		});
+	return failed;
 }

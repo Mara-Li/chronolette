@@ -81,8 +81,21 @@ function ongoingBlock(
 	const last = Math.floor(
 		(wallClock(now.setZone(s.start.zone)) - blockWallClock(s, 0)) / s.blockMs
 	);
-	const first = Math.max(0, last - Math.ceil(HOUR_MS / s.blockMs));
+	const span = Math.ceil(HOUR_MS / s.blockMs);
 	let index: number | undefined;
+	// When the clock goes back, the blocks of the repeated hour started at its first pass:
+	// their time on the clock can be ahead of the current one by up to an hour. Past `last`,
+	// the starts grow with the index, so a binary search finds the last one already started.
+	let lo = Math.max(0, last + 1);
+	let hi = last + span;
+	while (lo <= hi) {
+		const mid = Math.floor((lo + hi) / 2);
+		if (blockStartAt(s, mid) <= now) {
+			index = mid;
+			lo = mid + 1;
+		} else hi = mid - 1;
+	}
+	const first = Math.max(0, last - span);
 	for (let i = last; i >= first && index === undefined; i--)
 		if (blockStartAt(s, i) <= now) index = i;
 	if (index === undefined) return;

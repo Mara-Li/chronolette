@@ -7,7 +7,7 @@ vi.mock("enmap", () => ({ default: class {} }));
 const { blockStartAt, computeInitialBlockIndex, ongoingBlock } = await import(
 	"../src/buffer/utils"
 );
-const { ensureBufferForGuild } = await import("../src/buffer");
+const { createEvent, ensureBufferForGuild } = await import("../src/buffer");
 
 const DAY = 86400000;
 
@@ -72,10 +72,16 @@ describe("current block", () => {
 			...extra,
 		}) as Schedule;
 
-	function setup(schedule: Schedule, create = vi.fn(async () => ({ id: "1" }))) {
+	function setup(
+		schedule: Schedule,
+		create = vi.fn(async () => ({ id: "1" })),
+		existing: object[] = []
+	) {
 		let saved = { schedules: { id: schedule }, events: {}, templates: {} };
-		const guild = { id: "1", scheduledEvents: { create, cache: new Map() } };
+		const fetch = async () => existing;
+		const guild = { id: "1", scheduledEvents: { create, fetch, cache: new Map() } };
 		const client = {
+			user: { id: "bot" },
 			guilds: { cache: new Map([["1", guild]]) },
 			settings: {
 				get: () => structuredClone(saved),
@@ -86,6 +92,20 @@ describe("current block", () => {
 			},
 		};
 		const run = () => ensureBufferForGuild(client as never, "1");
+		const afterWizard = async (createdAt?: number) => {
+			const followUp = vi.fn();
+			const interaction = { deferred: true, followUp };
+			createEvent(
+				"1",
+				"id",
+				client as never,
+				interaction as never,
+				((k: string) => k) as never,
+				createdAt
+			);
+			await vi.advanceTimersByTimeAsync(2000);
+			return followUp;
+		};
 		const events = () =>
 			(create.mock.calls as unknown as Record<string, string>[][]).map(([e]) => [
 				e.name,
@@ -93,7 +113,7 @@ describe("current block", () => {
 				new Date(e.scheduledEndTime).toISOString(),
 			]);
 		const change = (fn: (data: typeof saved) => void) => fn(saved);
-		return { run, events, create, change };
+		return { run, events, create, change, afterWizard, data: () => saved };
 	}
 
 	const day = ["Day", "2026-12-19T21:01:00.000Z", "2026-12-22T10:59:00.000Z"];
@@ -122,6 +142,64 @@ describe("current block", () => {
 		await expect(run()).rejects.toThrow("Discord");
 		await run();
 		expect(events().map(([name]) => name)).toEqual(["Day", "Night", "Night", "Day"]);
+	});
+
+	it("still creates the future events when Discord refuses the ongoing one", async () => {
+		const create = vi
+			.fn(async () => ({ id: "1" }))
+			.mockRejectedValueOnce(new Error("Discord"));
+		const { run, events, data } = setup(cycle({ createOngoing: 0 }), create);
+		await run();
+		expect(events()).toEqual([day, night, nextDay]);
+		const s = data().schedules.id as Schedule;
+		// Tried again by the next check while the block is ongoing
+		expect(s.createOngoing).toBe(0);
+		expect(s.ongoingRequest).toBeUndefined();
+	});
+
+	it("adopts the ongoing event created just before the bot stopped", async () => {
+		const end = Date.parse(day[2]);
+		const lost = { id: "9", creatorId: "bot", scheduledEndTimestamp: end, entityType: 3 };
+		const { run, events, data } = setup(
+			cycle({ createOngoing: 0, ongoingRequest: { index: 0, end } }),
+			undefined,
+			[{ ...lost, id: "8", creatorId: "someone" }, lost]
+		);
+		await run();
+		expect(events()).toEqual([night, nextDay]);
+		const rows = Object.values(data().events) as {
+			discordEventId: string;
+			label: string;
+		}[];
+		expect(rows.find((ev) => ev.discordEventId === "9")?.label).toBe("Day");
+		const s = data().schedules.id as Schedule;
+		expect(s.createOngoing).toBeUndefined();
+		expect(s.ongoingRequest).toBeUndefined();
+	});
+
+	it("creates the ongoing event when the interrupted one was not created", async () => {
+		const end = Date.parse(day[2]);
+		const { run, events } = setup(
+			cycle({ createOngoing: 0, ongoingRequest: { index: 0, end } })
+		);
+		await run();
+		expect(events()).toEqual([day, night, nextDay]);
+	});
+
+	it("sends the log left pending by a confirmation", async () => {
+		const { run, data } = setup(cycle({ pendingLog: { kind: "created", userId: "1" } }));
+		await run();
+		expect((data().schedules.id as Schedule).pendingLog).toBeUndefined();
+	});
+
+	it("only removes the schedule created by the wizard, not one found again by a replay", async () => {
+		const refuse = () => vi.fn(async () => Promise.reject(new Error("Discord")));
+		const replay = setup(cycle({ createdAt: 1 }), refuse());
+		expect(await replay.afterWizard()).toHaveBeenCalledOnce();
+		expect(replay.data().schedules.id).toBeDefined();
+		const created = setup(cycle({ createdAt: 1 }), refuse());
+		await created.afterWizard(1);
+		expect(created.data().schedules.id).toBeUndefined();
 	});
 
 	it("counts the existing events only once", async () => {
@@ -203,5 +281,19 @@ describe("time changes", () => {
 		let next = index;
 		while (blockStartAt(s, next) <= now) next++;
 		expect(blockStartAt(s, next).toFormat("HH:mm")).toBe("03:00");
+	});
+
+	it("finds the block started in the repeated hour, ahead of the clock", () => {
+		const s = {
+			...quarter,
+			anchorISO: "2027-10-30",
+			blockMs: 30 * 60000,
+			lenMs: 7200000,
+		};
+		// 02:10 for the second time: the block of 02:30 started at its first pass
+		const now = DateTime.fromISO("2027-10-31T01:10:00Z").setZone("Europe/Paris");
+		const block = ongoingBlock(s, now);
+		expect(block?.start.toFormat("HH:mm")).toBe("02:30");
+		expect(block?.start.toMillis()).toBeLessThan(now.toMillis());
 	});
 });

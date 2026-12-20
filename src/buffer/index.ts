@@ -6,6 +6,7 @@ import type { EClient } from "@/client";
 import { replyError } from "@/commands/components";
 import { deleteDiscordEvent } from "@/commands/schedule/events";
 import type { EventGuildData, EventKey, EventRow, Schedule } from "@/interface";
+import { publishPending } from "@/logs";
 import { ownEntry, updateGuild, withGuildLock } from "@/utils";
 import { eventKey } from "../interfaces/constant";
 import { blockStartAt, labelAt, ongoingBlock, processTemplate } from "./utils";
@@ -30,89 +31,145 @@ function approvedOngoing(s: Schedule) {
 		: undefined;
 }
 
+/** Failure of the buffer on some schedules; the other ones were filled anyway */
+export class BufferError extends Error {
+	constructor(readonly failed: Map<string, unknown>) {
+		const [first] = failed.values();
+		super(first instanceof Error ? first.message : String(first));
+	}
+}
+
 async function fillBuffer(client: EClient, guildId: string) {
 	await retryOrphanDeletions(client, guildId);
 	const g = client.settings.get(guildId);
 	if (!g?.schedules) return;
+	const guild = client.guilds.cache.get(guildId);
+	if (!guild) return; // no guild available anymore → stop here cleanly
 
-	const FutureMinBlocks = g.settings?.futurMinBlock ?? FUTURE_MIN_BLOCKS;
+	// The logs of the schedules saved just before the bot stopped
+	for (const [scheduleId, s] of Object.entries(g.schedules))
+		if (s.pendingLog)
+			await publishPending(client, guild, scheduleId).catch((err) =>
+				console.error(`[${guildId}] Failed to send the log of ${scheduleId}:`, err)
+			);
 
+	// A schedule that fails doesn't prevent the others from being filled
+	const failed = new Map<string, unknown>();
 	for (const scheduleId of Object.keys(g.schedules)) {
-		// Read again before each schedule: it may have been paused or changed meanwhile
-		const live = client.settings.get(guildId);
-		const s = live?.schedules?.[scheduleId];
-		if (!live || !s?.active) continue;
-		const guild = client.guilds.cache.get(guildId);
-		if (!guild) return; // no guild available anymore → stop here cleanly
+		try {
+			await fillSchedule(client, guild, scheduleId);
+		} catch (err) {
+			failed.set(scheduleId, err);
+		}
+	}
+	if (failed.size) throw new BufferError(failed);
+}
 
-		const now = DateTime.now().setZone(s.start.zone);
+async function fillSchedule(client: EClient, guild: Djs.Guild, scheduleId: string) {
+	const guildId = guild.id;
+	// Read again before each schedule: it may have been paused or changed meanwhile
+	const live = client.settings.get(guildId);
+	let s = live?.schedules?.[scheduleId];
+	if (!live || !s?.active) return;
+	const FutureMinBlocks = live.settings?.futurMinBlock ?? FUTURE_MIN_BLOCKS;
 
-		// the block already started is only created when asked, and only once
-		if (s.createOngoing !== undefined) {
-			const index = approvedOngoing(s);
-			const start = index === undefined ? undefined : blockStartAt(s, index).toISO()!;
-			if (index !== undefined && start && !live.events[eventKey(scheduleId, start)]) {
+	const now = DateTime.now().setZone(s.start.zone);
+
+	// An event asked for the ongoing block before the bot stopped may exist without its row
+	if (s.ongoingRequest) {
+		const isSettled = await adoptOngoing(client, guild, s).catch((err) => {
+			console.error(
+				`[${guildId}] Failed to look for the ongoing event of ${scheduleId}:`,
+				err
+			);
+			return false;
+		});
+		s = client.settings.get(guildId)?.schedules?.[scheduleId];
+		if (!s?.active) return;
+		// Still unknown: neither created again nor declared over, until it is found or not
+		if (!isSettled) s = { ...s, createOngoing: undefined };
+	}
+
+	// the block already started is only created when asked, and only once
+	if (s.createOngoing !== undefined) {
+		const index = approvedOngoing(s);
+		const start = index === undefined ? undefined : blockStartAt(s, index).toISO()!;
+		const events = client.settings.get(guildId)?.events ?? {};
+		let isDone = true;
+		if (index !== undefined && start && !events[eventKey(scheduleId, start)]) {
+			// Optional: Discord refusing it must not prevent the creation of the future events
+			try {
 				const created = await createBlockEvent(client, guild, live, s, index, true);
 				if (created) saveEvent(client, guildId, created);
-			} else if (index === undefined)
-				console.info(`[${guildId}] The approved ongoing block of ${scheduleId} is over`);
-			// Saved now, so a failure of the next ones can't create it twice
+			} catch (err) {
+				console.error(
+					`[${guildId}] Failed to create the ongoing event of ${scheduleId}:`,
+					err
+				);
+				// Tried again by the next checks, as long as the block is ongoing
+				isDone = false;
+			}
+			// Refused or saved: there is nothing left to find
+			setOngoingRequest(client, guildId, scheduleId, undefined);
+		} else if (index === undefined)
+			console.info(`[${guildId}] The approved ongoing block of ${scheduleId} is over`);
+		// Saved now, so a failure of the next ones can't create it twice
+		if (isDone)
 			updateGuild(client, guildId, (data) => {
 				const schedule = data.schedules[scheduleId];
 				if (schedule) delete schedule.createOngoing;
 			});
-		}
-
-		// 1️⃣ compute once how many future events already exist
-		const events = client.settings.get(guildId)?.events ?? {};
-		let futureCount = Object.values(events).filter((ev) => {
-			if (ev.scheduleId !== scheduleId) return false;
-			if (ev.status !== "created") return false;
-			const evStart = DateTime.fromISO(ev.start.iso, { zone: ev.start.zone });
-			return evStart > now;
-		}).length;
-
-		let k = s.nextBlockIndex;
-
-		// 2️⃣ while we haven't reached the quota, attempt to add blocks
-		while (futureCount < FutureMinBlocks) {
-			const start = blockStartAt(s, k); // theoretical start of block k
-
-			// if this block is already past or ongoing → count it as "consumed"
-			if (start <= now) {
-				k++;
-				continue;
-			}
-
-			// if it's already in the events (even if from a previous run), do not recreate it;
-			// it is already part of the count made above
-			const key = eventKey(scheduleId, start.toISO()!);
-			if (events[key]) {
-				k++;
-				continue;
-			}
-
-			// The schedule may have been paused or deleted while the previous event was created
-			if (!client.settings.get(guildId)?.schedules?.[scheduleId]?.active) break;
-			const created = await createBlockEvent(client, guild, live, s, k);
-			// Saved at once: a failure of the next one must not forget it. Also kept in the
-			// local rows, as two blocks can start at the same time around a time change
-			if (created) {
-				saveEvent(client, guildId, created);
-				events[created.key] = created.row;
-			}
-
-			futureCount++; // we just added a future event
-			k++; // move to the next block
-		}
-
-		// 3️⃣ Update the schedule pointer if needed
-		if (k !== s.nextBlockIndex)
-			updateGuild(client, guildId, (data) => {
-				const schedule = data.schedules[scheduleId];
-				if (schedule) schedule.nextBlockIndex = k;
-			});
 	}
+
+	// 1️⃣ compute once how many future events already exist
+	const events = client.settings.get(guildId)?.events ?? {};
+	let futureCount = Object.values(events).filter((ev) => {
+		if (ev.scheduleId !== scheduleId) return false;
+		if (ev.status !== "created") return false;
+		const evStart = DateTime.fromISO(ev.start.iso, { zone: ev.start.zone });
+		return evStart > now;
+	}).length;
+
+	let k = s.nextBlockIndex;
+
+	// 2️⃣ while we haven't reached the quota, attempt to add blocks
+	while (futureCount < FutureMinBlocks) {
+		const start = blockStartAt(s, k); // theoretical start of block k
+
+		// if this block is already past or ongoing → count it as "consumed"
+		if (start <= now) {
+			k++;
+			continue;
+		}
+
+		// if it's already in the events (even if from a previous run), do not recreate it;
+		// it is already part of the count made above
+		const key = eventKey(scheduleId, start.toISO()!);
+		if (events[key]) {
+			k++;
+			continue;
+		}
+
+		// The schedule may have been paused or deleted while the previous event was created
+		if (!client.settings.get(guildId)?.schedules?.[scheduleId]?.active) break;
+		const created = await createBlockEvent(client, guild, live, s, k);
+		// Saved at once: a failure of the next one must not forget it. Also kept in the
+		// local rows, as two blocks can start at the same time around a time change
+		if (created) {
+			saveEvent(client, guildId, created);
+			events[created.key] = created.row;
+		}
+
+		futureCount++; // we just added a future event
+		k++; // move to the next block
+	}
+
+	// 3️⃣ Update the schedule pointer if needed
+	if (k !== s.nextBlockIndex)
+		updateGuild(client, guildId, (data) => {
+			const schedule = data.schedules[scheduleId];
+			if (schedule) schedule.nextBlockIndex = k;
+		});
 }
 
 type CreatedEvent = { key: EventKey; row: EventRow };
@@ -135,7 +192,6 @@ async function createBlockEvent(
 ): Promise<CreatedEvent | undefined> {
 	const { scheduleId } = s;
 	const start = blockStartAt(s, k);
-	const startIso = start.toISO()!;
 	const label = labelAt(s, k);
 	const rawDescription = ownEntry(s.description, label);
 	const banner = ownEntry(s.banners, label);
@@ -168,6 +224,12 @@ async function createBlockEvent(
 		eventStart = ongoing.eventStart;
 	}
 
+	// Kept until the row is saved, to find the event if the bot stops in between
+	if (isOngoing)
+		setOngoingRequest(client, guild.id, scheduleId, {
+			index: k,
+			end: start.plus({ milliseconds: s.lenMs }).toMillis(),
+		});
 	const ev = await guild.scheduledEvents.create({
 		name,
 		scheduledStartTime: eventStart.toISO()!,
@@ -179,8 +241,14 @@ async function createBlockEvent(
 		image,
 		description,
 	});
+	return eventRow(s, k, ev);
+}
 
-	// Saved with the theoretical start of the block
+/** Row of the event of the block `k`, saved with the theoretical start of the block */
+function eventRow(s: Schedule, k: number, ev: Djs.GuildScheduledEvent): CreatedEvent {
+	const { scheduleId } = s;
+	const startIso = blockStartAt(s, k).toISO()!;
+	const label = labelAt(s, k);
 	return {
 		key: eventKey(scheduleId, startIso),
 		row: {
@@ -192,11 +260,55 @@ async function createBlockEvent(
 			status: "created",
 			createdAt: Date.now(),
 			locationSnapshot: ev.entityMetadata?.location ?? s.location ?? undefined,
-			descriptionSnapshot: ev.description ?? rawDescription ?? undefined,
+			descriptionSnapshot: ev.description ?? ownEntry(s.description, label) ?? undefined,
 			locationTypeSnapshot: ev.entityType,
-			bannerUrl: banner?.url,
+			bannerUrl: ownEntry(s.banners, label)?.url,
 		},
 	};
+}
+
+function setOngoingRequest(
+	client: EClient,
+	guildId: string,
+	scheduleId: string,
+	request: Schedule["ongoingRequest"]
+) {
+	updateGuild(client, guildId, (data) => {
+		const schedule = data.schedules[scheduleId];
+		if (!schedule) return;
+		if (request) schedule.ongoingRequest = request;
+		else delete schedule.ongoingRequest;
+	});
+}
+
+/**
+ * Look on Discord for the event of the ongoing block asked before the bot stopped, and save
+ * its row if it was created. Then the approval is used up, so it is not created twice.
+ * @returns false if Discord couldn't tell, to look again at the next check
+ */
+async function adoptOngoing(client: EClient, guild: Djs.Guild, s: Schedule) {
+	const request = s.ongoingRequest;
+	if (!request) return true;
+	const tracked = new Set(
+		Object.values(client.settings.get(guild.id)?.events ?? {}).map(
+			(ev) => ev.discordEventId
+		)
+	);
+	const events = await guild.scheduledEvents.fetch();
+	const found = events.find(
+		(ev) =>
+			ev.creatorId === client.user?.id &&
+			ev.scheduledEndTimestamp === request.end &&
+			!tracked.has(ev.id)
+	);
+	if (found) saveEvent(client, guild.id, eventRow(s, request.index, found));
+	updateGuild(client, guild.id, (data) => {
+		const schedule = data.schedules[s.scheduleId];
+		if (!schedule) return;
+		delete schedule.ongoingRequest;
+		if (found) delete schedule.createOngoing;
+	});
+	return true;
 }
 
 /**
@@ -231,6 +343,8 @@ async function retryOrphanDeletions(client: EClient, guildId: string) {
  * Create the events of a schedule, after its wizard.
  * On failure a new schedule is removed if none of its events was created; otherwise it is
  * kept, and the next checks create the missing events.
+ * @param createdAt `createdAt` of the schedule created by this wizard, which can be removed;
+ * undefined for an edited schedule or one found again by a replay, which are always kept
  */
 export function createEvent(
 	guildId: string,
@@ -238,7 +352,7 @@ export function createEvent(
 	client: EClient,
 	interaction: Djs.RepliableInteraction,
 	ul: TFunction,
-	isNew: boolean
+	createdAt?: number
 ) {
 	setTimeout(async () => {
 		try {
@@ -246,17 +360,21 @@ export function createEvent(
 			await ensureBufferForGuild(client, guildId);
 		} catch (err) {
 			console.error(`[${guildId}] ensureBufferForGuild post-wizard failed:`, err);
-			if (isNew)
+			// Only when this schedule failed, not another one of the guild
+			const cause = err instanceof BufferError ? err.failed.get(scheduleId) : err;
+			if (cause === undefined) return;
+			if (createdAt !== undefined)
 				updateGuild(client, guildId, (data) => {
+					const s = data.schedules[scheduleId];
 					const hasEvents = Object.values(data.events ?? {}).some(
 						(ev) => ev.scheduleId === scheduleId
 					);
-					if (!hasEvents) delete data.schedules[scheduleId];
+					if (s?.createdAt === createdAt && !hasEvents) delete data.schedules[scheduleId];
 				});
 			await replyError(
 				interaction,
 				ul("modals.scheduleEvent.completedError", {
-					e: err instanceof Error ? err.message : String(err),
+					e: cause instanceof Error ? cause.message : String(cause),
 				})
 			).catch(console.error);
 		}

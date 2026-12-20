@@ -4,12 +4,7 @@ import { labelCover } from "@/banners";
 import { createEvent, ensureBufferForGuild } from "@/buffer";
 import { ongoingBlock } from "@/buffer/utils";
 import type { EClient } from "@/client";
-import {
-	canManage,
-	notice,
-	panelMessage,
-	replyError,
-} from "@/commands/components";
+import { canManage, notice, panelMessage, replyError } from "@/commands/components";
 import {
 	buildConfigModal,
 	configValues,
@@ -31,12 +26,23 @@ import type {
 } from "@/interface";
 import { COLORS, MAX_BLOCKS, wizardKey } from "@/interface/constant";
 import { tFn } from "@/localization";
-import { downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
+import { downloadBanners, publishPending, reservePublication } from "@/logs";
 import { getUploadedBanner, ownEntry, updateGuild, withGuildLock } from "@/utils";
 import { buildBlockModal, buildStartDateModal, buildWizardPanel, wizardId } from "./view";
 
 /** The images sent on Discord expire after a day */
 const WIZARD_LIFETIME = 24 * 60 * 60 * 1000;
+
+/** Wizards being confirmed, so a double click can't create two schedules */
+const confirming = new Set<string>();
+
+/** The draft stored for this user is still this wizard, not one started since */
+function isCurrent(client: EClient, state: WizardState) {
+	return (
+		client.wizards.get(wizardKey(state.guildId, state.userId))?.startedAt ===
+		state.startedAt
+	);
+}
 
 /** To call after each change, as the database only gives copies */
 function saveWizard(client: EClient, state: WizardState) {
@@ -59,6 +65,9 @@ export async function startCreation(
 ) {
 	const { isFilled, ...values } = opts;
 	const { ul, locale } = translate(interaction, client);
+	// Replacing the draft being confirmed would lose the identifier reserved for its schedule
+	if (confirming.has(wizardKey(interaction.guildId!, interaction.user.id)))
+		return replyError(interaction, ul("error.confirming"));
 	const state = newState(interaction, client, values);
 	if (!isFilled) return interaction.showModal(settingsModal(state, ul, locale));
 	saveSettings(state, values.draft, ul, locale);
@@ -75,6 +84,8 @@ export async function startEdition(
 	schedule: Schedule
 ) {
 	const { ul, locale } = translate(interaction, client);
+	if (confirming.has(wizardKey(interaction.guildId!, interaction.user.id)))
+		return replyError(interaction, ul("error.confirming"));
 	const state = newState(interaction, client, {
 		zone: schedule.start.zone,
 		settings: mergeConfig(schedule, {}),
@@ -314,9 +325,6 @@ export function saveBlock(
 	state.view = "blocks";
 }
 
-/** Wizards being confirmed, so a double click can't create two schedules */
-const confirming = new Set<string>();
-
 /** Create or update the schedule with the content of the wizard */
 async function confirmWizard(
 	interaction: Djs.ButtonInteraction,
@@ -335,6 +343,10 @@ async function confirmWizard(
 		// The draft is only consumed once the schedule is saved: it can be confirmed again if
 		// anything fails before
 		await interaction.deferUpdate();
+		// Another wizard may have replaced this draft while the permission was checked: saving
+		// this one would overwrite it, and its schedule could no longer be found after a restart
+		if (!isCurrent(client, state))
+			return replyError(interaction, ul("error.wizardNotFound"));
 		// Reserved in the draft before saving the schedule: if the bot stops in between, the
 		// draft confirmed again finds its schedule instead of creating another one
 		if (!state.editingScheduleId && !state.scheduleId) {
@@ -358,8 +370,8 @@ type Committed = {
 
 /** Delete the draft, unless a new wizard replaced it meanwhile */
 function consumeWizard(client: EClient, state: WizardState) {
-	const key = wizardKey(state.guildId, state.userId);
-	if (client.wizards.get(key)?.startedAt === state.startedAt) client.wizards.delete(key);
+	if (isCurrent(client, state))
+		client.wizards.delete(wizardKey(state.guildId, state.userId));
 }
 
 async function commitWizard(
@@ -385,6 +397,8 @@ async function commitWizard(
 			let ongoingExpired = false;
 			const reserved = state.scheduleId && g.schedules[state.scheduleId];
 			if (reserved) {
+				// Its log may not have been sent before the bot stopped
+				reservePublication(guild.id, reserved.scheduleId);
 				consumeWizard(client, state);
 				return {
 					scheduleId: reserved.scheduleId,
@@ -438,19 +452,33 @@ async function commitWizard(
 					return { error: ul("error.blocksNotApplied", { count: failed }), close: false };
 			}
 
+			// Saved with the schedule: if the bot stops before the log is sent, the buffer sends it
+			const pendingLog = g.settings?.logs
+				? {
+						kind: old ? ("edited" as const) : ("created" as const),
+						userId: interaction.user.id,
+					}
+				: undefined;
 			// Merged with the current data, so the changes made meanwhile are kept
 			const saved = updateGuild(client, guild.id, (data) => {
 				if (!old) {
-					data.schedules[scheduleId] = schedule;
+					data.schedules[scheduleId] = { ...schedule, pendingLog };
 					return;
 				}
 				const live = data.schedules[scheduleId] ?? old;
-				data.schedules[scheduleId] = { ...live, ...content, labels, nextBlockIndex: 0 };
+				data.schedules[scheduleId] = {
+					...live,
+					...content,
+					labels,
+					nextBlockIndex: 0,
+					pendingLog,
+				};
 				// The events left were made from the previous banners
 				for (const ev of Object.values(data.events ?? {}))
 					if (ev.scheduleId === scheduleId && ev.bannerUrl === undefined)
 						ev.bannerUrl = ownEntry(old.banners, ev.label)?.url ?? "";
 			});
+			reservePublication(guild.id, scheduleId);
 			consumeWizard(client, state);
 			return {
 				scheduleId,
@@ -473,18 +501,18 @@ async function commitWizard(
 	}
 
 	const { scheduleId, schedule, files, ongoingExpired, isReplay } = result;
-	// Logged once saved: the log never describes a schedule that doesn't exist
-	const banners = isReplay
-		? (schedule.banners ?? {})
-		: await logSchedule(
-				client,
-				guild,
-				schedule,
-				interaction.user.id,
-				editingScheduleId ? "edited" : "created",
-				files
-			);
-	if (!isReplay) saveStoredBanners(client, guild.id, scheduleId, banners);
+	// Logged once saved: the log never describes a schedule that doesn't exist. A replay only
+	// sends it if the previous confirmation stopped before
+	const banners =
+		(await publishPending(
+			client,
+			guild,
+			scheduleId,
+			isReplay ? undefined : files,
+			true
+		)) ??
+		schedule.banners ??
+		{};
 	const hasBanners = Object.keys(content.banners).length > 0;
 	const isStored = Object.values(banners).every((banner) => banner.stored);
 	const logs = client.settings.get(guild.id)?.settings?.logs;
@@ -505,7 +533,10 @@ async function commitWizard(
 			),
 		])
 	);
-	createEvent(guild.id, scheduleId, client, interaction, ul, !editingScheduleId);
+	// Only the schedule created by this confirmation can be removed if its events fail, not
+	// one found again by a replay
+	const created = editingScheduleId || isReplay ? undefined : schedule.createdAt;
+	createEvent(guild.id, scheduleId, client, interaction, ul, created);
 }
 
 /** Keep only the entries of the existing labels */

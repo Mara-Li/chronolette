@@ -1,6 +1,6 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
-import { readBanner } from "@/banners";
+import { labelCover, readBanner } from "@/banners";
 import type { EClient } from "@/client";
 import { panelMessage, text } from "@/commands/components";
 import { formatSchedule, scheduleLabels } from "@/commands/schedule/panel";
@@ -222,6 +222,57 @@ export function saveStoredBanners(
 			if (banner.stored && current?.url === banner.url) current.stored = banner.stored;
 		}
 	});
+}
+
+/** Schedules whose pending log is being sent, so it is not sent twice */
+const publishing = new Set<string>();
+
+/**
+ * Reserve the sending of the pending log of a schedule, inside the lock of the guild where it
+ * was saved: the buffer then can't send it at the same time.
+ */
+export function reservePublication(guildId: string, scheduleId: string) {
+	const key = `${guildId}:${scheduleId}`;
+	if (publishing.has(key)) return false;
+	publishing.add(key);
+	return true;
+}
+
+/**
+ * Send the log saved as pending with a schedule, keep the copies of its banners, then forget
+ * it. Kept on failure, so the next check of the buffer can finish it after a restart.
+ * @param files The banners already downloaded; else read from the covers of the events
+ * @param reserved Already reserved by `reservePublication`
+ * @returns The banners of the schedule, pointing to their copies once sent
+ */
+export async function publishPending(
+	client: EClient,
+	guild: Djs.Guild,
+	scheduleId: string,
+	files?: BannerFile[],
+	reserved = false
+) {
+	const key = `${guild.id}:${scheduleId}`;
+	if (!reserved && !reservePublication(guild.id, scheduleId)) return;
+	try {
+		const g = client.settings.get(guild.id);
+		const s = g?.schedules?.[scheduleId];
+		if (!g || !s?.pendingLog) return s?.banners;
+		const { kind, userId } = s.pendingLog;
+		const source =
+			files ??
+			((label: string) =>
+				labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label)));
+		const banners = await logSchedule(client, guild, s, userId, kind, source);
+		saveStoredBanners(client, guild.id, scheduleId, banners);
+		updateGuild(client, guild.id, (data) => {
+			const live = data.schedules?.[scheduleId];
+			if (live) delete live.pendingLog;
+		});
+		return banners;
+	} finally {
+		publishing.delete(key);
+	}
 }
 
 function display(value: unknown, ul: TFunction) {

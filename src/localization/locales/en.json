@@ -75,6 +75,8 @@
 		"blocksNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
 		"configNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
 		"configNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
+		"configNotEdited_one": "⚠️ The settings were saved, but **{{count}}** upcoming event could not be edited on Discord and keeps the previous ones. Check the permissions of the bot, then save the settings again to retry.",
+		"configNotEdited_other": "⚠️ The settings were saved, but **{{count}}** upcoming events could not be edited on Discord and keep the previous ones. Check the permissions of the bot, then save the settings again to retry.",
 		"confirming": "The wizard is already being confirmed.",
 		"cron": "The cron is invalid.",
 		"duplicateLabel": "The label `{{label}}` is already used for block {{index}}. Each label must be unique.",

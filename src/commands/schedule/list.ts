@@ -2,11 +2,7 @@ import * as Djs from "discord.js";
 import { labelCover } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
-import {
-	canManage,
-	panelMessage,
-	replyError,
-} from "@/commands/components";
+import { canManage, panelMessage, replyError } from "@/commands/components";
 import type { ConfigFailure, PanelAction, PanelInteraction } from "@/interface";
 import { COLORS } from "@/interface/constant";
 import { t, tFn } from "@/localization";
@@ -20,6 +16,7 @@ import {
 	configValues,
 	parseConfig,
 	readConfigModal,
+	staleEvents,
 } from "./config";
 import { startEdition } from "./create/wizard";
 import { buildEmptyPanel, buildSchedulePanel, panelId, schedulesRevision } from "./panel";
@@ -202,7 +199,11 @@ async function saveConfig(
 	else await interaction.deferReply();
 	let failure: ConfigFailure | undefined;
 	try {
-		if (Object.keys(result.changes).length)
+		// Also without changes, to retry the events that Discord refused to edit
+		if (
+			Object.keys(result.changes).length ||
+			staleEvents(data, scheduleId, schedule).length
+		)
 			failure = await applyConfig(
 				guild,
 				client,
@@ -218,6 +219,11 @@ async function saveConfig(
 		await replyError(interaction, ul("error.invalidScheduleId", { scheduleId }));
 	else if (failure === "outdated")
 		await replyError(interaction, ul("error.outdatedConfig"));
+	else if (typeof failure === "object")
+		await replyError(
+			interaction,
+			ul("error.configNotEdited", { count: failure.notEdited })
+		);
 	else if (failure)
 		await replyError(interaction, ul("error.configNotApplied", { count: failure }));
 }
