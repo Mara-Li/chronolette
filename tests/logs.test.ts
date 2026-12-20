@@ -11,7 +11,7 @@ const { default: onLogsDelete } = await import("../src/events/logsDelete");
 
 const unknown = (code: number) =>
 	new DiscordAPIError({ code, message: "Unknown" }, code, 404, "GET", "", {});
-const { logChanges, logSchedule } = await import("../src/logs");
+const { code, logChanges, logSchedule, splitLines } = await import("../src/logs");
 
 const fetched: string[] = [];
 beforeEach(() => {
@@ -47,7 +47,7 @@ function setup(logs?: string) {
 			return { id, channelId: "logs" };
 		}),
 		messages: {
-			fetch: async (id: string) => {
+			fetch: async ({ message: id }: { message: string; force: boolean }) => {
 				const files = stored.get(id) ?? {};
 				return {
 					attachments: {
@@ -296,5 +296,29 @@ describe("logChanges", () => {
 
 		await logChanges(client, guild, "1", () => "Title", [[() => "same", 1, 1]]);
 		expect(sent).toHaveLength(1);
+	});
+});
+
+describe("formatting of the logs", () => {
+	it("never makes two different values look the same", () => {
+		expect(code("`{{count}}`")).not.toBe(code("'{{count}}'"));
+		expect(code("a`b")).toBe("``a`b``");
+		expect(code("`a`")).toBe("`` `a` ``");
+		expect(code("plain")).toBe("`plain`");
+	});
+
+	it("splits the long contents", () => {
+		const parts = splitLines(["a".repeat(5), "b".repeat(12), "c"], 10);
+		expect(parts).toEqual(["aaaaa", "bbbbbbbbbb", "bb\nc"]);
+		expect(parts.every((part) => part.length <= 10)).toBe(true);
+	});
+
+	it("sends a change too long for one message in several", async () => {
+		const { guild, client, sent } = setup("logs");
+		await logChanges(client, guild, "1", () => "Title", [
+			[() => "template", code("x".repeat(2000)), code("y".repeat(2000))],
+		]);
+		expect(sent.length).toBeGreaterThan(1);
+		for (const message of sent) expectValid(flatten(message.components));
 	});
 });

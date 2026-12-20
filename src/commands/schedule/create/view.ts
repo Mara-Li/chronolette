@@ -13,9 +13,13 @@ import {
 } from "@/commands/components";
 import { scheduleLabels, scheduleSettings } from "@/commands/schedule/panel";
 import type { ScheduleSettings, WizardState } from "@/interface";
-import { BANNER_EXTENSIONS } from "@/utils";
+import { BANNER_EXTENSIONS, ownEntry } from "@/utils";
 
-/** Prefix of every component of the wizard: `wizard:<action>:<userId>:<startedAt>` */
+/**
+ * Prefix of every component of the wizard: `wizard:<action>:<userId>:<startedAt>`, followed by
+ * the index of the block and the revision of the blocks for the modal of a block, or by the
+ * index of the ongoing block for its button
+ */
 export const WIZARD_PREFIX = "wizard";
 
 export type WizardAction =
@@ -40,9 +44,15 @@ export const MAX_BLOCKS = 20;
 
 type WizardId = Pick<WizardState, "userId" | "startedAt">;
 
-export function wizardId(action: WizardAction, state: WizardId, index?: number) {
+export function wizardId(
+	action: WizardAction,
+	state: WizardId,
+	index?: number,
+	revision?: number
+) {
 	const id = `${WIZARD_PREFIX}:${action}:${state.userId}:${state.startedAt}`;
-	return index === undefined ? id : `${id}:${index}`;
+	if (index === undefined) return id;
+	return revision === undefined ? `${id}:${index}` : `${id}:${index}:${revision}`;
 }
 
 /** Day of the first event: today unless another one was chosen */
@@ -54,7 +64,7 @@ export function anchorOf(state: WizardState) {
 /** Modal to fill the block `index` (1-based), with its current values */
 export function buildBlockModal(state: WizardState, index: number, ul: TFunction) {
 	const label: string | undefined = state.labels[index - 1];
-	const description = label && state.descriptions[label];
+	const description = label && ownEntry(state.descriptions, label);
 
 	const labelInput = new Djs.TextInputBuilder()
 		.setCustomId("label")
@@ -72,7 +82,8 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 	if (description) descriptionInput.setValue(description);
 
 	const modal = new Djs.ModalBuilder()
-		.setCustomId(wizardId("block", state, index))
+		// Bound to the blocks as displayed: another client may change them meanwhile
+		.setCustomId(wizardId("block", state, index, state.revision ?? 0))
 		.setTitle(ul("wizard.block", { index }))
 		.addLabelComponents(
 			new Djs.LabelBuilder()
@@ -94,7 +105,7 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 						.setFileTypes(...BANNER_EXTENSIONS)
 				)
 		);
-	if (label && state.banners[label])
+	if (label && ownEntry(state.banners, label))
 		modal.addLabelComponents(
 			new Djs.LabelBuilder()
 				.setLabel(ul("wizard.removeBanner"))
@@ -181,7 +192,7 @@ function buildBlock(state: WizardState, ul: TFunction) {
 	const { current, labels } = state;
 	const total = labels.length;
 	const label = labels[current - 1];
-	const description = state.descriptions[label];
+	const description = ownEntry(state.descriptions, label);
 
 	const container = new Djs.ContainerBuilder()
 		.setAccentColor(COLORS.info)
@@ -259,19 +270,17 @@ function buildSummary(
 		];
 		const ongoing = ongoingBlock({ ...settings, anchorISO: anchorOf(state) });
 		if (ongoing) {
-			const isOn = state.createOngoing;
+			// Bound to the displayed block: a later one is not approved
+			const isOn = state.createOngoing === ongoing.index;
 			const label = labelAt(state, ongoing.index).replaceAll("`", "'");
 			const help = isOn ? ul("wizard.ongoingOn") : ul("wizard.ongoingOff");
 			container.addTextDisplayComponents(
 				text(`⏳ ${ul("wizard.ongoing", { label })}\n-# ${help}`)
 			);
 			buttons.push(
-				wizardButton(
-					"ongoing",
-					state,
-					ul("wizard.createOngoing"),
-					isOn ? Djs.ButtonStyle.Success : Djs.ButtonStyle.Secondary
-				).setEmoji(isOn ? "✅" : "⬜")
+				button(wizardId("ongoing", state, ongoing.index), ul("wizard.createOngoing"))
+					.setStyle(isOn ? Djs.ButtonStyle.Success : Djs.ButtonStyle.Secondary)
+					.setEmoji(isOn ? "✅" : "⬜")
 			);
 		}
 		container.addActionRowComponents(buttonRow(...buttons));

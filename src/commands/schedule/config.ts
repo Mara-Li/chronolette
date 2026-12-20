@@ -7,11 +7,13 @@ import type { EClient } from "@/client";
 import { normalizeLocale, tryParseDuration } from "@/duration";
 import type {
 	ConfigValues,
-	EventGuildData,
+	EventKey,
+	EventRow,
 	Schedule,
 	ScheduleSettings,
 } from "@/interface";
-import { logSchedule } from "@/logs";
+import { downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
+import { fingerprint, ownEntry, updateGuild, withGuildLock } from "@/utils";
 import { deleteFutureEvents, futureEvents } from "./events";
 
 export type ConfigChanges = Partial<
@@ -130,7 +132,9 @@ export function parseConfig(
 		["len", "lenMs"],
 	] as const) {
 		const value = values[field].trim();
-		if (value === editableDuration(s[key], locale)) continue;
+		// Unchanged: no need to read it again, unless there is no valid duration yet
+		const isValid = Number.isFinite(s[key]) && s[key] > 0;
+		if (isValid && value === editableDuration(s[key], locale)) continue;
 		const ms = tryParseDuration(value, locale);
 		if (!ms) return { error: ul("error.invalidLength", { lenStr: value }) };
 		if (ms !== s[key]) changes[key] = ms;
@@ -205,8 +209,13 @@ export function parseAnchor(
 	locale: string,
 	format = "yyyy-MM-dd"
 ): { anchorISO: string } | { error: string } {
-	const custom = DateTime.fromFormat(input, format, { zone, locale });
-	const date = custom.isValid ? custom : DateTime.fromISO(input, { zone });
+	let custom: DateTime | undefined;
+	try {
+		custom = DateTime.fromFormat(input, format, { zone, locale });
+	} catch {
+		// Luxon throws on some formats, like "a" after "HH": the ISO format is tried instead
+	}
+	const date = custom?.isValid ? custom : DateTime.fromISO(input, { zone });
 	if (!date.isValid)
 		return {
 			error: ul("error.invalidAnchorDate", { anchorISO: input, format: "YYYY-MM-DD" }),
@@ -216,9 +225,23 @@ export function parseAnchor(
 	return { anchorISO: date.toISODate()! };
 }
 
+/** Fingerprint of the settings of a schedule, to detect the outdated modals */
+export function configRevision(s: ScheduleSettings) {
+	const { blockMs, lenMs, start, location, locationType } = s;
+	return fingerprint([
+		blockMs,
+		lenMs,
+		start.hhmm,
+		start.zone,
+		location,
+		Number(locationType),
+	]);
+}
+
 /**
  * Save the new settings of a schedule, and apply them to its future events.
  * Slow: the interaction must have been deferred.
+ * @returns The number of events that could not be deleted, in which case nothing is changed
  */
 export async function applyConfig(
 	guild: Djs.Guild,
@@ -227,33 +250,49 @@ export async function applyConfig(
 	changes: ConfigChanges,
 	userId: string
 ) {
-	const g = client.settings.get(guild.id)!;
-	const s = g.schedules[scheduleId];
-	Object.assign(s, mergeConfig(s, changes));
-	s.nextBlockIndex = 0;
-	// Logged before deleting the events, as their covers are the best copies of the banners
-	s.banners = await logSchedule(client, guild, s, userId, "configured", (label) =>
-		labelCover(guild, g, scheduleId, label)
-	);
+	const failed = await withGuildLock(guild.id, async () => {
+		const g = client.settings.get(guild.id);
+		const old = g?.schedules?.[scheduleId];
+		if (!g || !old) return 0;
+		const s: Schedule = { ...old, ...mergeConfig(old, changes) };
+		// The dates of the events depend on these values: they must be recreated
+		const recreate = !!(changes.hhmm || changes.zone || changes.blockMs);
 
-	// The dates of the events depend on these values: they must be recreated
-	if (changes.hhmm || changes.zone || changes.blockMs) {
-		await deleteFutureEvents(guild, g, scheduleId);
-	} else await updateFutureEvents(guild, g, scheduleId, changes);
+		// Downloaded before deleting the events, as their covers are the best copies of the banners
+		const files = await downloadBanners(client, guild, s, (label) =>
+			labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label))
+		);
+		if (recreate) {
+			const failed = await deleteFutureEvents(client, guild, scheduleId);
+			// They would be duplicated by the new ones: the user has to try again
+			if (failed) return failed;
+		} else await updateFutureEvents(client, guild, scheduleId, changes);
 
-	client.settings.set(guild.id, g);
-	await ensureBufferForGuild(client, guild.id);
-	return s;
+		updateGuild(client, guild.id, (data) => {
+			const live = data.schedules[scheduleId];
+			if (!live) return;
+			Object.assign(live, mergeConfig(live, changes));
+			// Only the recreated events start again from the beginning
+			if (recreate) live.nextBlockIndex = 0;
+		});
+		const banners = await logSchedule(client, guild, s, userId, "configured", files);
+		saveStoredBanners(client, guild.id, scheduleId, banners);
+		return 0;
+	});
+	if (!failed) await ensureBufferForGuild(client, guild.id);
+	return failed;
 }
 
 async function updateFutureEvents(
+	client: EClient,
 	guild: Djs.Guild,
-	data: EventGuildData,
 	scheduleId: string,
 	{ lenMs, location, locationType }: ConfigChanges
 ) {
-	if (!lenMs && !location) return;
-	for (const [, ev] of futureEvents(data, scheduleId)) {
+	const data = client.settings.get(guild.id);
+	if (!data || (!lenMs && !location)) return;
+	const updated: [EventKey, EventRow][] = [];
+	for (const [key, ev] of futureEvents(data, scheduleId)) {
 		const update: Djs.GuildScheduledEventEditOptions<
 			Djs.GuildScheduledEventStatus,
 			Djs.GuildScheduledEventSetStatusArg<Djs.GuildScheduledEventStatus>
@@ -273,6 +312,7 @@ async function updateFutureEvents(
 				update.entityMetadata = { location };
 			} else update.channel = location;
 		}
+		updated.push([key, ev]);
 		if (!ev.discordEventId) continue;
 		try {
 			const discordEvent = await guild.scheduledEvents.fetch(ev.discordEventId);
@@ -282,4 +322,7 @@ async function updateFutureEvents(
 			console.error(`Failed to update Discord event ${ev.discordEventId}:`, err);
 		}
 	}
+	updateGuild(client, guild.id, (g) => {
+		for (const [key, ev] of updated) if (g.events[key]) g.events[key] = ev;
+	});
 }

@@ -2,6 +2,7 @@ import { CronJob } from "cron";
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import { CountJobs } from "@/interface/constant";
+import { decimals } from "@/utils";
 import { processTemplateChannels } from "./index.js";
 export function setCount(guild: Djs.Guild, client: EClient) {
 	const settings = client.settings.get(guild.id);
@@ -23,7 +24,7 @@ export function setCount(guild: Djs.Guild, client: EClient) {
 			if (!liveCounter) return;
 
 			const currentValue = +(liveCounter.currentValue + liveCounter.step).toFixed(
-				liveCounter.decimal
+				decimals(liveCounter)
 			);
 			client.settings.set(guild.id, currentValue, "templates.count.currentValue");
 			//send message if channel is set

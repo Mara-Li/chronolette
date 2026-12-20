@@ -6,6 +6,7 @@ import { COLORS, panelMessage, text } from "@/commands/components";
 import { formatSchedule, scheduleLabels } from "@/commands/schedule/panel";
 import type { BannerSpec, Schedule } from "@/interface";
 import { tFn } from "@/localization";
+import { ownEntry, updateGuild } from "@/utils";
 
 /** Discord allows at most 10 files by message, and 10 items by gallery */
 const MAX_FILES = 10;
@@ -58,8 +59,29 @@ async function send(
 	}
 }
 
+/** Characters allowed in all the text components of a V2 message */
+const MAX_TEXT = 4000;
+/** Kept for the number of the part added to the title, and the separators between lines */
+const TEXT_MARGIN = 50;
+
+/** Group the lines in texts of at most `max` characters, cutting the lines that are longer. */
+export function splitLines(lines: string[], max: number) {
+	const parts: string[] = [];
+	let current = "";
+	for (const line of lines)
+		for (let i = 0; i === 0 || i < line.length; i += max) {
+			const slice = line.slice(i, i + max);
+			if (current && current.length + 1 + slice.length > max) {
+				parts.push(current);
+				current = slice;
+			} else current = current ? `${current}\n${slice}` : slice;
+		}
+	if (current) parts.push(current);
+	return parts;
+}
+
 /**
- * Log a change, by whoever made it.
+ * Log a change, by whoever made it. A content too long for one message is sent in several.
  * @param build Content of the message, in the language of the server
  */
 export async function log(
@@ -71,12 +93,22 @@ export async function log(
 	if (!client.settings.get(guild.id)?.settings?.logs) return;
 	const { ul } = translate(client, guild);
 	const { title, lines, color } = build(ul);
-	const container = new Djs.ContainerBuilder()
-		.setAccentColor(color ?? COLORS.info)
-		.addTextDisplayComponents(text(`### ${title}`));
-	if (lines?.length) container.addTextDisplayComponents(text(lines.join("\n")));
-	container.addTextDisplayComponents(text(footer(ul, userId)));
-	await send(client, guild, [container]);
+	const end = footer(ul, userId);
+	const heading = `### ${title}`;
+	const parts = splitLines(
+		lines ?? [],
+		MAX_TEXT - heading.length - end.length - TEXT_MARGIN
+	);
+	for (let i = 0; i === 0 || i < parts.length; i++) {
+		const container = new Djs.ContainerBuilder()
+			.setAccentColor(color ?? COLORS.info)
+			.addTextDisplayComponents(
+				text(parts.length > 1 ? `${heading} (${i + 1}/${parts.length})` : heading)
+			);
+		if (parts[i]) container.addTextDisplayComponents(text(parts[i]));
+		container.addTextDisplayComponents(text(end));
+		await send(client, guild, [container]);
+	}
 }
 
 const EXTENSIONS: Record<string, string> = {
@@ -98,11 +130,43 @@ function gallery(files: Djs.AttachmentBuilder[]) {
 	);
 }
 
+/** Banner downloaded in memory, ready to be sent in the logs */
+export type BannerFile = { label: string; file: Djs.AttachmentBuilder };
+
+/**
+ * Download the banners of a schedule, in memory only, to send them in the logs.
+ * To call before deleting the events, as their covers are the best copies of the banners.
+ * @param getCover Gives the cover of an event of a label, the best source of its banner
+ * @returns Nothing when the logs are disabled
+ */
+export async function downloadBanners(
+	client: EClient,
+	guild: Djs.Guild,
+	s: Schedule,
+	getCover?: (label: string) => string | undefined
+) {
+	const files: BannerFile[] = [];
+	if (!client.settings.get(guild.id)?.settings?.logs) return files;
+	for (const label of s.labels) {
+		const banner = ownEntry(s.banners, label);
+		if (!banner) continue;
+		const content = await readBanner(guild, banner, getCover?.(label));
+		if (!content) continue;
+		const name = `banner-${files.length + 1}.${extension(banner.contentType)}`;
+		files.push({
+			label,
+			file: new Djs.AttachmentBuilder(content, { name, description: label }),
+		});
+	}
+	return files;
+}
+
 /**
  * Log the creation or the edition of a schedule, with its banners attached to the message.
  * The message is the copy of the banners: unlike the uploads, its attachments can always be
  * fetched again with a fresh URL, without saving anything on the server.
- * @param getCover Gives the cover of an event of a label, the best source of its banner
+ * @param source The banners already downloaded with `downloadBanners`, or the function giving
+ * the cover of an event of a label, the best source of its banner
  * @returns The banners pointing to their copy in the logs, or unchanged if they are disabled
  */
 export async function logSchedule(
@@ -111,25 +175,15 @@ export async function logSchedule(
 	s: Schedule,
 	userId: string,
 	kind: "created" | "edited" | "configured",
-	getCover?: (label: string) => string | undefined
+	source?: BannerFile[] | ((label: string) => string | undefined)
 ) {
 	const banners: Record<string, BannerSpec> = { ...s.banners };
 	const data = client.settings.get(guild.id);
 	if (!data?.settings?.logs) return banners;
 	const { ul, locale } = translate(client, guild);
-
-	// Downloaded in memory only, to be sent again
-	const files: { label: string; file: Djs.AttachmentBuilder }[] = [];
-	for (const label of s.labels) {
-		const banner = banners[label];
-		const content = await readBanner(guild, banner, getCover?.(label));
-		if (!banner || !content) continue;
-		const name = `banner-${files.length + 1}.${extension(banner.contentType)}`;
-		files.push({
-			label,
-			file: new Djs.AttachmentBuilder(content, { name, description: label }),
-		});
-	}
+	const files = Array.isArray(source)
+		? source
+		: await downloadBanners(client, guild, s, source);
 
 	const container = new Djs.ContainerBuilder()
 		.setAccentColor(kind === "created" ? COLORS.active : COLORS.info)
@@ -158,6 +212,26 @@ export async function logSchedule(
 			};
 	}
 	return banners;
+}
+
+/**
+ * Save the copies made by `logSchedule` in the current data of the schedule, for the banners
+ * that were not replaced meanwhile.
+ */
+export function saveStoredBanners(
+	client: EClient,
+	guildId: string,
+	scheduleId: string,
+	banners: Record<string, BannerSpec>
+) {
+	updateGuild(client, guildId, (data) => {
+		const live = data.schedules?.[scheduleId]?.banners;
+		if (!live) return;
+		for (const [label, banner] of Object.entries(banners)) {
+			const current = ownEntry(live, label);
+			if (banner.stored && current?.url === banner.url) current.stored = banner.stored;
+		}
+	});
 }
 
 /** A setting that may have changed: its name, its previous value and its new one */
@@ -193,11 +267,19 @@ export async function logChanges(
 
 /** Format of a channel in the logs */
 export const channelMention = (id?: string) => (id ? `<#${id}>` : undefined);
-/** Format of a raw value in the logs */
-export const code = (value?: string | number) =>
-	value === undefined || value === ""
-		? undefined
-		: `\`${String(value).replaceAll("`", "'")}\``;
+/**
+ * Format of a raw value in the logs. The backticks it contains are kept, with a longer
+ * delimiter, so two different values never look the same.
+ */
+export const code = (value?: string | number) => {
+	if (value === undefined || value === "") return undefined;
+	const raw = String(value);
+	const longest = Math.max(0, ...(raw.match(/`+/g) ?? []).map((run) => run.length));
+	const delimiter = "`".repeat(longest + 1);
+	// A backtick against the delimiter would lengthen it
+	const pad = longest && (raw.startsWith("`") || raw.endsWith("`")) ? " " : "";
+	return `${delimiter}${pad}${raw}${pad}${delimiter}`;
+};
 
 const VARIABLE_NAMES = {
 	date: "common.date",
@@ -226,7 +308,8 @@ export function logVariable<T extends object>(
 			const value = (o?: object) => (o as Record<string, unknown> | undefined)?.[field];
 			return [() => field, value(before), value(after)];
 		})
-		.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object")
+		// Compared before formatting them
+		.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object" && a !== b)
 		.map(([name, a, b]) => [
 			name,
 			typeof a === "boolean" ? a : code(a as string),

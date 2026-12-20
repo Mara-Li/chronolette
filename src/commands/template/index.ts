@@ -5,7 +5,7 @@ import { cmdLn, t, tFn } from "@/localization";
 import { weather } from "./weather";
 import "../../discord_ext.js";
 import { code, logChanges } from "@/logs";
-import { getSettings } from "@/utils";
+import { getSettings, MAX_DECIMALS } from "@/utils";
 import { LimitedMap } from "../../interfaces/limitedMap";
 import { count } from "./count";
 import { date } from "./date";
@@ -87,6 +87,7 @@ export const template = {
 								.setDescriptions("template.decimal.description")
 								.setRequired(false)
 								.setMinValue(0)
+								.setMaxValue(MAX_DECIMALS)
 						)
 						.addStringOption((opt) =>
 							opt

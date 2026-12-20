@@ -7,7 +7,7 @@ import type { CountT, EventGuildData } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
 import { logVariable } from "@/logs";
-import { defaultTemplate, getSettings } from "@/utils";
+import { decimals, defaultTemplate, getSettings, MAX_DECIMALS } from "@/utils";
 import { displayVariables } from "./panel";
 
 function getOptions(
@@ -60,6 +60,11 @@ function set(
 	template.count.step = step ?? template.count.step;
 	template.count.cron = cron ?? template.count.cron;
 	template.count.computeAtStart = compute ?? template.count.computeAtStart;
+	if (decimal != null && (decimal < 0 || decimal > MAX_DECIMALS))
+		return interaction.reply({
+			content: ul("error.invalidDecimal", { max: MAX_DECIMALS }),
+			flags: Djs.MessageFlags.Ephemeral,
+		});
 	template.count.decimal = decimal ?? template.count.decimal;
 
 	// A new start restarts the counter from it
@@ -98,8 +103,9 @@ export function count(
 /** Current value of the counter, with its number of decimals */
 export function formatCount(count: CountT) {
 	const value = count.currentValue ?? count.start ?? 0;
-	const factor = 10 ** (count.decimal ?? 0);
-	return (Math.round(value * factor) / factor).toFixed(count.decimal ?? 0);
+	const digits = decimals(count);
+	const factor = 10 ** digits;
+	return (Math.round(value * factor) / factor).toFixed(digits);
 }
 
 export function processTemplate(

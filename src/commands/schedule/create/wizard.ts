@@ -2,9 +2,11 @@ import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import { labelCover } from "@/banners";
 import { createEvent } from "@/buffer";
+import { ongoingBlock } from "@/buffer/utils";
 import type { EClient } from "@/client";
 import {
 	COLORS,
+	canManage,
 	notice,
 	type PanelInteraction,
 	panelMessage,
@@ -24,8 +26,8 @@ import { deleteFutureEvents } from "@/commands/schedule/events";
 import type { ConfigValues, Schedule, WizardState } from "@/interface";
 import { wizardKey } from "@/interface/constant";
 import { tFn } from "@/localization";
-import { logSchedule } from "@/logs";
-import { getUploadedBanner } from "@/utils";
+import { type BannerFile, downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
+import { getUploadedBanner, ownEntry, updateGuild, withGuildLock } from "@/utils";
 import {
 	buildBlockModal,
 	buildStartDateModal,
@@ -148,6 +150,7 @@ export function saveSettings(
 /** Remove the displayed block */
 export function removeBlock(state: WizardState) {
 	const [label] = state.labels.splice(state.current - 1, 1);
+	state.revision = (state.revision ?? 0) + 1;
 	delete state.descriptions[label];
 	delete state.banners[label];
 	state.current = Math.max(1, Math.min(state.current, state.labels.length));
@@ -155,13 +158,9 @@ export function removeBlock(state: WizardState) {
 
 /** Handle the buttons and the modals of the wizard */
 export async function handleWizard(interaction: PanelInteraction, client: EClient) {
-	const [, action, userId, startedAt, index] = interaction.customId.split(":") as [
-		string,
-		WizardAction,
-		string,
-		string,
-		string | undefined,
-	];
+	const [, action, userId, startedAt, index, revision] = interaction.customId.split(
+		":"
+	) as [string, WizardAction, string, string, string | undefined, string | undefined];
 	const { ul, locale } = translate(interaction, client);
 	if (interaction.user.id !== userId)
 		return replyError(interaction, ul("error.unauthorized"));
@@ -173,7 +172,15 @@ export async function handleWizard(interaction: PanelInteraction, client: EClien
 		return replyError(interaction, ul("error.wizardNotFound"));
 
 	if (interaction.isModalSubmit()) {
-		const error = saveModal(interaction, state, action, Number(index), ul, locale);
+		const error = saveModal(
+			interaction,
+			state,
+			action,
+			Number(index),
+			ul,
+			locale,
+			revision
+		);
 		if (error) return replyError(interaction, error);
 		saveWizard(client, state);
 		const message = panelMessage(buildWizardPanel(state, ul, locale));
@@ -212,7 +219,10 @@ export async function handleWizard(interaction: PanelInteraction, client: EClien
 			state.view = action;
 			break;
 		case "ongoing":
-			state.createOngoing = !state.createOngoing;
+			// The button approves the block it displayed; an older one didn't say which
+			if (index === undefined) break;
+			state.createOngoing =
+				state.createOngoing === Number(index) ? undefined : Number(index);
 			break;
 		case "ignore":
 			state.error = undefined;
@@ -237,9 +247,17 @@ function saveModal(
 	action: WizardAction,
 	index: number,
 	ul: TFunction,
-	locale: string
+	locale: string,
+	revision?: string
 ) {
-	if (action === "block") return saveBlock(interaction, state, index, ul);
+	if (action === "block")
+		return saveBlock(
+			interaction,
+			state,
+			index,
+			ul,
+			revision === undefined ? undefined : Number(revision)
+		);
 	if (action === "saveSettings") {
 		saveSettings(state, readConfigModal(interaction), ul, locale);
 		return;
@@ -251,13 +269,20 @@ function saveModal(
 	state.anchorISO = result.anchorISO;
 }
 
-/** Save the content of the modal in the wizard; return the error to display, if any. */
+/**
+ * Save the content of the modal in the wizard; return the error to display, if any.
+ * @param revision Revision of the blocks when the modal was opened: refused if they changed since
+ */
 export function saveBlock(
 	interaction: Djs.ModalSubmitInteraction,
 	state: WizardState,
 	index: number,
-	ul: TFunction
+	ul: TFunction,
+	revision?: number
 ) {
+	// The index may point to another block now, like after a removal from another client
+	if (revision !== undefined && revision !== (state.revision ?? 0))
+		return ul("error.outdatedBlock");
 	const label = interaction.fields.getTextInputValue("label").trim();
 	const description = interaction.fields.getTextInputValue("description").trim();
 	if (!label) return ul("error.emptyLabel");
@@ -273,13 +298,14 @@ export function saveBlock(
 		interaction.fields.getCheckbox("removeBanner");
 	const banner =
 		getUploadedBanner(interaction).banner ??
-		(removeBanner ? undefined : state.banners[oldLabel]);
+		(removeBanner ? undefined : ownEntry(state.banners, oldLabel));
 	delete state.descriptions[oldLabel];
 	delete state.banners[oldLabel];
 	if (description) state.descriptions[label] = description;
 	else delete state.descriptions[label];
 	if (banner) state.banners[label] = banner;
 	else delete state.banners[label];
+	state.revision = (state.revision ?? 0) + 1;
 
 	// A new block always goes at the end
 	const position = Math.min(index, state.labels.length + 1);
@@ -288,71 +314,152 @@ export function saveBlock(
 	state.view = "blocks";
 }
 
+/** Wizards being confirmed, so a double click can't create two schedules */
+const confirming = new Set<string>();
+
 /** Create or update the schedule with the content of the wizard */
 async function confirmWizard(
 	interaction: Djs.ButtonInteraction,
 	client: EClient,
 	state: WizardState
 ) {
-	const guild = interaction.guild!;
 	const { ul } = translate(interaction, client);
+	if (!state.labels.length || !state.settings)
+		return replyError(interaction, ul("error.emptyLabel"));
+	// The permission may have been removed since the wizard was opened
+	if (!(await canManage(interaction, ul))) return;
+
+	const key = wizardKey(state.guildId, state.userId);
+	if (confirming.has(key)) return replyError(interaction, ul("error.confirming"));
+	confirming.add(key);
+	try {
+		// The draft is only consumed once the schedule is saved: it can be confirmed again if
+		// anything fails before
+		await interaction.deferUpdate();
+		await commitWizard(interaction, client, state, ul);
+	} finally {
+		confirming.delete(key);
+	}
+}
+
+type Committed = {
+	scheduleId: string;
+	schedule: Schedule;
+	files: BannerFile[];
+	ongoingExpired: boolean;
+};
+
+async function commitWizard(
+	interaction: Djs.ButtonInteraction,
+	client: EClient,
+	state: WizardState,
+	ul: TFunction
+) {
+	const guild = interaction.guild!;
 	const { labels, settings, editingScheduleId } = state;
-	if (!labels.length || !settings) return replyError(interaction, ul("error.emptyLabel"));
-
-	// Close the wizard first, so a double click can't create two schedules
-	client.wizards.delete(wizardKey(state.guildId, state.userId));
-	await interaction.deferUpdate();
-
 	const content = {
 		description: pickLabels(state.descriptions, labels),
 		banners: pickLabels(state.banners, labels),
 	};
-	const g = client.settings.get(guild.id)!;
-	let schedule: Schedule;
 
-	if (editingScheduleId) {
-		const old = g.schedules[editingScheduleId];
-		if (!old) {
-			await interaction.editReply(
-				panelMessage([
-					notice(
-						ul("error.invalidScheduleId", { scheduleId: editingScheduleId }),
-						COLORS.danger
-					),
-				])
+	// Locked, so another confirmation or the buffer can't change the schedules meanwhile
+	const result = await withGuildLock(
+		guild.id,
+		async (): Promise<Committed | { error: string; close: boolean }> => {
+			const g = client.settings.get(guild.id)!;
+			const old = editingScheduleId ? g.schedules[editingScheduleId] : undefined;
+			let schedule: Schedule;
+			let ongoingExpired = false;
+			if (editingScheduleId) {
+				if (!old)
+					return {
+						error: ul("error.invalidScheduleId", { scheduleId: editingScheduleId }),
+						close: true,
+					};
+				// The wizard only changes the blocks: the settings may have been edited meanwhile
+				schedule = { ...old, ...content, labels, nextBlockIndex: 0 };
+			} else {
+				schedule = createSchedule(g, {
+					labels,
+					settings: settings!,
+					anchorISO: state.anchorISO,
+					createOngoing: state.createOngoing,
+					createdBy: state.createdBy,
+				}).schedule;
+				Object.assign(schedule, content);
+				// Only the block displayed was approved: another one may have started since
+				if (
+					state.createOngoing !== undefined &&
+					ongoingBlock(schedule)?.index !== state.createOngoing
+				) {
+					delete schedule.createOngoing;
+					ongoingExpired = true;
+				}
+			}
+			const { scheduleId } = schedule;
+
+			// A banner replaced under the same label must not come back from an older event
+			const banner = (label: string) => ownEntry(schedule.banners, label);
+			const isKept = (label: string) =>
+				!!old && ownEntry(old.banners, label)?.url === banner(label)?.url;
+			// Downloaded before deleting the events, as their covers are the best copies
+			const files = await downloadBanners(client, guild, schedule, (label) =>
+				isKept(label) ? labelCover(guild, g, scheduleId, label, banner(label)) : undefined
 			);
-			return;
+			if (editingScheduleId) {
+				const failed = await deleteFutureEvents(client, guild, scheduleId);
+				// They would be duplicated by the new ones: the draft is kept to try again
+				if (failed)
+					return { error: ul("error.blocksNotApplied", { count: failed }), close: false };
+			}
+
+			// Merged with the current data, so the changes made meanwhile are kept
+			const saved = updateGuild(client, guild.id, (data) => {
+				if (!old) {
+					data.schedules[scheduleId] = schedule;
+					return;
+				}
+				const live = data.schedules[scheduleId] ?? old;
+				data.schedules[scheduleId] = { ...live, ...content, labels, nextBlockIndex: 0 };
+				// The events left were made from the previous banners
+				for (const ev of Object.values(data.events ?? {}))
+					if (ev.scheduleId === scheduleId && ev.bannerUrl === undefined)
+						ev.bannerUrl = ownEntry(old.banners, ev.label)?.url ?? "";
+			});
+			// Consumed, unless a new wizard replaced it meanwhile
+			const key = wizardKey(state.guildId, state.userId);
+			if (client.wizards.get(key)?.startedAt === state.startedAt)
+				client.wizards.delete(key);
+			return {
+				scheduleId,
+				schedule: saved?.schedules[scheduleId] ?? schedule,
+				files,
+				ongoingExpired,
+			};
 		}
-		// The wizard only changes the blocks: the settings may have been edited meanwhile
-		schedule = {
-			...old,
-			...content,
-			labels,
-			nextBlockIndex: 0, // Reset to recreate events
-		};
-	} else {
-		schedule = createSchedule(g, {
-			labels,
-			settings,
-			anchorISO: state.anchorISO,
-			createOngoing: state.createOngoing,
-			createdBy: state.createdBy,
-		}).schedule;
-		Object.assign(schedule, content);
+	);
+
+	if ("error" in result) {
+		if (!result.close) return replyError(interaction, result.error);
+		client.wizards.delete(wizardKey(state.guildId, state.userId));
+		await interaction.editReply(panelMessage([notice(result.error, COLORS.danger)]));
+		return;
 	}
-	const { scheduleId } = schedule;
-	// Logged before deleting the events, as their covers are the best copies of the banners
-	schedule.banners = await logSchedule(
+
+	const { scheduleId, schedule, files, ongoingExpired } = result;
+	// Logged once saved: the log never describes a schedule that doesn't exist
+	const banners = await logSchedule(
 		client,
 		guild,
 		schedule,
 		interaction.user.id,
 		editingScheduleId ? "edited" : "created",
-		(label) => labelCover(guild, g, scheduleId, label)
+		files
 	);
-	g.schedules[scheduleId] = schedule;
-	if (editingScheduleId) await deleteFutureEvents(guild, g, scheduleId);
-	client.settings.set(guild.id, g);
+	saveStoredBanners(client, guild.id, scheduleId, banners);
+	const hasBanners = Object.keys(content.banners).length > 0;
+	const isStored = Object.values(banners).every((banner) => banner.stored);
+	const logs = client.settings.get(guild.id)?.settings?.logs;
 
 	await interaction.editReply(
 		panelMessage([
@@ -361,10 +468,10 @@ async function confirmWizard(
 					editingScheduleId
 						? ul("modals.scheduleEvent.edited", { scheduleId })
 						: ul("modals.scheduleEvent.completedQuick", { scheduleId }),
+					...(ongoingExpired ? [ul("wizard.ongoingExpired")] : []),
 					// Without a copy in the logs, the banners can be lost after a day
-					...(Object.keys(content.banners).length && !g.settings?.logs
-						? [ul("logs.noBanners")]
-						: []),
+					...(hasBanners && !logs ? [ul("logs.noBanners")] : []),
+					...(hasBanners && logs && !isStored ? [ul("logs.bannersNotStored")] : []),
 				].join("\n"),
 				COLORS.active
 			),
@@ -376,6 +483,9 @@ async function confirmWizard(
 /** Keep only the entries of the existing labels */
 function pickLabels<T>(record: Record<string, T>, labels: string[]) {
 	return Object.fromEntries(
-		labels.filter((label) => record[label]).map((label) => [label, record[label]])
+		labels.flatMap((label) => {
+			const value = ownEntry(record, label);
+			return value ? [[label, value]] : [];
+		})
 	);
 }

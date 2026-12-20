@@ -27,7 +27,7 @@ export function createSchedule(
 		labels: string[]; // ["A","B"] ou ["A","A","B","B"] etc.
 		settings: ScheduleSettings;
 		anchorISO?: string; // "YYYY-MM-DD"
-		createOngoing?: boolean;
+		createOngoing?: number; // index of the block already started to create too
 		createdBy: string;
 	}
 ) {

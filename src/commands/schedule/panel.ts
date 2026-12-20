@@ -12,8 +12,12 @@ import {
 } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
 import type { EventGuildData, EventRow, Schedule } from "@/interface";
+import { fingerprint, ownEntry } from "@/utils";
 
-/** Prefix of every component of the panel: `schedule:<action>:<scheduleId>[:single]` */
+/**
+ * Prefix of every component of the panel: `schedule:<action>:<scheduleId>[:single]`, or
+ * `schedule:<action>:<scheduleId>:<single|all>:<revision>` for the ones bound to what was displayed
+ */
 export const PANEL_PREFIX = "schedule";
 
 export type PanelAction =
@@ -49,8 +53,20 @@ type PanelOptions = {
 	isSingle?: boolean;
 };
 
-export function panelId(action: PanelAction, scheduleId: string, isSingle = false) {
-	return `${PANEL_PREFIX}:${action}:${scheduleId}${isSingle ? ":single" : ""}`;
+export function panelId(
+	action: PanelAction,
+	scheduleId: string,
+	isSingle = false,
+	revision?: string
+) {
+	const id = `${PANEL_PREFIX}:${action}:${scheduleId}`;
+	if (revision) return `${id}:${isSingle ? "single" : "all"}:${revision}`;
+	return isSingle ? `${id}:single` : id;
+}
+
+/** Fingerprint of the schedules a bulk action applies to, as displayed when confirming it */
+export function schedulesRevision(data: EventGuildData) {
+	return fingerprint(Object.keys(data.schedules ?? {}).sort());
 }
 
 export function listUpcomingEvents(data: EventGuildData, scheduleId: string) {
@@ -168,7 +184,7 @@ export function scheduleLabels(
 	const lines = [`### ${ul("list.labels", { count: labels.length })}`];
 	let length = lines[0].length;
 	for (const [index, label] of labels.entries()) {
-		const description = descriptions?.[label]?.replace(/\s+/g, " ").trim();
+		const description = ownEntry(descriptions, label)?.replace(/\s+/g, " ").trim();
 		const content = description ? `${label}: ${truncate(description, 100)}` : label;
 		// A backtick in the content would close the code block
 		const line = `${index + 1}. \`${content.replaceAll("`", "'")}\``;
@@ -235,9 +251,18 @@ function allRow(options: PanelOptions) {
 
 function confirmRow(options: PanelOptions, target: "one" | "all") {
 	const { ul } = options;
+	// The confirmation of every schedule only applies to the ones displayed
 	const confirm =
 		target === "all"
-			? panelButton("confirmAll", options, ul("list.deleteAll"))
+			? button(
+					panelId(
+						"confirmAll",
+						options.scheduleId,
+						options.isSingle,
+						schedulesRevision(options.data)
+					),
+					ul("list.deleteAll")
+				)
 			: panelButton("confirm", options, ul("list.delete"));
 	return buttonRow(
 		confirm.setStyle(Djs.ButtonStyle.Danger),

@@ -40,6 +40,12 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 			try {
 				const weatherInfo = await wyd.byCity(liveCounter.location);
 				if (!weatherInfo) return;
+				// The job may have been removed or paused during the lookup: its value would
+				// bring back the cache that was cleared
+				const current = client.settings.get(guild.id)?.templates.weather;
+				if (WeatherJobs.get(guild.id) !== job || !current?.cron || current.stopped)
+					return;
+				if (current.location !== liveCounter.location) return;
 				liveCounter.currentValue = {
 					emoji: weatherInfo.emoji,
 					long: weatherInfo.text.long,

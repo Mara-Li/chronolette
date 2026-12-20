@@ -125,7 +125,9 @@ describe("wizard panel", () => {
 
 		expect(actions(summary({}))).toContain("ongoing");
 		expect(content(summary({}))).toContain("`{{date}} Day` a déjà commencé");
-		expect(content(summary({ createOngoing: true }))).toContain("une minute après");
+		expect(content(summary({ createOngoing: 0 }))).toContain("une minute après");
+		// Only the displayed block is approved
+		expect(content(summary({ createOngoing: 1 }))).not.toContain("une minute après");
 		expect(actions(summary({ anchorISO: "2026-12-20" }))).not.toContain("ongoing");
 		expect(actions(summary({ editingScheduleId: "id" }))).not.toContain("ongoing");
 
@@ -234,11 +236,12 @@ describe("saved wizards", () => {
 		wizards: ReturnType<typeof database>,
 		state: WizardState,
 		action: "select" | "ongoing" | "remove" | "cancel",
-		values: string[] = []
+		values: string[] = [],
+		index?: number
 	) => {
 		const update = vi.fn();
 		const interaction = {
-			customId: wizardId(action, state),
+			customId: wizardId(action, state, index),
 			guild: { id: state.guildId },
 			guildId: state.guildId,
 			user: { id: state.userId },
@@ -261,11 +264,11 @@ describe("saved wizards", () => {
 		const wizards = database(state);
 		await click(wizards, state, "select", ["2"]);
 		await click(wizards, state, "remove");
-		await click(wizards, state, "ongoing");
+		await click(wizards, state, "ongoing", [], 4);
 		expect(wizards.get(key)).toMatchObject({
 			labels: ["a", "c"],
 			current: 2,
-			createOngoing: true,
+			createOngoing: 4,
 		});
 		await click(wizards, state, "cancel");
 		expect(wizards.rows.size).toBe(0);
@@ -289,6 +292,26 @@ describe("saved wizards", () => {
 });
 
 describe("blocks", () => {
+	it("refuses a modal opened before the blocks changed", () => {
+		const state = wizard(["a", "b", "c"], { current: 1 });
+		removeBlock(state);
+		// Opened for "b" at the index 2, which is now "c"
+		expect(saveBlock(submit("b revised"), state, 2, ul, 0)).toBe(
+			ul("error.outdatedBlock")
+		);
+		expect(state.labels).toEqual(["b", "c"]);
+		expect(saveBlock(submit("c revised"), state, 2, ul, 1)).toBeUndefined();
+		expect(state.labels).toEqual(["b", "c revised"]);
+	});
+
+	it("doesn't read the keys inherited by the records", () => {
+		const state = wizard([]);
+		expect(saveBlock(submit("constructor"), state, 1, ul)).toBeUndefined();
+		expect(state.banners).toEqual({});
+		expect(state.descriptions).toEqual({});
+		expect(() => buildWizardPanel(state, ul, "fr")).not.toThrow();
+	});
+
 	it("adds a block at the end", () => {
 		const state = wizard(["a"], { view: "summary" });
 		expect(saveBlock(submit("b", "text"), state, 2, ul)).toBeUndefined();

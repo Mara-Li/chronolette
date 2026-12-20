@@ -188,10 +188,12 @@ async function setLogs(
 		],
 	];
 	if (!channel) {
+		// Sending the log may take longer than Discord waits for an answer
+		await interaction.deferReply();
 		// Logged before, as there is no channel anymore afterwards
 		await logSettings(interaction, client, change);
 		client.settings.delete(guild.id, "settings.logs");
-		return interaction.reply(ul("globalSettings.logs.disabled"));
+		return interaction.editReply(ul("globalSettings.logs.disabled"));
 	}
 	const me = guild.members.me ?? (await guild.members.fetchMe());
 	const missing = channel

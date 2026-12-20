@@ -31,7 +31,7 @@ function setup(errors: Record<string, Error> = {}) {
 			},
 		},
 	};
-	const client = { settings: { ensure: () => data, set: vi.fn() } };
+	const client = { settings: { get: () => data, set: vi.fn() } };
 	return { data, deleted, guild: guild as never, client: client as never };
 }
 
@@ -54,12 +54,15 @@ describe("deletion", () => {
 	});
 
 	it("counts the refused deletions, but not the events already gone", async () => {
-		const { deleted, guild, client } = setup({
+		const { data, deleted, guild, client } = setup({
 			1: apiError(RESTJSONErrorCodes.UnknownGuildScheduledEvent),
 			2: apiError(RESTJSONErrorCodes.MissingPermissions),
 		});
 		expect(await deleteSchedule(guild, "a", client)).toBe(1);
 		expect(deleted).toEqual([]);
+		// Kept to be deleted again later
+		expect(Object.keys(data.schedules)).toEqual(["b"]);
+		expect(Object.keys(data.events)).toEqual(["a:2", "b:3"]);
 	});
 
 	it("only mentions the failures when there are some", () => {

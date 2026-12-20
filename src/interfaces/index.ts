@@ -79,7 +79,8 @@ export type Schedule = {
 	lenMs: number; // parse-duration
 	anchorISO: string; // YYYY-MM-DD (start of local day)
 	nextBlockIndex: number;
-	createOngoing?: boolean; // the block already started still has to be created
+	/** Index of the block already started whose event still has to be created; `true` in older data */
+	createOngoing?: number | boolean;
 	active: boolean;
 	createdBy: string;
 	createdAt: number;
@@ -101,6 +102,7 @@ export type EventRow = {
 	descriptionSnapshot?: string; // to keep track of description at creation time
 	locationTypeSnapshot?: Djs.GuildScheduledEventEntityType;
 	bannerHash?: string;
+	bannerUrl?: string; // upload the event cover was made from, to know if it is still the banner
 };
 /*
 	key = `${scheduleId}:${start.iso}`
@@ -147,7 +149,8 @@ export type WizardState = {
 	draft?: ConfigValues; // last input, kept to be corrected
 	error?: string; // why the draft is invalid
 	anchorISO?: string; // today by default
-	createOngoing?: boolean; // also create the block already started, if any
+	createOngoing?: number; // index of the block already started to create too, as displayed
+	revision?: number; // incremented when the blocks change, to detect the outdated modals
 	labels: string[];
 	descriptions: Record<string, string>;
 	banners: Record<string, BannerSpec>;

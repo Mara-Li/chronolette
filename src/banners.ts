@@ -24,7 +24,8 @@ async function storedUrl(guild: Djs.Guild, stored: StoredBanner, onLost?: () => 
 	try {
 		const channel = await guild.channels.fetch(stored.channelId);
 		const message = channel?.isTextBased()
-			? await channel.messages.fetch(stored.messageId)
+			? // Forced: a message kept in the cache keeps its expired URLs
+				await channel.messages.fetch({ message: stored.messageId, force: true })
 			: undefined;
 		const url = message?.attachments.find((file) => file.name === stored.name)?.url;
 		if (!url) onLost?.();
@@ -85,16 +86,23 @@ export async function readBanner(
 	// An event without banner is better than no event at all
 }
 
-/** Cover of an event already created for this label: unlike the attachments, it never expires. */
+/**
+ * Cover of an event already created for this label: unlike the attachments, it never expires.
+ * Only the events made from `banner` count: a replaced banner must not bring the old image back.
+ * The events created before this was recorded are assumed to use it.
+ */
 export function labelCover(
 	guild: Djs.Guild,
 	data: EventGuildData,
 	scheduleId: string,
-	label: string
+	label: string,
+	banner?: BannerSpec
 ) {
+	if (!banner) return;
 	for (const ev of Object.values(data.events ?? {})) {
 		if (ev.scheduleId !== scheduleId || ev.label !== label || !ev.discordEventId)
 			continue;
+		if (ev.bannerUrl !== undefined && ev.bannerUrl !== banner.url) continue;
 		const event = guild.scheduledEvents.cache.get(ev.discordEventId);
 		const cover = event?.coverImageURL({ size: 1024 });
 		if (cover) return cover;

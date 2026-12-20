@@ -1,9 +1,12 @@
+import { DateTime } from "luxon";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Schedule } from "../src/interfaces";
 
 vi.mock("enmap", () => ({ default: class {} }));
 
-const { blockStartAt, ongoingBlock } = await import("../src/buffer/utils");
+const { blockStartAt, computeInitialBlockIndex, ongoingBlock } = await import(
+	"../src/buffer/utils"
+);
 const { ensureBufferForGuild } = await import("../src/buffer");
 
 const DAY = 86400000;
@@ -28,6 +31,13 @@ describe("blockStartAt", () => {
 		const halves = starts("2026-07-06", 3.5 * DAY, 60).map((d) => d.toFormat("c HH:mm"));
 		expect(new Set(halves.filter((_, i) => i % 2 === 0))).toEqual(new Set(["1 00:00"]));
 		expect(new Set(halves.filter((_, i) => i % 2 === 1))).toEqual(new Set(["4 12:00"]));
+	});
+
+	it("keeps the seconds of the interval", () => {
+		const times = starts("2026-12-21", 90000, 3, "21:00").map((d) =>
+			d.toFormat("HH:mm:ss")
+		);
+		expect(times).toEqual(["21:00:00", "21:01:30", "21:03:00"]);
 	});
 
 	it("handles the blocks that are not a whole number of days", () => {
@@ -113,10 +123,61 @@ describe("current block", () => {
 		expect(events().map(([name]) => name)).toEqual(["Day", "Night", "Night", "Day"]);
 	});
 
+	it("is not created when another block was approved", async () => {
+		const { run, events } = setup(cycle({ createOngoing: 1 }));
+		await run();
+		expect(events()).toEqual([night, nextDay]);
+	});
+
+	it("is not created twice by two checks at the same time", async () => {
+		const create = vi.fn(async () => {
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			return { id: "1" };
+		});
+		vi.useRealTimers();
+		vi.useFakeTimers({ now: new Date("2026-12-19T21:00:00Z"), toFake: ["Date"] });
+		const { run, events } = setup(cycle({ createOngoing: 0 }), create);
+		await Promise.all([run(), run()]);
+		expect(events()).toEqual([day, night, nextDay]);
+	});
+
 	it("is only found between its start and its end", () => {
 		expect(ongoingBlock(cycle())?.index).toBe(0);
 		expect(ongoingBlock(cycle({ anchorISO: "2026-12-12" }))?.index).toBe(2);
 		expect(ongoingBlock(cycle({ anchorISO: "2026-12-20" }))).toBeUndefined();
 		expect(ongoingBlock(cycle({ lenMs: 7200000 }))).toBeUndefined();
+	});
+});
+
+describe("time changes", () => {
+	const quarter = {
+		anchorISO: "2027-03-28",
+		blockMs: 45 * 60000,
+		lenMs: 30 * 60000,
+		start: { hhmm: "00:00", zone: "Europe/Paris" },
+	} as Schedule;
+
+	it("finds the block moved after the next one by the skipped hour", () => {
+		// 02:15 doesn't exist: the block 3 starts at 03:15, after the block 4 at 03:00
+		const now = DateTime.fromISO("2027-03-28T03:05", { zone: "Europe/Paris" });
+		expect(ongoingBlock(quarter, now)?.index).toBe(4);
+	});
+
+	it("doesn't skip the current block when the clock goes back", () => {
+		const s = { ...quarter, anchorISO: "2027-10-30", blockMs: 30 * 60000 };
+		// 02:40 for the second time, an hour after the first one
+		const now = DateTime.fromISO("2027-10-31T01:40:00Z").setZone("Europe/Paris");
+		const index = computeInitialBlockIndex(
+			s.anchorISO,
+			s.blockMs,
+			s.start.zone,
+			"00:00",
+			now
+		);
+		expect(blockStartAt(s, index) <= now).toBe(true);
+		// The next block found from there is the one of 03:00, none is skipped
+		let next = index;
+		while (blockStartAt(s, next) <= now) next++;
+		expect(blockStartAt(s, next).toFormat("HH:mm")).toBe("03:00");
 	});
 });

@@ -57,6 +57,13 @@ describe("config of a schedule", () => {
 		});
 	});
 
+	it("refuses an invalid duration when there was none before", () => {
+		const empty = { ...schedule, blockMs: Number.NaN };
+		expect(parse({ block: editableDuration(Number.NaN, "fr") }, empty)).toHaveProperty(
+			"error"
+		);
+	});
+
 	it("switches the location", () => {
 		expect(parse({ channel: voice })).toEqual({
 			changes: { location: "42", locationType: GuildScheduledEventEntityType.Voice },
@@ -92,6 +99,15 @@ describe("parseAnchor", () => {
 		});
 	});
 
+	it("falls back to ISO when Luxon can't read the format", () => {
+		expect(parseAnchor("2099-12-25", zone, ul, "fr", "dd/MM/yyyy HH:mm a")).toEqual({
+			anchorISO: "2099-12-25",
+		});
+		expect(parseAnchor("nope", zone, ul, "fr", "dd/MM/yyyy HH:mm a")).toEqual({
+			error: expect.stringContaining("YYYY-MM-DD"),
+		});
+	});
+
 	it.each(["2020-01-01", "tomorrow"])("refuses %s", (day) => {
 		expect(parseAnchor(day, zone, ul, "fr")).toHaveProperty("error");
 	});
@@ -119,6 +135,12 @@ describe("other panels", () => {
 			"variables:resume:count",
 			"variables:pause:weather",
 		]);
+	});
+
+	it("still displays a counter saved with too many decimals", () => {
+		const data = { templates: defaultTemplate() } as EventGuildData;
+		data.templates.count.decimal = 101;
+		expect(() => buildVariablesPanel(data, ul, "fr")).not.toThrow();
 	});
 
 	it("replaces {{count}} but not {{date}}", () => {

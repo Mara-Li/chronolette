@@ -10,9 +10,14 @@ import { TEMPLATES } from "@/interface/constant";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MINUTES = 24 * 60;
+const DAY_MS = 24 * HOUR_MS;
 /** Discord refuses the events starting in the past: an ongoing block starts a bit later */
 const ONGOING_DELAY = MINUTE_MS;
+
+/** Time displayed by the clock of the zone, counted as if there were no time change */
+function wallClock(date: DateTime) {
+	return DateTime.fromObject(date.toObject(), { zone: "utc" }).toMillis();
+}
 
 function computeInitialBlockIndex(
 	anchorISO: string,
@@ -29,10 +34,11 @@ function computeInitialBlockIndex(
 		millisecond: 0,
 	});
 
-	// A time change may add an hour to the elapsed time: start a bit earlier rather than
-	// skip a block, as the ones already started are ignored later
-	const diffMs = Math.max(0, now.toMillis() - firstStart.toMillis() - HOUR_MS);
-	return Math.floor(diffMs / blockMs);
+	// The blocks follow the clock of the zone, not the elapsed time. The margin starts a bit
+	// earlier rather than skip a block around a time change, as the blocks already started
+	// are ignored later.
+	const elapsed = wallClock(now.setZone(zone)) - wallClock(firstStart);
+	return Math.floor(Math.max(0, elapsed - HOUR_MS) / blockMs);
 }
 
 function blockStartAt(
@@ -43,14 +49,13 @@ function blockStartAt(
 	const [hh, mm] = s.start.hhmm.split(":").map(Number);
 	// Count in days and in time of the clock rather than in elapsed time, which would
 	// shift the blocks at each time change
-	const minutes =
-		(hh ?? 0) * 60 + (mm ?? 0) + Math.floor((s.blockMs * blockIndex) / MINUTE_MS);
-	const time = minutes % DAY_MINUTES;
-	return anchor.plus({ days: Math.floor(minutes / DAY_MINUTES) }).set({
-		hour: Math.floor(time / 60),
-		minute: time % 60,
-		second: 0,
-		millisecond: 0,
+	const total = ((hh ?? 0) * 60 + (mm ?? 0)) * MINUTE_MS + s.blockMs * blockIndex;
+	const time = ((total % DAY_MS) + DAY_MS) % DAY_MS;
+	return anchor.plus({ days: Math.floor(total / DAY_MS) }).set({
+		hour: Math.floor(time / HOUR_MS),
+		minute: Math.floor((time % HOUR_MS) / MINUTE_MS),
+		second: Math.floor((time % MINUTE_MS) / 1000),
+		millisecond: Math.floor(time % 1000),
 	});
 }
 
@@ -62,19 +67,29 @@ function ongoingBlock(
 	s: Pick<Schedule, "anchorISO" | "blockMs" | "lenMs" | "start">,
 	now = DateTime.now()
 ) {
-	let index = computeInitialBlockIndex(
-		s.anchorISO,
-		s.blockMs,
-		s.start.zone,
-		s.start.hhmm,
-		now
-	);
-	while (blockStartAt(s, index + 1) <= now) index++;
+	// The time skipped when the clock goes forward moves the blocks inside it to the next
+	// hour: there, a block can start after the next one. Every start up to an hour ahead is
+	// looked at, so a block already started is not hidden by a later one still to come.
+	const horizon = now.plus({ milliseconds: HOUR_MS });
+	let index: number | undefined;
+	for (
+		let i = computeInitialBlockIndex(
+			s.anchorISO,
+			s.blockMs,
+			s.start.zone,
+			s.start.hhmm,
+			now
+		);
+		blockStartAt(s, i) <= horizon;
+		i++
+	)
+		if (blockStartAt(s, i) <= now) index = i;
+	if (index === undefined) return;
 	const start = blockStartAt(s, index);
 	const end = start.plus({ milliseconds: s.lenMs });
 	const eventStart = now.plus({ milliseconds: ONGOING_DELAY });
 	// Not worth an event when there is almost nothing left
-	if (start > now || end <= eventStart.plus({ milliseconds: ONGOING_DELAY })) return;
+	if (end <= eventStart.plus({ milliseconds: ONGOING_DELAY })) return;
 	return { index, start, end, eventStart };
 }
 
@@ -124,4 +139,4 @@ async function processTemplate(
 	return result;
 }
 
-export { computeInitialBlockIndex, blockStartAt, ongoingBlock, labelAt, processTemplate };
+export { blockStartAt, computeInitialBlockIndex, labelAt, ongoingBlock, processTemplate };

@@ -11,16 +11,24 @@ import {
 } from "@/commands/components";
 import { t, tFn } from "@/localization";
 import { log } from "@/logs";
+import { ownEntry } from "@/utils";
 import { deleteSchedule, deletionMessage } from "./cancel";
 import {
 	applyConfig,
 	buildConfigModal,
+	configRevision,
 	configValues,
 	parseConfig,
 	readConfigModal,
 } from "./config";
 import { startEdition } from "./create/wizard";
-import { buildEmptyPanel, buildSchedulePanel, type PanelAction, panelId } from "./panel";
+import {
+	buildEmptyPanel,
+	buildSchedulePanel,
+	type PanelAction,
+	panelId,
+	schedulesRevision,
+} from "./panel";
 
 /** Actions that only change what is displayed, hence allowed to everyone */
 const NAVIGATION: PanelAction[] = ["select", "show"];
@@ -51,7 +59,8 @@ function render(
 			locale,
 			confirmDelete,
 			isSingle,
-			getCover: (label) => labelCover(guild, data, id, label),
+			getCover: (label) =>
+				labelCover(guild, data, id, label, ownEntry(data.schedules[id].banners, label)),
 		})
 	);
 }
@@ -75,10 +84,11 @@ export async function handleListComponent(
 	client: EClient
 ) {
 	const guild = interaction.guild!;
-	const [, action, scheduleId, scope] = interaction.customId.split(":") as [
+	const [, action, scheduleId, scope, revision] = interaction.customId.split(":") as [
 		string,
 		PanelAction,
 		string,
+		string | undefined,
 		string | undefined,
 	];
 	const isSingle = scope === "single";
@@ -98,7 +108,7 @@ export async function handleListComponent(
 	}
 
 	if (interaction.isModalSubmit())
-		return saveConfig(interaction, client, scheduleId, isSingle);
+		return saveConfig(interaction, client, scheduleId, isSingle, revision);
 
 	switch (action) {
 		case "select":
@@ -124,7 +134,13 @@ export async function handleListComponent(
 		case "config":
 			return interaction.showModal(
 				buildConfigModal(
-					panelId("config", scheduleId, isSingle),
+					// Bound to the displayed settings, which the modal changes
+					panelId(
+						"config",
+						scheduleId,
+						isSingle,
+						configRevision(data!.schedules[scheduleId])
+					),
 					configValues(data!.schedules[scheduleId], locale),
 					ul
 				)
@@ -146,6 +162,11 @@ export async function handleListComponent(
 		case "deleteAll":
 			return interaction.update(show(scheduleId, "all"));
 		case "confirmAll": {
+			// A schedule was added or deleted since the confirmation was displayed
+			if (!data || revision !== schedulesRevision(data)) {
+				await interaction.update(show(scheduleId, "all"));
+				return replyError(interaction, ul("list.deleteAllChanged"));
+			}
 			await interaction.deferUpdate();
 			// The deletion may be long: no event must be created meanwhile
 			setActive(client, guild, ids, false, user);
@@ -167,27 +188,37 @@ async function saveConfig(
 	interaction: Djs.ModalSubmitInteraction,
 	client: EClient,
 	scheduleId: string,
-	isSingle: boolean
+	isSingle: boolean,
+	revision?: string
 ) {
 	const guild = interaction.guild!;
 	const data = client.settings.get(guild.id)!;
 	const { ul, locale } = tFn(interaction.locale, guild, data);
-	const result = parseConfig(
-		readConfigModal(interaction),
-		data.schedules[scheduleId],
-		ul,
-		locale
-	);
+	const schedule = data.schedules[scheduleId];
+	// The modal holds the settings it was opened with: applying it would undo the changes
+	// made since by someone else
+	if (revision !== configRevision(schedule))
+		return replyError(interaction, ul("error.outdatedConfig"));
+	const result = parseConfig(readConfigModal(interaction), schedule, ul, locale);
 	if ("error" in result) return replyError(interaction, result.error);
 
 	if (interaction.isFromMessage()) await interaction.deferUpdate();
 	else await interaction.deferReply();
+	let failed = 0;
 	try {
 		if (Object.keys(result.changes).length)
-			await applyConfig(guild, client, scheduleId, result.changes, interaction.user.id);
+			failed = await applyConfig(
+				guild,
+				client,
+				scheduleId,
+				result.changes,
+				interaction.user.id
+			);
 	} finally {
 		await interaction.editReply(render(interaction, client, scheduleId, isSingle));
 	}
+	if (failed)
+		await replyError(interaction, ul("error.configNotApplied", { count: failed }));
 }
 
 /** Pause some schedules, which keeps their existing events, or resume them */

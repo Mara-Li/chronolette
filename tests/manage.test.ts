@@ -107,13 +107,15 @@ describe("/schedule manage", () => {
 		expect(ensureBufferForGuild).toHaveBeenCalledOnce();
 	});
 
+	const confirmAllId = (customIds: string[]) =>
+		customIds.find((id) => id.startsWith("schedule:confirmAll:a:all:"))!;
+
 	it("deletes all the cycles only once confirmed", async () => {
 		const { click, data, deleted } = setup();
-		expect(shown((await click("schedule:deleteAll:a")).update)).toContain(
-			"schedule:confirmAll:a"
-		);
+		const confirm = confirmAllId(shown((await click("schedule:deleteAll:a")).update));
+		expect(confirm).toBeDefined();
 		expect(deleted).toEqual([]);
-		const { editReply, followUp } = await click("schedule:confirmAll:a");
+		const { editReply, followUp } = await click(confirm);
 		expect(deleted).toEqual(["1", "2"]);
 		expect(data()).toMatchObject({ schedules: {}, events: {} });
 		expect(shown(editReply)).toEqual([]);
@@ -123,7 +125,7 @@ describe("/schedule manage", () => {
 	it("refuses the members without permission", async () => {
 		const { click, data, deleted } = setup(false);
 		await click("schedule:pauseAll:a");
-		await click("schedule:confirmAll:a");
+		await click("schedule:confirmAll:a:all:x");
 		expect(active(data())).toEqual([true, false]);
 		expect(deleted).toEqual([]);
 	});

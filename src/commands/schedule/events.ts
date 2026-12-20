@@ -1,6 +1,8 @@
 import * as Djs from "discord.js";
 import { DateTime } from "luxon";
+import type { EClient } from "@/client";
 import type { EventGuildData, EventKey, EventRow } from "@/interface";
+import { updateGuild } from "@/utils";
 
 /** Events of a schedule that are created, but not started yet */
 export function futureEvents(data: EventGuildData, scheduleId: string) {
@@ -30,14 +32,28 @@ export async function deleteDiscordEvent(guild: Djs.Guild, eventId: string) {
 	}
 }
 
-/** Delete the future events of a schedule on Discord and from `data`, without saving it. */
+/**
+ * Delete the future events of a schedule on Discord, then forget them in the saved data.
+ * The events that Discord refused to delete are kept, so they are not duplicated.
+ * @returns The number of events still on Discord
+ */
 export async function deleteFutureEvents(
+	client: EClient,
 	guild: Djs.Guild,
-	data: EventGuildData,
 	scheduleId: string
 ) {
+	const data = client.settings.get(guild.id);
+	if (!data) return 0;
+	const deleted: EventKey[] = [];
+	let failed = 0;
 	for (const [key, ev] of futureEvents(data, scheduleId)) {
-		if (ev.discordEventId) await deleteDiscordEvent(guild, ev.discordEventId);
-		delete data.events[key];
+		if (!ev.discordEventId || (await deleteDiscordEvent(guild, ev.discordEventId)))
+			deleted.push(key);
+		else failed++;
 	}
+	if (deleted.length)
+		updateGuild(client, guild.id, (g) => {
+			for (const key of deleted) delete g.events[key];
+		});
+	return failed;
 }

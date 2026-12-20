@@ -1,12 +1,11 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import type { BannerSpec } from "@/interface";
+import { ownEntry } from "@/utils";
 
 /** Interactions triggered by a component or a modal of the bot */
 export type PanelInteraction =
-	| Djs.ButtonInteraction
-	| Djs.StringSelectMenuInteraction
-	| Djs.ModalSubmitInteraction;
+	Djs.ButtonInteraction | Djs.StringSelectMenuInteraction | Djs.ModalSubmitInteraction;
 
 export const COLORS = {
 	active: 0x57f287,
@@ -73,7 +72,7 @@ export function bannerGallery(
 ) {
 	const items: Djs.MediaGalleryItemBuilder[] = [];
 	for (const label of new Set(labels)) {
-		const banner = banners[label];
+		const banner = ownEntry(banners, label);
 		if (!banner) continue;
 		const url = getCover?.(label) ?? (isExpired(banner.url) ? undefined : banner.url);
 		if (url)

@@ -123,7 +123,7 @@ describe("buildSchedulePanel", () => {
 			"schedule:deleteAll:cycle-1",
 		]);
 		expect(actions(guildData(2, 2), "cycle-1", { confirmDelete: "all" })).toEqual([
-			"schedule:confirmAll:cycle-1",
+			expect.stringMatching(/^schedule:confirmAll:cycle-1:all:\w+$/),
 		]);
 		expect(actions(guildData(2, 2), "cycle-1", { isSingle: true })).toEqual([]);
 		expect(actions(guildData(1, 2), "cycle-0")).toEqual([]);
