@@ -4,10 +4,10 @@ import type { TFunction } from "i18next";
 import type { EClient } from "@/client";
 import { setCount } from "@/cron";
 import type { CountT, EventGuildData } from "@/interface";
-import { TEMPLATES } from "@/interface/constant";
+import { MAX_DECIMALS, TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
 import { logVariable } from "@/logs";
-import { decimals, defaultTemplate, getSettings, MAX_DECIMALS } from "@/utils";
+import { decimals, defaultTemplate, getSettings } from "@/utils";
 import { displayVariables } from "./panel";
 
 function getOptions(

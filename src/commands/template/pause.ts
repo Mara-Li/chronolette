@@ -1,15 +1,13 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import type { EClient } from "@/client";
-import { COLORS } from "@/commands/components";
 import { setCount, setDate, setWeather } from "@/cron";
-import { CountJobs, DateJobs, WeatherJobs } from "@/interface/constant";
+import type { Variable } from "@/interface";
+import { COLORS, CountJobs, DateJobs, WeatherJobs } from "@/interface/constant";
 import { t, tFn } from "@/localization";
 import { log, variableName } from "@/logs";
 import { getSettings } from "@/utils";
 import { displayVariables } from "./panel";
-
-export type Variable = "date" | "count" | "weather";
 
 const CRONS = {
 	date: { jobs: DateJobs, start: setDate },

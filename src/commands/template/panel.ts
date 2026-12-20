@@ -5,23 +5,19 @@ import { DateTime } from "luxon";
 import type { EClient } from "@/client";
 import {
 	button,
-	COLORS,
 	canManage,
-	type PanelInteraction,
 	panelMessage,
 	replyError,
 	separator,
 	text,
 } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type { EventGuildData } from "@/interface";
-import { type TranslationKey, tFn } from "@/localization";
+import type { EventGuildData, PanelInteraction, TranslationKey, Variable } from "@/interface";
+import { COLORS, VARIABLES_PREFIX } from "@/interface/constant";
+import { tFn } from "@/localization";
 import { getSettings } from "@/utils";
 import { formatCount } from "./count";
-import { setVariablePaused, type Variable } from "./pause";
-
-/** Prefix of every component of the panel: `variables:<pause|resume>:<variable>` */
-export const VARIABLES_PREFIX = "variables";
+import { setVariablePaused } from "./pause";
 
 type Field = [name: string, value: string | number | undefined];
 

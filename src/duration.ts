@@ -19,11 +19,6 @@ export function normalizeLocale(discordLocale?: string): keyof typeof LOCALES {
 	return base in LOCALES ? (base as keyof typeof LOCALES) : "en";
 }
 
-function parseWithLocale(input: string, locale: keyof typeof LOCALES): number | null {
-	parse.unit = LOCALES[locale];
-	return parse(input);
-}
-
 export function parseDurationLocalized(input: string, discordLocale?: string): number {
 	const prevUnit = parse.unit;
 	const localeKey = normalizeLocale(discordLocale);

@@ -3,12 +3,12 @@ import { labelCover } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import {
-	COLORS,
 	canManage,
-	type PanelInteraction,
 	panelMessage,
 	replyError,
 } from "@/commands/components";
+import type { ConfigFailure, PanelAction, PanelInteraction } from "@/interface";
+import { COLORS } from "@/interface/constant";
 import { t, tFn } from "@/localization";
 import { log } from "@/logs";
 import { ownEntry } from "@/utils";
@@ -16,20 +16,13 @@ import { deleteSchedule, deleteSchedules, deletionMessage } from "./cancel";
 import {
 	applyConfig,
 	buildConfigModal,
-	type ConfigFailure,
 	configRevision,
 	configValues,
 	parseConfig,
 	readConfigModal,
 } from "./config";
 import { startEdition } from "./create/wizard";
-import {
-	buildEmptyPanel,
-	buildSchedulePanel,
-	type PanelAction,
-	panelId,
-	schedulesRevision,
-} from "./panel";
+import { buildEmptyPanel, buildSchedulePanel, panelId, schedulesRevision } from "./panel";
 
 /** Actions that only change what is displayed, hence allowed to everyone */
 const NAVIGATION: PanelAction[] = ["select", "show"];

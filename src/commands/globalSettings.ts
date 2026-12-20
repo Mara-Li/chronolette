@@ -3,10 +3,12 @@ import * as Djs from "discord.js";
 import { IANAZone } from "luxon";
 import type { EClient } from "@/client";
 import { panelMessage, replyError } from "@/commands/components";
+import type { Change } from "@/interface";
+import { LANGUAGES, LOGS_PERMISSIONS, MAX_BUFFER } from "@/interface/constant";
 import { ln, t, tFn } from "@/localization";
-import { type Change, channelMention, code, LOGS_PERMISSIONS, logChanges } from "@/logs";
+import { channelMention, code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";
-import { buildSettingsPanel, LANGUAGES, MAX_BUFFER } from "./settingsPanel";
+import { buildSettingsPanel } from "./settingsPanel";
 
 export const globalSettings = {
 	data: new Djs.SlashCommandBuilder()

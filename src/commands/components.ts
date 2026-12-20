@@ -1,18 +1,8 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
-import type { BannerSpec } from "@/interface";
+import type { BannerSpec, PanelInteraction } from "@/interface";
+import { COLORS } from "@/interface/constant";
 import { ownEntry } from "@/utils";
-
-/** Interactions triggered by a component or a modal of the bot */
-export type PanelInteraction =
-	Djs.ButtonInteraction | Djs.StringSelectMenuInteraction | Djs.ModalSubmitInteraction;
-
-export const COLORS = {
-	active: 0x57f287,
-	paused: 0x99aab5,
-	info: 0x3498db,
-	danger: 0xed4245,
-};
 
 const MAX_GALLERY_ITEMS = 10;
 

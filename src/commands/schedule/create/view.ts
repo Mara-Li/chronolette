@@ -6,41 +6,14 @@ import {
 	bannerGallery,
 	button,
 	buttonRow,
-	COLORS,
 	separator,
 	text,
 	truncate,
 } from "@/commands/components";
 import { scheduleLabels, scheduleSettings } from "@/commands/schedule/panel";
-import type { ScheduleSettings, WizardState } from "@/interface";
-import { BANNER_EXTENSIONS, ownEntry } from "@/utils";
-
-/**
- * Prefix of every component of the wizard: `wizard:<action>:<userId>:<startedAt>`, followed by
- * the index of the block and the revision of the blocks for the modal of a block, or by the
- * index of the ongoing block for its button
- */
-export const WIZARD_PREFIX = "wizard";
-
-export type WizardAction =
-	| "select"
-	| "modify"
-	| "add"
-	| "remove"
-	| "blocks"
-	| "summary"
-	| "settings"
-	| "startDate"
-	| "ongoing"
-	| "ignore"
-	| "confirm"
-	| "cancel"
-	// modals
-	| "block"
-	| "saveSettings"
-	| "saveStartDate";
-
-export const MAX_BLOCKS = 20;
+import type { ScheduleSettings, WizardAction, WizardState } from "@/interface";
+import { BANNER_EXTENSIONS, COLORS, MAX_BLOCKS, WIZARD_PREFIX } from "@/interface/constant";
+import { ownEntry } from "@/utils";
 
 type WizardId = Pick<WizardState, "userId" | "startedAt">;
 

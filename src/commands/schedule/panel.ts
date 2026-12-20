@@ -6,34 +6,13 @@ import {
 	bannerGallery,
 	button,
 	buttonRow,
-	COLORS,
 	text,
 	truncate,
 } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type { EventGuildData, EventRow, Schedule } from "@/interface";
+import type { EventGuildData, EventRow, PanelAction, Schedule } from "@/interface";
+import { COLORS, PANEL_PREFIX } from "@/interface/constant";
 import { fingerprint, ownEntry } from "@/utils";
-
-/**
- * Prefix of every component of the panel: `schedule:<action>:<scheduleId>[:single]`, or
- * `schedule:<action>:<scheduleId>:<single|all>:<revision>` for the ones bound to what was displayed
- */
-export const PANEL_PREFIX = "schedule";
-
-export type PanelAction =
-	| "select"
-	| "show"
-	| "pause"
-	| "resume"
-	| "config"
-	| "edit"
-	| "delete"
-	| "confirm"
-	// on every schedule
-	| "pauseAll"
-	| "resumeAll"
-	| "deleteAll"
-	| "confirmAll";
 
 const MAX_UPCOMING = 5;
 const MAX_SELECT_OPTIONS = 25;

@@ -2,22 +2,15 @@ import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import { readBanner } from "@/banners";
 import type { EClient } from "@/client";
-import { COLORS, panelMessage, text } from "@/commands/components";
+import { panelMessage, text } from "@/commands/components";
 import { formatSchedule, scheduleLabels } from "@/commands/schedule/panel";
-import type { BannerSpec, Schedule } from "@/interface";
+import type { BannerFile, BannerSpec, Change, Schedule, VariableName } from "@/interface";
+import { COLORS, VARIABLE_NAMES } from "@/interface/constant";
 import { tFn } from "@/localization";
 import { ownEntry, updateGuild } from "@/utils";
 
 /** Discord allows at most 10 files by message, and 10 items by gallery */
 const MAX_FILES = 10;
-
-/** Permissions needed in the channel of the logs */
-export const LOGS_PERMISSIONS = [
-	Djs.PermissionFlagsBits.ViewChannel,
-	Djs.PermissionFlagsBits.SendMessages,
-	Djs.PermissionFlagsBits.AttachFiles,
-	Djs.PermissionFlagsBits.ReadMessageHistory,
-];
 
 type LogContent = { title: string; lines?: string[]; color?: number };
 
@@ -130,9 +123,6 @@ function gallery(files: Djs.AttachmentBuilder[]) {
 	);
 }
 
-/** Banner downloaded in memory, ready to be sent in the logs */
-export type BannerFile = { label: string; file: Djs.AttachmentBuilder };
-
 /**
  * Download the banners of a schedule, in memory only, to send them in the logs.
  * To call before deleting the events, as their covers are the best copies of the banners.
@@ -234,17 +224,6 @@ export function saveStoredBanners(
 	});
 }
 
-/**
- * A setting that may have changed: its name, its previous value and its new one, compared as
- * they are, then displayed with `format` if given
- */
-export type Change = [
-	name: (ul: TFunction) => string,
-	before: unknown,
-	after: unknown,
-	format?: (value: never) => unknown,
-];
-
 function display(value: unknown, ul: TFunction) {
 	if (value === undefined || value === null || value === "") return ul("common.not_set");
 	if (typeof value === "boolean") return ul(value ? "common.enabled" : "common.disabled");
@@ -290,14 +269,6 @@ export const code = (value?: string | number) => {
 	const pad = /^[\s`]|[\s`]$/.test(raw) ? " " : "";
 	return `${delimiter}${pad}${raw}${pad}${delimiter}`;
 };
-
-const VARIABLE_NAMES = {
-	date: "common.date",
-	count: "count.name",
-	weather: "weather.name",
-} as const;
-
-export type VariableName = keyof typeof VARIABLE_NAMES;
 
 /** Name of a variable, as displayed in the logs */
 export const variableName = (variable: VariableName, ul: TFunction) =>

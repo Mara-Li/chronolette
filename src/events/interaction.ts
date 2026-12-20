@@ -1,13 +1,18 @@
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import { autoCompleteCommands, commandsList } from "@/commands";
-import { type PanelInteraction, replyError } from "@/commands/components";
-import { WIZARD_PREFIX } from "@/commands/schedule/create/view";
+import { replyError } from "@/commands/components";
 import { handleWizard } from "@/commands/schedule/create/wizard";
 import { handleListComponent } from "@/commands/schedule/list";
-import { PANEL_PREFIX } from "@/commands/schedule/panel";
-import { handleSettings, SETTINGS_PREFIX } from "@/commands/settingsPanel";
-import { handleVariables, VARIABLES_PREFIX } from "@/commands/template/panel";
+import { handleSettings } from "@/commands/settingsPanel";
+import { handleVariables } from "@/commands/template/panel";
+import type { PanelInteraction } from "@/interface";
+import {
+	PANEL_PREFIX,
+	SETTINGS_PREFIX,
+	VARIABLES_PREFIX,
+	WIZARD_PREFIX,
+} from "@/interface/constant";
 import { tFn } from "@/localization";
 
 /** Handlers of the buttons, menus and modals, by the first part of their custom id */

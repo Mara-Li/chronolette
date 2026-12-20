@@ -1,6 +1,7 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: Djs simplification */
 import * as Djs from "discord.js";
-import { cmdLn, type TranslationKey, t } from "@/localization";
+import type { TranslationKey } from "@/interface";
+import { cmdLn, t } from "@/localization";
 
 declare module "discord.js" {
 	interface SlashCommandBuilder {

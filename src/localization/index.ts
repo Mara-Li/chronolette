@@ -1,10 +1,6 @@
 import * as Djs from "discord.js";
-import type { ParseKeys } from "i18next";
-import type { EventGuildData } from "@/interface";
+import type { EventGuildData, TranslationKey } from "@/interface";
 import i18next, { resources } from "./init";
-
-/** Any key of the translation files */
-export type TranslationKey = ParseKeys;
 
 export const t = i18next.getFixedT("en");
 

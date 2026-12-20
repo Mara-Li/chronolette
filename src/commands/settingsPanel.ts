@@ -5,29 +5,17 @@ import type { EClient } from "@/client";
 import {
 	button,
 	buttonRow,
-	COLORS,
 	canManage,
-	type PanelInteraction,
 	panelMessage,
 	replyError,
 	separator,
 	text,
 } from "@/commands/components";
-import type { EventGuildData } from "@/interface";
-import { DEFAULT_ZONE } from "@/interface/constant";
+import type { Change, EventGuildData, PanelInteraction } from "@/interface";
+import { COLORS, DEFAULT_ZONE, LANGUAGES, MAX_BUFFER, SETTINGS_PREFIX } from "@/interface/constant";
 import { tFn } from "@/localization";
-import { type Change, code, logChanges } from "@/logs";
+import { code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";
-
-/** Prefix of every component of the panel: `settings:<action>` */
-export const SETTINGS_PREFIX = "settings";
-/** Discord allows at most 100 scheduled events by server */
-export const MAX_BUFFER = 100;
-
-export const LANGUAGES = [
-	{ name: "English", value: Djs.Locale.EnglishUS },
-	{ name: "Français", value: Djs.Locale.French },
-];
 
 const bufferSize = (data: EventGuildData) => data.settings?.futurMinBlock ?? 2;
 const zone = (data: EventGuildData) => data.settings?.zone ?? DEFAULT_ZONE;

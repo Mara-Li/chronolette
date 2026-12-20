@@ -5,10 +5,8 @@ import { createEvent, ensureBufferForGuild } from "@/buffer";
 import { ongoingBlock } from "@/buffer/utils";
 import type { EClient } from "@/client";
 import {
-	COLORS,
 	canManage,
 	notice,
-	type PanelInteraction,
 	panelMessage,
 	replyError,
 } from "@/commands/components";
@@ -23,19 +21,19 @@ import {
 } from "@/commands/schedule/config";
 import { createSchedule, newScheduleId } from "@/commands/schedule/create";
 import { deleteFutureEvents } from "@/commands/schedule/events";
-import type { ConfigValues, Schedule, WizardState } from "@/interface";
-import { wizardKey } from "@/interface/constant";
+import type {
+	BannerFile,
+	ConfigValues,
+	PanelInteraction,
+	Schedule,
+	WizardAction,
+	WizardState,
+} from "@/interface";
+import { COLORS, MAX_BLOCKS, wizardKey } from "@/interface/constant";
 import { tFn } from "@/localization";
-import { type BannerFile, downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
+import { downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
 import { getUploadedBanner, ownEntry, updateGuild, withGuildLock } from "@/utils";
-import {
-	buildBlockModal,
-	buildStartDateModal,
-	buildWizardPanel,
-	MAX_BLOCKS,
-	type WizardAction,
-	wizardId,
-} from "./view";
+import { buildBlockModal, buildStartDateModal, buildWizardPanel, wizardId } from "./view";
 
 /** The images sent on Discord expire after a day */
 const WIZARD_LIFETIME = 24 * 60 * 60 * 1000;

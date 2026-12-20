@@ -1,7 +1,7 @@
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import type { BannerSpec, CountT, EventGuildData, Templates } from "@/interface";
-import { DEFAULT_ZONE } from "./interfaces/constant";
+import { DEFAULT_ZONE, MAX_DECIMALS } from "./interfaces/constant";
 
 export function defaultTemplate(): Templates {
 	return {
@@ -46,8 +46,6 @@ export function getSettings(
 
 /** Formats accepted by Discord for the cover of an event */
 const BANNER_TYPES = ["image/png", "image/jpeg", "image/gif"];
-/** Same formats, to filter the files in the modal: Discord only checks the extension there */
-export const BANNER_EXTENSIONS = [".png", ".jpg", ".jpeg", ".gif"] as const;
 
 /** Banner sent in a modal, or the name of the file if it can't be used as a cover */
 export function getUploadedBanner(interaction: Djs.ModalSubmitInteraction): {
@@ -117,9 +115,6 @@ export function fingerprint(value: unknown) {
 		hash = ((hash << 5) + hash + json.charCodeAt(i)) | 0;
 	return (hash >>> 0).toString(36);
 }
-
-/** Most digits kept after the decimal point: a number has no more precision anyway */
-export const MAX_DECIMALS = 15;
 
 /** Number of decimals usable by `toFixed`, even if an invalid one was saved */
 export function decimals(count: Pick<CountT, "decimal">) {

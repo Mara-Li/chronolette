@@ -6,23 +6,18 @@ import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import { normalizeLocale, tryParseDuration } from "@/duration";
 import type {
+	ConfigChanges,
+	ConfigFailure,
 	ConfigValues,
 	EventKey,
 	EventRow,
 	Schedule,
 	ScheduleSettings,
 } from "@/interface";
+import { HHMM, MIN_BLOCK_MS } from "@/interface/constant";
 import { downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
 import { fingerprint, ownEntry, updateGuild, withGuildLock } from "@/utils";
 import { deleteFutureEvents, futureEvents } from "./events";
-
-export type ConfigChanges = Partial<
-	Pick<Schedule, "blockMs" | "lenMs" | "location" | "locationType">
-> & { hhmm?: string; zone?: string };
-
-export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** Shortest interval between two blocks: the blocks are looked for one by one */
-export const MIN_BLOCK_MS = 60 * 1000;
 
 /**
  * Duration as symbols ("2d 12h"), which `tryParseDuration` reads back in every language.
@@ -241,12 +236,6 @@ export function configRevision(s: ScheduleSettings) {
 		Number(locationType),
 	]);
 }
-
-/**
- * Why the settings were not applied: the schedule was deleted, its settings changed since
- * `revision`, or some events could not be deleted (their number)
- */
-export type ConfigFailure = "missing" | "outdated" | number;
 
 /**
  * Save the new settings of a schedule, and apply them to its future events.

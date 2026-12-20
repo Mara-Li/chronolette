@@ -1,5 +1,67 @@
 import type * as Djs from "discord.js";
+import type { ParseKeys, TFunction } from "i18next";
+import type { VARIABLE_NAMES } from "./constant";
 import type { LimitedMap } from "./limitedMap";
+
+/** Interactions triggered by a component or a modal of the bot */
+export type PanelInteraction =
+	| Djs.ButtonInteraction
+	| Djs.StringSelectMenuInteraction
+	| Djs.ModalSubmitInteraction;
+
+export type PanelAction =
+	| "select"
+	| "show"
+	| "pause"
+	| "resume"
+	| "config"
+	| "edit"
+	| "delete"
+	| "confirm"
+	// on every schedule
+	| "pauseAll"
+	| "resumeAll"
+	| "deleteAll"
+	| "confirmAll";
+
+export type WizardAction =
+	| "select"
+	| "modify"
+	| "add"
+	| "remove"
+	| "blocks"
+	| "summary"
+	| "settings"
+	| "startDate"
+	| "ongoing"
+	| "ignore"
+	| "confirm"
+	| "cancel"
+	// modals
+	| "block"
+	| "saveSettings"
+	| "saveStartDate";
+
+export type Variable = "date" | "count" | "weather";
+
+/** Any key of the translation files */
+export type TranslationKey = ParseKeys;
+
+/** Banner downloaded in memory, ready to be sent in the logs */
+export type BannerFile = { label: string; file: Djs.AttachmentBuilder };
+
+/**
+ * A setting that may have changed: its name, its previous value and its new one, compared as
+ * they are, then displayed with `format` if given
+ */
+export type Change = [
+	name: (ul: TFunction) => string,
+	before: unknown,
+	after: unknown,
+	format?: (value: never) => unknown,
+];
+
+export type VariableName = keyof typeof VARIABLE_NAMES;
 
 export type Templates = {
 	date: {
@@ -129,6 +191,16 @@ export type ScheduleSettings = Pick<
 	Schedule,
 	"blockMs" | "lenMs" | "start" | "location" | "locationType"
 >;
+
+export type ConfigChanges = Partial<
+	Pick<Schedule, "blockMs" | "lenMs" | "location" | "locationType">
+> & { hhmm?: string; zone?: string };
+
+/**
+ * Why the settings were not applied: the schedule was deleted, its settings changed since
+ * `revision`, or some events could not be deleted (their number)
+ */
+export type ConfigFailure = "missing" | "outdated" | number;
 
 /** Raw content of the modal of the settings */
 export type ConfigValues = {
