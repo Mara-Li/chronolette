@@ -16,6 +16,8 @@ export type PanelAction =
 	| "edit"
 	| "delete"
 	| "confirm"
+	// close the panel
+	| "done"
 	// on every schedule
 	| "pauseAll"
 	| "resumeAll"
@@ -335,7 +337,8 @@ export type RandomWeatherAction =
 	| "back"
 	| "edit"
 	| "delete"
-	| "save";
+	| "save"
+	| "done";
 
 /** Content of a message of the logs */
 export type LogContent = { title: string; lines?: string[]; color?: number };

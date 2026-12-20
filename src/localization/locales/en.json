@@ -151,6 +151,7 @@
 		"active": "Active",
 		"anchor": "Start date:",
 		"block": "Bloc duration:",
+		"closed": "✅ Panel closed.",
 		"config": "Settings",
 		"confirmDelete": "⚠️ Delete **{{scheduleId}}** and all its events? This cannot be undone.",
 		"confirmDeleteAll_one": "⚠️ Delete the **{{count}}** cycle and all its events? This cannot be undone.",
@@ -159,6 +160,7 @@
 		"delete": "Delete",
 		"deleteAll": "Delete all",
 		"deleteAllChanged": "The list of cycles changed: check it, then confirm again.",
+		"done": "Done",
 		"edit": "Edit blocs",
 		"labels_one": "Label:",
 		"labels_other": "Labels:",
@@ -229,6 +231,7 @@
 		"button": {
 			"add": "Add",
 			"clear": "Clear",
+			"done": "Done",
 			"import": "Import prefab",
 			"test": "Test"
 		},
@@ -241,6 +244,9 @@
 			"success_other": "{{count}} entries deleted."
 		},
 		"description": "Manage the list used by the random weather",
+		"done_one": "✅ Random weather list saved ({{count}} entry).",
+		"done_other": "✅ Random weather list saved ({{count}} entries).",
+		"done_zero": "✅ Random weather list saved: it is empty, nothing will be drawn.",
 		"edit": {
 			"success": "`{{short}}` updated."
 		},

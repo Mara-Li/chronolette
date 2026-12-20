@@ -140,6 +140,13 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 			)
 		);
 	}
+	container.addActionRowComponents(
+		buttonRow(
+			button(id("done"), ul("randomWeather.button.done"))
+				.setEmoji("✅")
+				.setStyle(Djs.ButtonStyle.Success)
+		)
+	);
 	return [container];
 }
 
@@ -304,6 +311,13 @@ export async function handleRandomWeather(
 							long: drawn.long,
 						})
 					: ul("randomWeather.empty")
+			);
+		}
+		case "done": {
+			// Close the panel: the list is saved on each change already
+			const count = (weather.pool ?? activePool(weather, ul)).length;
+			return interaction.update(
+				panelMessage([notice(ul("randomWeather.done", { count }), COLORS.active)])
 			);
 		}
 		case "clear":

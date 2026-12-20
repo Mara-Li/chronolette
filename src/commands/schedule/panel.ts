@@ -189,7 +189,10 @@ function actionRow(options: PanelOptions) {
 		panelButton("edit", options, ul("list.edit")).setEmoji("✏️"),
 		panelButton("delete", options, ul("list.delete"))
 			.setEmoji("🗑️")
-			.setStyle(Djs.ButtonStyle.Danger)
+			.setStyle(Djs.ButtonStyle.Danger),
+		panelButton("done", options, ul("list.done"))
+			.setEmoji("✅")
+			.setStyle(Djs.ButtonStyle.Success)
 	);
 }
 
