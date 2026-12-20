@@ -87,11 +87,11 @@ export type Templates = {
 		stopped?: boolean;
 		/**
 		 * `real` fetches the weather from the API for `location`,
-		 * `random` draws an entry from `pool` (or from the preset when the pool is empty).
+		 * `random` draws an entry from `pool` (or from the preset when there is no pool).
 		 * Undefined means `real`.
 		 */
 		mode?: WeatherMode;
-		/** Custom list for the random mode. Empty or undefined = localized preset. */
+		/** Custom list for the random mode. Undefined = localized preset, empty = nothing is drawn. */
 		pool?: RandomWeatherEntry[];
 		/** Avoid drawing the same entry twice in a row in random mode. */
 		noRepeat?: boolean;

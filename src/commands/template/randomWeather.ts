@@ -56,8 +56,9 @@ function logPool(
 
 /** Panel listing the entries of the random weather, with the actions to manage them */
 export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?: string) {
+	// Undefined: the prefab list is in use. Empty: the list was cleared
+	const custom = weather.pool !== undefined;
 	const pool = weather.pool ?? [];
-	const custom = pool.length > 0;
 	const random = weather.mode === "random";
 	const shown = activePool(weather, ul);
 	const head = (entry: RandomWeatherEntry, i: number) =>
@@ -79,9 +80,11 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 			text(
 				[
 					random ? ul("randomWeather.panel.modeOn") : ul("randomWeather.panel.modeOff"),
-					custom
-						? ul("randomWeather.panel.custom", { count: pool.length })
-						: ul("randomWeather.panel.usingPreset"),
+					!custom
+						? ul("randomWeather.panel.usingPreset")
+						: pool.length > 0
+							? ul("randomWeather.panel.custom", { count: pool.length })
+							: ul("randomWeather.panel.cleared"),
 					`-# ${pool.length}/${MAX_RANDOM_WEATHER} · ${ul("randomWeather.panel.noRepeat")} : ${
 						weather.noRepeat ? "✅" : "❌"
 					}`,
@@ -107,11 +110,11 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 			button(id("clear"), ul("randomWeather.button.clear"))
 				.setEmoji("🗑️")
 				.setStyle(Djs.ButtonStyle.Danger)
-				.setDisabled(!custom)
+				.setDisabled(custom && pool.length === 0)
 		)
 	);
 
-	if (custom) {
+	if (pool.length > 0) {
 		const options = () =>
 			pool.map((entry, i) =>
 				new Djs.StringSelectMenuOptionBuilder()
@@ -323,9 +326,9 @@ async function saveEntry(
 ) {
 	const guild = interaction.guild!;
 	// read again: the list may have changed since the modal was opened
-	const saved = client.settings.get(guild.id)?.templates.weather.pool ?? [];
+	const saved = client.settings.get(guild.id)?.templates.weather.pool;
 	// Without a custom list, the prefab one is in use: start from it rather than replace it
-	const pool = saved.length > 0 ? [...saved] : presetPool(ul);
+	const pool = saved ? [...saved] : presetPool(ul);
 	const value = (key: keyof typeof RANDOM_WEATHER_LIMITS) =>
 		interaction.fields.getTextInputValue(key).trim();
 	const emoji = value("emoji");

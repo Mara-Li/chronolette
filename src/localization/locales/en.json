@@ -233,8 +233,8 @@
 			"test": "Test"
 		},
 		"clear": {
-			"confirm": "Clear the custom list? The prefab list will be used again.",
-			"success": "The custom list was cleared."
+			"confirm": "Clear the whole list? Nothing will be drawn until you add entries or import the prefab list.",
+			"success": "The list was cleared."
 		},
 		"delete": {
 			"success_one": "{{count}} entry deleted.",
@@ -280,6 +280,7 @@
 		},
 		"name": "random_weather",
 		"panel": {
+			"cleared": "The list is empty: nothing is drawn. Add entries or import the prefab list.",
 			"custom_one": "Custom list: {{count}} entry.",
 			"custom_other": "Custom list: {{count}} entries.",
 			"list": "List",

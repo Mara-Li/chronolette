@@ -99,7 +99,7 @@ export function buildVariablesPanel(
 								[ul("template.weather.mode.title"), ul("template.weather.mode.random")],
 								[
 									ul("randomWeather.panel.list"),
-									weather.pool?.length
+									weather.pool
 										? ul("randomWeather.panel.custom", { count: weather.pool.length })
 										: ul("randomWeather.panel.preset"),
 								],

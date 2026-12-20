@@ -26,11 +26,11 @@ export function presetPool(ul: TFunction): RandomWeatherEntry[] {
 }
 
 /**
- * The list actually used for the draw: the custom pool, or the preset when it is empty.
+ * The list actually used for the draw: the custom pool, or the preset when there is none.
+ * An empty custom pool (the list was cleared) draws nothing.
  */
 export function activePool(weather: WeatherT | undefined, ul: TFunction) {
-	if (weather?.pool && weather.pool.length > 0) return weather.pool;
-	return presetPool(ul);
+	return weather?.pool ?? presetPool(ul);
 }
 
 export function isRandomMode(weather?: WeatherT) {

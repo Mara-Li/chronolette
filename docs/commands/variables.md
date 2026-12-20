@@ -54,9 +54,9 @@ It opens a panel (only visible to you) where you can:
 - **Import prefab**: copy the prefab list, in the server language, into your list (duplicates are skipped)
 - **No repeat**: never draw the same weather twice in a row
 - **Test**: show a random draw
-- **Clear**: delete your list
+- **Clear**: empty the whole list (nothing is drawn until you add entries or import the prefab list)
 
-As long as your list is empty, the prefab list is used. The list holds up to 25 entries.
+As long as you have not edited the list, the prefab list is used. Adding an entry first copies it. The list holds up to 25 entries.
 
 When is the weather drawn?
 - With a `cron`, a new weather is drawn on each tick and used everywhere until the next one.

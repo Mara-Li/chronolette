@@ -1,7 +1,7 @@
 import { MersenneTwister19937, Random } from "random-js";
 import { describe, expect, it } from "vitest";
 import type { RandomWeatherEntry } from "../src/interfaces";
-import { drawWeather, mergePools, sameWeather } from "../src/randomWeather";
+import { activePool, drawWeather, mergePools, sameWeather } from "../src/randomWeather";
 
 const sun: RandomWeatherEntry = { emoji: "☀️", short: "Sunny", long: "Sunny all day" };
 const rain: RandomWeatherEntry = { emoji: "🌧️", short: "Rain", long: "Rain all day" };
@@ -80,5 +80,23 @@ describe("sameWeather", () => {
 		expect(sameWeather(sun, { ...sun, weight: 5 })).toBe(true);
 		expect(sameWeather(sun, rain)).toBe(false);
 		expect(sameWeather(sun, undefined)).toBe(false);
+	});
+});
+
+describe("activePool", () => {
+	// biome-ignore lint/suspicious/noExplicitAny: stub of the translation function
+	const ul = ((key: string) => key) as any;
+	const base = { location: "London", computeAtStart: true };
+
+	it("uses the prefab list without a custom list", () => {
+		expect(activePool(base, ul).length).toBeGreaterThan(0);
+	});
+
+	it("keeps a cleared list empty", () => {
+		expect(activePool({ ...base, pool: [] }, ul)).toEqual([]);
+	});
+
+	it("uses the custom list", () => {
+		expect(activePool({ ...base, pool: [sun] }, ul)).toEqual([sun]);
 	});
 });

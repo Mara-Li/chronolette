@@ -233,8 +233,8 @@
 			"test": "Tester"
 		},
 		"clear": {
-			"confirm": "Vider la liste personnalisée ? La liste préfabriquée sera de nouveau utilisée.",
-			"success": "La liste personnalisée a été vidée."
+			"confirm": "Vider toute la liste ? Rien ne sera tiré tant que tu n'auras pas ajouté d'entrées ou importé la liste préfabriquée.",
+			"success": "La liste a été vidée."
 		},
 		"delete": {
 			"success_one": "{{count}} entrée supprimée.",
@@ -280,6 +280,7 @@
 		},
 		"name": "météo_aléatoire",
 		"panel": {
+			"cleared": "La liste est vide : rien n'est tiré. Ajoute des entrées ou importe la liste préfabriquée.",
 			"custom_one": "Liste personnalisée : {{count}} entrée.",
 			"custom_other": "Liste personnalisée : {{count}} entrées.",
 			"list": "Liste",
