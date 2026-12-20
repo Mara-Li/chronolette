@@ -8,8 +8,12 @@
 		"name": "bloc"
 	},
 	"cancel": {
-		"allSuccess": "Tous les évènements ont été supprimés.",
-		"success": "🧹 Cycle **{{scheduleId}}** supprimée.\nLes events futurs liés sont purgés côté stockage local."
+		"allPartial": "🧹 Tous les cycles sont supprimés, mais pas tous leurs évènements Discord.",
+		"allSuccess": "🧹 Tous les cycles sont supprimés, ainsi que leurs évènements Discord en cours et à venir.",
+		"failed_one": "⚠️ **{{count}}** évènement n'a pas pu être supprimé : vérifiez les permissions du bot, qui réessaiera, ou supprimez-le depuis Discord.",
+		"failed_other": "⚠️ **{{count}}** évènements n'ont pas pu être supprimés : vérifiez les permissions du bot, qui réessaiera, ou supprimez-les depuis Discord.",
+		"partial": "🧹 Cycle **{{scheduleId}}** supprimé, mais pas tous ses évènements Discord.",
+		"success": "🧹 Cycle **{{scheduleId}}** supprimé, ainsi que ses évènements Discord en cours et à venir."
 	},
 	"common": {
 		"all": "Tout",
@@ -18,7 +22,9 @@
 		"cron": "cron",
 		"date": "date",
 		"description": "Description",
+		"disable": "Désactiver",
 		"disabled": "désactivé",
+		"enable": "Activer",
 		"enabled": "activé",
 		"example": "__Exemple__ : `{{ex}}`",
 		"format": "format",
@@ -26,7 +32,6 @@
 		"label": "Nom",
 		"len": "durée",
 		"message": "texte",
-		"next": "Suivant",
 		"not_set": "/",
 		"start": "heure_début",
 		"step": "pas",
@@ -34,18 +39,23 @@
 		"type": "type",
 		"value": "valeur"
 	},
+	"config": {
+		"block": "Durée d'un bloc",
+		"channel": "Salon vocal ou stage",
+		"channelHelp": "Laissez vide si l'évènement a lieu ailleurs.",
+		"durationHelp": "Ex : 2 jours, 48h, 1h30",
+		"len": "Durée d'un évènement",
+		"locationText": "Ailleurs (si pas de salon)",
+		"locationTextHelp": "Ex : Twitch, une adresse, un lien",
+		"start": "Heure de début et fuseau horaire",
+		"startHelp": "Ex : 21:00 Europe/Paris",
+		"title": "Configuration du cycle"
+	},
 	"count": {
-		"description": "Nombre d'évènements différents (labels et descriptions)",
-		"display": {
-			"title": "Configuration - Compte"
-		},
 		"name": "compte",
 		"start": "nombre_départ"
 	},
 	"date": {
-		"display": {
-			"title": "Configuration - Date"
-		},
 		"set": {
 			"success": "La date a été correctement enregistrée.\n__Exemple__ : {{ex}}"
 		}
@@ -59,24 +69,36 @@
 		},
 		"step": "Nombre à ajouter à la variable"
 	},
-	"edit": {
-		"success": "✅ Planning **{{id}}** mis à jour.\n- __Bloc__ : {{bloc}}\n- __Durée__ : {{lenStr}}\n- __Heure__ : {{start}}\n- __Zone__ : {{zone}}\n- __Localisation__ : {{location}}"
-	},
 	"error": {
+		"blockTooShort": "L'intervalle entre deux blocs doit être d'au moins une minute, pas « {{lenStr}} ».",
+		"blocksNotApplied_one": "⚠️ **{{count}}** évènement à venir n'a pas pu être supprimé : les blocs n'ont pas été modifiés. Vérifiez les permissions du bot, puis confirmez à nouveau.",
+		"blocksNotApplied_other": "⚠️ **{{count}}** évènements à venir n'ont pas pu être supprimés : les blocs n'ont pas été modifiés. Vérifiez les permissions du bot, puis confirmez à nouveau.",
+		"configNotApplied_one": "⚠️ **{{count}}** évènement à venir n'a pas pu être supprimé : les paramètres n'ont pas été modifiés. Vérifiez les permissions du bot, puis réessayez.",
+		"configNotApplied_other": "⚠️ **{{count}}** évènements à venir n'ont pas pu être supprimés : les paramètres n'ont pas été modifiés. Vérifiez les permissions du bot, puis réessayez.",
+		"configNotEdited_one": "⚠️ Les paramètres ont été enregistrés, mais **{{count}}** évènement à venir n'a pas pu être modifié sur Discord et garde les précédents. Vérifiez les permissions du bot, puis enregistrez à nouveau les paramètres pour réessayer.",
+		"configNotEdited_other": "⚠️ Les paramètres ont été enregistrés, mais **{{count}}** évènements à venir n'ont pas pu être modifiés sur Discord et gardent les précédents. Vérifiez les permissions du bot, puis enregistrez à nouveau les paramètres pour réessayer.",
+		"confirming": "L'assistant est déjà en cours de confirmation.",
 		"cron": "Le cron est invalide.",
 		"duplicateLabel": "Le label `{{label}}` est déjà utilisé pour le bloc {{index}}. Chaque label doit être unique.",
-		"invalidAnchorDate": "Date d'ancrage \"{{anchorISO}}\" invalide. Format attendu `{{format}}.`",
-		"invalidBlock": "Bloc \"{{blocStr}}\" invalide",
+		"emptyLabel": "Chaque bloc doit avoir un nom.",
+		"invalidAnchorDate": "Date d'ancrage \"{{anchorISO}}\" invalide. Format attendu `{{format}}`.",
+		"invalidBanner": "⚠️ `{{file}}` ne peut pas servir de bannière : envoyez une image PNG, JPEG ou GIF.\nLe texte du bloc est enregistré : cliquez sur « Modifier » pour envoyer une autre image.",
+		"invalidBuffer": "Le nombre d'évènements doit être compris entre 1 et {{max}}.",
+		"invalidDecimal": "Le nombre de décimales doit être compris entre 0 et {{max}}.",
 		"invalidLength": "Durée \"{{lenStr}}\" invalide",
 		"invalidScheduleId": "Aucun cyle avec l'id `{{scheduleId}}` trouvé.",
 		"invalidStartTime": "Heure \"{{startHHMM}}\" invalide.\nFormat attendu `HH:MM`.",
+		"invalidTimezone": "Le fuseau horaire `{{tz}}` est invalide. Exemple attendu : `Europe/Paris`.",
 		"invalid_cron": "Le Cron utilisé n'est pas valide.",
 		"limitReached": "Vous ne pouvez pas avoir plus de 5 channels pour l'auto-renommage.",
 		"locationConflict": "Un seul emplacement peut être utilisé à la fois.",
+		"missingPermission": "Vous devez avoir la permission « Gérer les évènements » pour faire cela.",
 		"noLocation": "Un lieu est obligatoire pour l'événement.",
 		"noSchedules": "Aucun cycle configuré",
+		"outdatedBlock": "Les blocs ont changé depuis l'ouverture de cette fenêtre : rouvrez-la pour modifier le bloc.",
+		"outdatedConfig": "Les paramètres de ce cycle ont changé depuis l'ouverture de cette fenêtre : rouvrez-la pour les voir.",
 		"pastAnchorDate": "La date de début `{{anchor}}` est dans le passé.",
-		"unauthorized": "Ce modal n'est pas pour vous !",
+		"unauthorized": "Cette action n'est pas pour vous !",
 		"unknown": "Erreur inconnue : {{error}}",
 		"unknownSubcommand": "Sous commande inconnue",
 		"wizardNotFound": "Wizard non trouvé ou expiré."
@@ -89,15 +111,36 @@
 			"switch": "Activer/désactiver l'auto-renommage"
 		},
 		"description": "Changer les paramètres généraux du bot.",
+		"display": {
+			"description": "Afficher et modifier les paramètres du bot",
+			"name": "afficher"
+		},
 		"language": {
 			"description": "Changer la langue du bot",
 			"name": "langue",
 			"set": "Le bot est maintenance configuré en {{lang}}."
 		},
+		"logs": {
+			"channel": "Channel des logs (vide pour désactiver)",
+			"description": "Channel où les changements sont journalisés ; laisser vide pour désactiver les logs",
+			"disabled": "Les logs sont désactivés.",
+			"memberCannotSend": "Vous ne pouvez pas écrire dans <#{{channel}}> : choisissez un salon où vous pouvez envoyer des messages.",
+			"missingPermissions": "J'ai besoin de ces permissions dans <#{{channel}}> : {{permissions}}.",
+			"name": "logs",
+			"set": "Les changements seront journalisés dans <#{{channel}}>."
+		},
 		"minFuturBlock": {
 			"description": "Ajustez le nombre d'événements qui seront créés à chaque cycle.",
 			"name": "taille_buffer",
 			"set": "Chaque cycle créera {{futurMinBlock}} évènements."
+		},
+		"panel": {
+			"buffer": "Évènements créés à l'avance",
+			"language": "Langue",
+			"logs": "Channel des logs",
+			"rename": "Renommage automatique des channels",
+			"timezone": "Fuseau horaire par défaut",
+			"title": "Paramètres du bot"
 		},
 		"settings": "paramètre",
 		"timezone": {
@@ -105,15 +148,33 @@
 		}
 	},
 	"list": {
+		"active": "Actif",
 		"anchor": "Date de début :",
-		"banners": "Image(s) :",
 		"block": "Durée d'un bloc :",
+		"config": "Configurer",
+		"confirmDelete": "⚠️ Supprimer **{{scheduleId}}** et tous ses évènements ? Cette action est irréversible.",
+		"confirmDeleteAll_one": "⚠️ Supprimer le cycle (**{{count}}**) et tous ses évènements ? Cette action est irréversible.",
+		"confirmDeleteAll_other": "⚠️ Supprimer les **{{count}}** cycles et tous leurs évènements ? Cette action est irréversible.",
 		"createdBy": "Créé par :",
-		"description": "Description(s) :",
-		"labels": "Label(s) :",
+		"delete": "Supprimer",
+		"deleteAll": "Tout supprimer",
+		"deleteAllChanged": "La liste des cycles a changé : vérifiez-la, puis confirmez à nouveau.",
+		"edit": "Modifier les blocs",
+		"labels_one": "Label :",
+		"labels_other": "Labels :",
 		"len": "Durée d'un évent :",
 		"location": "Localisation :",
-		"start": "Heure de début des blocs :",
+		"more_one": "… et {{count}} autre",
+		"more_other": "… et {{count}} autres",
+		"noUpcoming": "Aucun évènement à venir.",
+		"page": "Cycle {{current}}/{{total}}",
+		"pause": "Pause",
+		"pauseAll": "Tout mettre en pause",
+		"paused": "En pause",
+		"resume": "Reprendre",
+		"resumeAll": "Tout reprendre",
+		"select": "Choisir un cycle",
+		"start": "Heure du premier bloc :",
 		"upcomingEvents": "Prochains évènements :"
 	},
 	"location": {
@@ -126,8 +187,28 @@
 			"name": "localisation_salon"
 		}
 	},
+	"logs": {
+		"bannersNotStored": "-# Certaines bannières n'ont pas pu être copiées dans le salon des logs : vérifiez-y les permissions du bot, sinon elles peuvent être perdues après 24 heures.",
+		"by": "Par {{user}} · {{date}}",
+		"change": "**{{name}}** : {{before}} → {{after}}",
+		"noBanners": "-# Configurez un channel de logs avec `/settings logs` pour conserver les bannières au-delà de 24 heures.",
+		"paused": "Variable **{{variable}}** mise en pause",
+		"rename": "Renommage de channel modifié",
+		"resumed": "Variable **{{variable}}** relancée",
+		"schedule": {
+			"configured": "Paramètres du cycle `{{scheduleId}}` modifiés",
+			"created": "Cycle `{{scheduleId}}` créé",
+			"deleted": "Cycle `{{scheduleId}}` supprimé",
+			"edited": "Blocs du cycle `{{scheduleId}}` modifiés",
+			"paused": "Cycle `{{scheduleId}}` mis en pause",
+			"resumed": "Cycle `{{scheduleId}}` relancé"
+		},
+		"send": "Message de channel modifié",
+		"settings": "Paramètres du bot modifiés",
+		"variable": "Variable **{{variable}}** modifiée"
+	},
 	"modals": {
-		"canceled": "Annuler",
+		"canceled": "Assistant annulé, rien n'a été modifié.",
 		"description": "Supporte la syntaxe Markdown, les retours à la ligne et les liens.",
 		"placeholder": "Supporte des variables \"placeholder\". Référez-vous à la documentation pour plus d'informations.",
 		"scheduleEvent": {
@@ -135,58 +216,31 @@
 			"completedQuick": "L'évènement `{{scheduleId}}` a correctement été planifié ! Veuillez attendre quelque minutes avant l'affichage.",
 			"edited": "L'évènement `{{scheduleId}}` a correctement été modifié ! Veuillez attendre quelque minutes avant actualisation.",
 			"image": {
-				"description": "Bannière optionnel pour l'évènement. Format recommandé : au moins 800px de large et 320 px de haut.",
+				"description": "PNG, JPEG ou GIF (optionnel). Taille recommandée : au moins 800 × 320 px.",
 				"label": "Bannière"
-			},
-			"nextPrompt": "Évènements {{current}}/{{total}} sauvegardé sous `{{label}}`. Préparation de l'évènement suivant..."
+			}
 		},
 		"title": "Création d'un cycle"
 	},
-	"pause": {
-		"success": "⏸️ Cycle **{{scheduleId}}** mise en pause.\nElle ne générera plus de nouveaux events, mais les events déjà créés restent."
-	},
 	"schedule": {
-		"cancel": {
-			"description": "Supprimer un cycle et ses évènements futurs.",
-			"id": "ID du cycle à supprimer",
-			"name": "annulation"
-		},
-		"config": {
-			"description": "Modifier les paramètres d'un cycle (blocage, longueur, durée, etc.)",
-			"name": "config"
-		},
 		"create": {
 			"description": "Créer un nouvel événement récurrent",
 			"len": {
 				"description": "Durée de chaque évènements (ex : 2h)"
 			},
 			"name": "créer",
-			"start": "Heure locale à laquelle chaque évènement démarre",
+			"start": "Heure locale à laquelle le premier évènement démarre",
 			"zone": {
 				"name": "Fuseau horaire (ex : Europe/Paris)"
 			}
 		},
 		"description": "Gérer des cycles d'évènements à partir de durée",
-		"edit": {
-			"bloc": {
-				"description": "Modifier les champs d'un événement (bloc, description, label...)",
-				"name": "blocs"
-			},
-			"description": "Modifier un évènement programmé",
-			"id": "ID du cycle à modifier",
-			"name": "edit"
-		},
 		"list": {
-			"description": "Lister les cycles actifs et les prochains évènements",
+			"description": "Consulter, mettre en pause, modifier ou supprimer les cycles, et voir les prochains évènements",
 			"id": "ID du cycle à afficher",
-			"name": "lister"
+			"name": "gérer"
 		},
-		"name": "schedule",
-		"pause": {
-			"description": "Mettre un cycle en pause",
-			"id": "ID du cycle à mettre en pause",
-			"name": "pause"
-		}
+		"name": "schedule"
 	},
 	"template": {
 		"channels": {
@@ -196,8 +250,10 @@
 				"description": "Affiche la configuration pour les channels (message/renommage)",
 				"name": "afficher",
 				"noTemplates": "Aucun channel configuré.",
-				"rename": "__Channel(s) renommé(s)__ :",
-				"send": "__Message(s) envoyé(s)__ :",
+				"rename_one": "__Channel renommé__ :",
+				"rename_other": "__Channels renommés__ :",
+				"send_one": "__Message envoyé__ :",
+				"send_other": "__Messages envoyés__ :",
 				"type": "Type que l'on veut afficher"
 			},
 			"rename": {
@@ -243,14 +299,13 @@
 			"name": "config"
 		},
 		"name": "variables",
+		"panel": {
+			"noCron": "Pas de mise à jour automatique",
+			"title": "Variables"
+		},
 		"pause": {
 			"description": "Mettre une des variables (ou toute) en pause ou les relancer",
-			"disabled": "Désactivé",
-			"enabled": "Actif",
 			"name": "switch",
-			"status": {
-				"overall": "Statuts des variables :\n- __Date__ : {{date.value}} (`{{date.cron}}`)\n- __Compte__ : {{count.value}} (`{{count.cron}}`)\n- __Météo__ : {{weather.value}}{{weather.cron}}"
-			},
 			"variable": "Variable à mettre en pause ou relancer"
 		},
 		"weather": {
@@ -268,11 +323,36 @@
 	"weather": {
 		"description": "Obtenir la météo pour une ville donnée / ville par défaut du modèle",
 		"display": {
-			"location": "Lieu",
-			"title": "Configuration - Météo"
+			"location": "Lieu"
 		},
 		"location": "location",
 		"locationNotFound": "La ville {{location}} est introuvable.",
 		"name": "météo"
+	},
+	"wizard": {
+		"add": "Ajouter un bloc",
+		"block": "Bloc {{index}}",
+		"blocks": "Revenir aux blocs",
+		"confirm": "Valider",
+		"createOngoing": "Créer le bloc en cours",
+		"editTitle": "Modification de {{scheduleId}}",
+		"editWarning": "Les évènements à venir seront supprimés puis recréés.",
+		"empty": "Aucun bloc pour le moment : ajoutez au moins un évènement.",
+		"fix": "Corriger",
+		"ignore": "Ignorer les changements",
+		"kept": "Votre saisie est conservée.",
+		"modify": "Modifier",
+		"noDescription": "Aucune description",
+		"ongoing": "Le bloc `{{label}}` a déjà commencé.",
+		"ongoingExpired": "⏳ Le bloc en cours a changé avant la confirmation : son évènement n'a pas été créé.",
+		"ongoingOff": "Son évènement ne sera pas créé : le premier sera celui du bloc suivant.",
+		"ongoingOn": "Son évènement commencera une minute après la création, et finira à l'heure prévue.",
+		"remove": "Supprimer ce bloc",
+		"removeBanner": "Retirer la bannière actuelle",
+		"select": "Choisir un bloc",
+		"startDate": "Date de début",
+		"startDateHelp": "Format : AAAA-MM-JJ",
+		"step": "Bloc {{current}}/{{total}}",
+		"summary": "Récapitulatif"
 	}
 }

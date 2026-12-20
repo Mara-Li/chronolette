@@ -2,6 +2,7 @@ import { CronJob } from "cron";
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import { CountJobs } from "@/interface/constant";
+import { decimals } from "@/utils";
 import { processTemplateChannels } from "./index.js";
 export function setCount(guild: Djs.Guild, client: EClient) {
 	const settings = client.settings.get(guild.id);
@@ -15,15 +16,15 @@ export function setCount(guild: Djs.Guild, client: EClient) {
 		existingJob?.stop();
 		CountJobs.delete(guild.id);
 	}
-	const job = new CronJob(
-		cron,
-		async () => {
+	const job = CronJob.from({
+		cronTime: cron,
+		onTick: async () => {
 			console.log("Count cron job triggered");
-			const liveCounter = settings?.templates.count;
+			const liveCounter = client.settings.get(guild.id)?.templates.count;
 			if (!liveCounter) return;
 
 			const currentValue = +(liveCounter.currentValue + liveCounter.step).toFixed(
-				liveCounter.decimal
+				decimals(liveCounter)
 			);
 			client.settings.set(guild.id, currentValue, "templates.count.currentValue");
 			//send message if channel is set
@@ -35,10 +36,8 @@ export function setCount(guild: Djs.Guild, client: EClient) {
 				liveSettings?.textChannels
 			);
 		},
-		null,
-		true,
-		settings.settings?.zone
-	);
+		start: true,
+		timeZone: settings.settings?.zone,
+	});
 	CountJobs.set(guild.id, job);
-	job.start();
 }

@@ -1,12 +1,12 @@
-# Privacy Policy for Chronomage
+# Privacy Policy for Chronolette
 **Last Updated: October 25, 2025**
 
 ## Introduction
-This Privacy Policy describes how Chronomage ("the Bot", "we", "our") collects, uses, and protects information when you use our Discord bot service. By using Chronomage, you agree to the collection and use of information in accordance with this policy.
+This Privacy Policy describes how Chronolette ("the Bot", "we", "our") collects, uses, and protects information when you use our Discord bot service. By using Chronolette, you agree to the collection and use of information in accordance with this policy.
 
 ## Information We Collect
 ### Automatically Collected Information
-When you use Chronomage, we automatically collect and store:
+When you use Chronolette, we automatically collect and store:
 
 1. **Guild (Server) Information:**
    - Guild ID (server identifier)
@@ -20,6 +20,7 @@ When you use Chronomage, we automatically collect and store:
 3. **Schedule and Event Data:**
    - Schedule configurations you create
    - Event labels, descriptions, and banner image URLs
+   - IDs of the log messages holding the banners, if the logs are enabled
    - Event timing information (start dates, durations, intervals)
    - Event location information (channel IDs or external location text)
    - Template configurations (date formats, counters, weather settings)
@@ -28,9 +29,10 @@ When you use Chronomage, we automatically collect and store:
    - Language preference for the bot
    - Default timezone setting
    - Future event buffer size preference
+   - Channel of the logs, if enabled
 
 ### Information You Provide
-When using Chronomage, you voluntarily provide:
+When using Chronolette, you voluntarily provide:
 
 1. **Event Content:**
    - Event titles (labels)
@@ -71,6 +73,8 @@ All data is stored locally in a SQLite database file (`enmap.sqlite`) on the ser
 - Event records
 - Template configurations
 
+Banner images are never saved on the server hosting the bot. They stay on Discord: in the events created by the bot and, if the logs are enabled, as attachments of the log messages in the channel chosen by your server. They are only downloaded in memory, for the time needed to send them again to Discord.
+
 ### Storage Duration
 - **Active Schedules:** Data is retained as long as the schedule is active
 - **Past Events:** Historical event data is retained for reference purposes
@@ -108,12 +112,12 @@ We may share information only in the following limited circumstances:
 You have the right to:
 
 1. **View Your Data:**
-   - Use `/schedule list` to see your active schedules
+   - Use `/schedule manage` to see your active schedules
    - Use `/variables` commands to view your template configurations
    - Use `/settings` to view your server configuration
 
 2. **Delete Your Data:**
-   - Use `/schedule cancel` to delete individual schedules and their events
+   - Use the **Delete** button of `/schedule manage` to delete individual schedules and their events
    - Remove the bot from your server to delete all server data
    - Contact the bot administrator to request complete data deletion
 
@@ -124,12 +128,12 @@ You have the right to:
 
 ### Opt-Out Options
 You can stop using the bot's features at any time:
-- Pause schedules using `/schedule pause`
-- Cancel schedules using `/schedule cancel`
+- Pause schedules using the **Pause** button of `/schedule manage`
+- Cancel schedules using the **Delete** button of `/schedule manage`
 - Remove the bot from your server entirely
 
 ## Third-Party Services
-Chronomage integrates with the following third-party services:
+Chronolette integrates with the following third-party services:
 
 1. **Discord API:**
    - Used to create and manage scheduled events
@@ -142,10 +146,10 @@ Chronomage integrates with the following third-party services:
 We are not responsible for the privacy practices of these third-party services. We encourage you to review their privacy policies.
 
 ## Children's Privacy
-Chronomage is not directed to individuals under the age of 13 (or the minimum age required in your country). We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, please contact us immediately, and we will take steps to delete such information.
+Chronolette is not directed to individuals under the age of 13 (or the minimum age required in your country). We do not knowingly collect personal information from children. If you believe a child has provided us with personal information, please contact us immediately, and we will take steps to delete such information.
 
 ## International Data Transfers
-The bot's data may be stored on servers located in different countries. By using Chronomage, you consent to the transfer of your information to countries that may have different data protection laws than your country of residence.
+The bot's data may be stored on servers located in different countries. By using Chronolette, you consent to the transfer of your information to countries that may have different data protection laws than your country of residence.
 
 ## Data Retention
 We retain your information for as long as necessary to provide the service and fulfill the purposes outlined in this Privacy Policy. Specifically:
@@ -160,7 +164,7 @@ We may update this Privacy Policy from time to time to reflect changes in our pr
 - Updating the "Last Updated" date at the top of this policy
 - Posting announcements in support channels (if available)
 
-Your continued use of Chronomage after changes constitutes acceptance of the updated policy.
+Your continued use of Chronolette after changes constitutes acceptance of the updated policy.
 
 ## Contact Information
 If you have questions, concerns, or requests regarding this Privacy Policy or your data, please contact:
@@ -199,10 +203,10 @@ If you are a California resident, you have the following rights:
 In the event of a data breach that affects your personal information, we will notify affected users within 72 hours of becoming aware of the breach, in compliance with applicable laws.
 
 ## Cookies and Tracking
-Chronomage does not use cookies or tracking technologies. All interaction occurs through Discord's interface, which is governed by Discord's own privacy policy and cookie usage.
+Chronolette does not use cookies or tracking technologies. All interaction occurs through Discord's interface, which is governed by Discord's own privacy policy and cookie usage.
 
 ---
 
-**By using Chronomage, you acknowledge that you have read and understood this Privacy Policy and agree to its terms.**
+**By using Chronolette, you acknowledge that you have read and understood this Privacy Policy and agree to its terms.**
 
 For the most current version of this Privacy Policy, please check the bot's documentation or repository.

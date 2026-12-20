@@ -127,4 +127,4 @@ When reporting issues, include:
 Resources:
 - [FAQ](README.md)
 - [Commands Reference](../commands/README.md)
-- [GitHub Issues](https://github.com/Mara-Li/chronomage/issues)
+- [GitHub Issues](https://github.com/Mara-Li/chronolette/issues)

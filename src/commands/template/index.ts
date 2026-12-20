@@ -4,6 +4,8 @@ import type { EClient } from "@/client";
 import { cmdLn, t, tFn } from "@/localization";
 import { weather } from "./weather";
 import "../../discord_ext.js";
+import { MAX_DECIMALS } from "@/interface/constant";
+import { code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";
 import { LimitedMap } from "../../interfaces/limitedMap";
 import { count } from "./count";
@@ -86,6 +88,7 @@ export const template = {
 								.setDescriptions("template.decimal.description")
 								.setRequired(false)
 								.setMinValue(0)
+								.setMaxValue(MAX_DECIMALS)
 						)
 						.addStringOption((opt) =>
 							opt
@@ -239,7 +242,7 @@ export const template = {
 
 		switch (subcommand) {
 			case t("weather.name"):
-				return weather(client, interaction, ul, settings, locale);
+				return weather(client, interaction, ul, locale);
 			case t("common.date"):
 				return date(client, interaction, ul, settings);
 			case t("count.name"):
@@ -268,10 +271,12 @@ async function setRenameChannel(
 	const settings = getSettings(client, interaction.guild, interaction.locale);
 	if (!settings.renameChannels) settings.renameChannels = new LimitedMap(5);
 	const { ul } = tFn(interaction.locale, interaction.guild, settings);
+	const before = settings.renameChannels.get(channel.id);
 	try {
 		if (message) {
 			settings.renameChannels.set(channel.id, message);
 			client.settings.set(interaction.guild.id, settings);
+			logChannelTemplate(client, interaction, "rename", channel.id, before, message);
 			interaction.reply({
 				content: ul("template.channels.rename.success", {
 					channel: channel.id,
@@ -282,6 +287,7 @@ async function setRenameChannel(
 		} else {
 			settings.renameChannels.delete(channel.id);
 			client.settings.set(interaction.guild.id, settings);
+			logChannelTemplate(client, interaction, "rename", channel.id, before, message);
 			interaction.reply({
 				content: ul("template.channels.rename.deleteSuccess", {
 					channel: channel.id,
@@ -315,10 +321,12 @@ async function setSendChannel(
 	const settings = getSettings(client, interaction.guild, interaction.locale);
 	if (!settings.textChannels) settings.textChannels = new LimitedMap(5);
 	const { ul } = tFn(interaction.locale, interaction.guild, settings);
+	const before = settings.textChannels.get(channel.id);
 	try {
 		if (message) {
 			settings.textChannels.set(channel.id, message);
 			client.settings.set(interaction.guild.id, settings);
+			logChannelTemplate(client, interaction, "send", channel.id, before, message);
 			interaction.reply({
 				content: ul("template.channels.send.success", {
 					channel: channel.id,
@@ -329,6 +337,7 @@ async function setSendChannel(
 		} else {
 			settings.textChannels.delete(channel.id);
 			client.settings.set(interaction.guild.id, settings);
+			logChannelTemplate(client, interaction, "send", channel.id, before, message);
 			interaction.reply({
 				content: ul("template.channels.send.deleteSuccess", {
 					channel: channel.id,
@@ -365,13 +374,17 @@ async function displayTemplateChannels(
 	if (!type) {
 		//on affiche tout
 		if (settings.renameChannels && settings.renameChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.rename"));
+			finalMessage.push(
+				ul("template.channels.display.rename", { count: settings.renameChannels.size })
+			);
 			for (const [channelId, template] of settings.renameChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
 		}
 		if (settings.textChannels && settings.textChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.send"));
+			finalMessage.push(
+				ul("template.channels.display.send", { count: settings.textChannels.size })
+			);
 			for (const [channelId, template] of settings.textChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
@@ -386,7 +399,9 @@ async function displayTemplateChannels(
 	} else if (type === "rename") {
 		//on affiche les rename
 		if (settings.renameChannels && settings.renameChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.rename"));
+			finalMessage.push(
+				ul("template.channels.display.rename", { count: settings.renameChannels.size })
+			);
 			for (const [channelId, template] of settings.renameChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
@@ -403,7 +418,9 @@ async function displayTemplateChannels(
 	} else if (type === "send") {
 		//on affiche les send
 		if (settings.textChannels && settings.textChannels.size > 0) {
-			finalMessage.push(ul("template.channels.display.send"));
+			finalMessage.push(
+				ul("template.channels.display.send", { count: settings.textChannels.size })
+			);
 			for (const [channelId, template] of settings.textChannels) {
 				finalMessage.push(`- <#${channelId}> : \`${template}\``);
 			}
@@ -418,4 +435,22 @@ async function displayTemplateChannels(
 			});
 		}
 	}
+}
+
+/** Log the change of the template of a channel; no message removes it */
+function logChannelTemplate(
+	client: EClient,
+	interaction: Djs.ChatInputCommandInteraction,
+	kind: "rename" | "send",
+	channelId: string,
+	before?: string,
+	after?: string | null
+) {
+	void logChanges(
+		client,
+		interaction.guild!,
+		interaction.user.id,
+		(ul) => ul(`logs.${kind}`),
+		[[() => `<#${channelId}>`, before, after ?? undefined, code]]
+	);
 }

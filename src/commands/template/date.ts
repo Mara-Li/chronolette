@@ -1,6 +1,5 @@
 import { isValidCron } from "cron-validator";
 import * as Djs from "discord.js";
-import humanizeDuration from "humanize-duration";
 import type { TFunction } from "i18next";
 import { DateTime } from "luxon";
 import type { EClient } from "@/client";
@@ -9,67 +8,9 @@ import { parseDurationLocalized } from "@/duration";
 import type { DateT, EventGuildData } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
+import { logVariable } from "@/logs";
 import { defaultTemplate } from "@/utils";
-
-function display(
-	interaction: Djs.ChatInputCommandInteraction,
-	settings: EventGuildData,
-	ul: TFunction
-) {
-	if (!interaction.guild) return;
-
-	const date = settings?.templates.date;
-
-	const formatDateStart = (dateStr?: string, format = "f") => {
-		if (!dateStr) return null;
-		return DateTime.fromISO(dateStr).toFormat(format);
-	};
-
-	const humanizeStep = (step: number | null | undefined) => {
-		if (step == null) return ul("common.not_set");
-		return humanizeDuration(step, { language: interaction.locale });
-	};
-
-	const embed = new Djs.EmbedBuilder()
-		.setTitle(ul("date.display.title"))
-		.setColor("Blue")
-		.addFields(
-			{
-				name: ul("common.format").toTitle(),
-				value: `\`${date?.format ?? ul("common.not_set")}\``,
-			},
-			{
-				name: ul("common.cron").toTitle(),
-				value: `\`${date?.cron ?? ul("common.not_set")}\``,
-			},
-			{
-				name: ul("anchor.name").toTitle().replace(/_/g, " "),
-				value: formatDateStart(date?.start, date?.format) ?? ul("common.not_set"),
-			},
-			{
-				name: ul("timezone.name").toTitle(),
-				value: date?.timezone ?? ul("common.not_set"),
-			},
-			{
-				name: ul("common.step").toTitle(),
-				value: date ? `\`${humanizeStep(date.step)}\`` : ul("common.not_set"),
-			},
-			{
-				name: ul("template.compute.name").toTitle().replace(/_/g, " "),
-				value: `\`${date?.computeAtStart ? "✅" : "❌"}\``,
-			}
-		);
-	const example = formatDateStart(date?.start ?? DateTime.now().toISO(), date?.format);
-	const currentValue = date?.currentValue
-		? DateTime.fromISO(date?.currentValue, { zone: date?.timezone }).toFormat(
-				date?.format ?? "f"
-			)
-		: (example ?? ul("common.not_set"));
-	return interaction.reply({
-		embeds: [embed],
-		content: ul("template.currentValue", { ex: currentValue }),
-	});
-}
+import { displayVariables } from "./panel";
 
 function convertStep(step: string | null | number, locale: Djs.Locale) {
 	if (typeof step === "number") return step;
@@ -96,7 +37,7 @@ function getOptions(
 	const start = options.getString(t("anchor.name")) || fallBack?.start;
 	const step = convertStep(options.getString(t("common.step")), locale) || fallBack?.step;
 	const compute =
-		interaction.options.getBoolean(t("template.compute.name")) ||
+		interaction.options.getBoolean(t("template.compute.name")) ??
 		fallBack?.computeAtStart;
 	return { format, timezone, cron, start, step, compute };
 }
@@ -118,12 +59,21 @@ export function set(
 	);
 	if (cron && !isValidCron(cron)) return interaction.reply(ul("error.cron"));
 
-	const formattedStart =
-		DateTime.fromFormat(start as string, format as string, {
-			zone: timezone as string,
-		}).toISO() ?? undefined;
+	const haveSetStart = interaction.options.getString(t("anchor.name"));
+	// Without this option, the start is the saved one, which is already in ISO
+	const formattedStart = haveSetStart
+		? DateTime.fromFormat(haveSetStart, format as string, {
+				zone: timezone as string,
+			}).toISO()
+		: start;
+	if (!formattedStart)
+		return interaction.reply({
+			content: ul("error.invalidAnchorDate", { anchorISO: haveSetStart, format }),
+			flags: Djs.MessageFlags.Ephemeral,
+		});
 	//convert the duration to number
 	const date: Partial<DateT> = {
+		...settings.templates.date,
 		format,
 		timezone,
 		cron,
@@ -132,10 +82,17 @@ export function set(
 		computeAtStart: compute,
 	};
 
-	const haveSetStart = interaction.options.getString(t("anchor.name"));
-	if (haveSetStart && formattedStart) date.currentValue = formattedStart;
+	if (haveSetStart) date.currentValue = formattedStart;
 
 	client.settings.set(interaction.guild.id, date, "templates.date");
+	void logVariable(
+		client,
+		interaction.guild,
+		interaction.user.id,
+		"date",
+		settings.templates.date,
+		date
+	);
 
 	setDate(interaction.guild, client);
 	return interaction.reply(
@@ -162,7 +119,7 @@ export function date(
 		false
 	);
 	if (!format && !timezone && !cron && !start && step == null && compute == null)
-		return display(interaction, settings, ul);
+		return displayVariables(interaction, client);
 
 	return set(client, interaction, settings, ul);
 }
@@ -185,58 +142,4 @@ export function processTemplate(
 		return text.replace(template, dt);
 	}
 	return text;
-}
-
-export function anchorIsoDate(
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction,
-	zone: string,
-	locale: string,
-	date?: DateT
-) {
-	const rawAnchor =
-		interaction.options.getString(t("anchor.name")) ??
-		DateTime.now().setZone(zone).plus({ minutes: 30 }).toISO();
-
-	// 2. try two parses: custom format and ISO
-	const parsedFromFormat =
-		date && rawAnchor
-			? DateTime.fromFormat(rawAnchor, date.format, { zone, locale })
-			: null;
-
-	const parsedFromISO = rawAnchor ? DateTime.fromISO(rawAnchor, { zone }) : null;
-
-	// 3. pick the first valid date
-	const parsed = parsedFromFormat?.isValid
-		? parsedFromFormat
-		: parsedFromISO?.isValid
-			? parsedFromISO
-			: null;
-
-	if (!parsed) {
-		interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.invalidAnchorDate", {
-				anchorISO: rawAnchor,
-				format: date?.format,
-			}),
-		});
-		return;
-	}
-
-	// 4. normalize to YYYY-MM-DD (this is the final anchor)
-	const anchor = parsed.toISODate()!;
-
-	// 5. ensure it's not in the past in this timezone
-	const nowInZone = DateTime.now().setZone(zone);
-	if (parsed < nowInZone) {
-		interaction.reply({
-			flags: Djs.MessageFlags.Ephemeral,
-			content: ul("error.pastAnchorDate", {
-				anchor: parsed.toLocaleString(DateTime.DATETIME_FULL),
-			}),
-		});
-		return;
-	}
-	return anchor;
 }

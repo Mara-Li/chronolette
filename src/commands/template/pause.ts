@@ -1,176 +1,75 @@
 import * as Djs from "discord.js";
-import type { TFunction, TOptions } from "i18next";
+import type { TFunction } from "i18next";
 import type { EClient } from "@/client";
 import { setCount, setDate, setWeather } from "@/cron";
-import { CountJobs, DateJobs, WeatherJobs } from "@/interface/constant";
+import type { Variable } from "@/interface";
+import { COLORS, CountJobs, DateJobs, WeatherJobs } from "@/interface/constant";
 import { t, tFn } from "@/localization";
+import { log, variableName } from "@/logs";
 import { getSettings } from "@/utils";
+import { displayVariables } from "./panel";
 
-type Variable = "date" | "count" | "weather" | "all";
+const CRONS = {
+	date: { jobs: DateJobs, start: setDate },
+	count: { jobs: CountJobs, start: setCount },
+	weather: { jobs: WeatherJobs, start: setWeather },
+};
+
+export function setVariablePaused(
+	client: EClient,
+	guild: Djs.Guild,
+	variable: Variable,
+	paused: boolean,
+	userId: string
+) {
+	const { jobs, start } = CRONS[variable];
+	// Saved first, as a cron doesn't start when its variable is stopped
+	client.settings.set(guild.id, paused, `templates.${variable}.stopped`);
+	if (paused) {
+		jobs.get(guild.id)?.stop();
+		jobs.delete(guild.id);
+	} else start(guild, client);
+	void log(client, guild, userId, (ul) => ({
+		title: ul(paused ? "logs.paused" : "logs.resumed", {
+			variable: variableName(variable, ul),
+		}),
+		color: paused ? COLORS.paused : COLORS.active,
+	}));
+}
 
 export async function pauseTemplateVariable(
 	client: EClient,
 	interaction: Djs.ChatInputCommandInteraction
 ) {
-	const settings = getSettings(client, interaction.guild!, interaction.locale);
-	const { ul } = tFn(interaction.locale, interaction.guild!, settings);
-	const variables = interaction.options.getString(t("template.name")) as Variable | null;
-	if (!variables) return displayStatus(interaction, ul, client);
-	switch (variables) {
-		case "date": {
-			const res = pauseDate(client, interaction, ul);
-			return await interaction.reply({
-				content: res,
-				flags: Djs.MessageFlags.Ephemeral,
-			});
-		}
+	const guild = interaction.guild!;
+	const settings = getSettings(client, guild, interaction.locale);
+	const { ul } = tFn(interaction.locale, guild, settings);
+	const choice = interaction.options.getString(t("template.name")) as
+		| Variable
+		| "all"
+		| null;
+	if (!choice) return displayVariables(interaction, client);
+	const user = interaction.user.id;
 
-		case "count": {
-			const res = pauseCount(client, interaction, ul);
-			return await interaction.reply({
-				content: res,
-				flags: Djs.MessageFlags.Ephemeral,
-			});
-		}
-		case "weather": {
-			const res = pauseWeather(client, interaction, ul);
-			return await interaction.reply({
-				content: res,
-				flags: Djs.MessageFlags.Ephemeral,
-			});
-		}
-		case "all":
-			return await pauseAll(client, interaction, ul);
-		default:
-			return await displayStatus(interaction, ul, client);
-	}
+	const content =
+		choice === "all"
+			? (["date", "count", "weather"] as const)
+					.map((variable) => `- ${toggle(client, guild, variable, ul, user)}`)
+					.join("\n")
+			: toggle(client, guild, choice, ul, user);
+	return interaction.reply({ content, flags: Djs.MessageFlags.Ephemeral });
 }
 
-async function pauseAll(
+function toggle(
 	client: EClient,
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction
-) {
-	const dateRes = pauseDate(client, interaction, ul);
-	const countRes = pauseCount(client, interaction, ul);
-	const weatherRes = pauseWeather(client, interaction, ul);
-	const finalMessage = `- ${dateRes}\n- ${countRes}\n- ${weatherRes}`;
-	return await interaction.reply({
-		content: finalMessage,
-		flags: Djs.MessageFlags.Ephemeral,
-	});
-}
-function pauseDate(
-	client: EClient,
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction
-): string {
-	const settings = getSettings(client, interaction.guild!, interaction.locale);
-	const dateTemplate = settings.templates.date;
-	if (dateTemplate.stopped) {
-		//start it
-		setDate(interaction.guild!, client);
-		client.settings.set(interaction.guild!.id, false, "templates.date.stopped");
-		return ul("template.date.resume");
-	}
-	const job = DateJobs.get(interaction.guild!.id);
-	if (job?.isActive) job.stop();
-	client.settings.set(interaction.guild!.id, true, "templates.date.stopped");
-	return ul("template.date.pause");
-}
-function pauseCount(
-	client: EClient,
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction
-): string {
-	const count = getSettings(client, interaction.guild!, interaction.locale).templates
-		.count;
-	if (count.stopped) {
-		//start it
-		setCount(interaction.guild!, client);
-		client.settings.set(interaction.guild!.id, false, "templates.count.stopped");
-		return ul("template.count.resume");
-	}
-	client.settings.set(interaction.guild!.id, true, "templates.count.stopped");
-	const job = CountJobs.get(interaction.guild!.id);
-	if (job?.isActive) job.stop();
-	return ul("template.count.pause");
-}
-
-function pauseWeather(
-	client: EClient,
-	interaction: Djs.ChatInputCommandInteraction,
-	ul: TFunction
-): string {
-	const weather = getSettings(client, interaction.guild!, interaction.locale).templates
-		.weather;
-	const job = WeatherJobs.get(interaction.guild!.id);
-	if (!weather.cron)
-		return ul("template.weather.not_set", { variable: ul("weather.name") });
-	if (weather.stopped) {
-		//doesn't not start if there are no cron set
-		const settings = getSettings(client, interaction.guild!, interaction.locale);
-
-		//start it
-		//setWeather function is not defined in this context, assuming it's similar to setDate and setCount
-		setWeather(interaction.guild!, client);
-		client.settings.set(interaction.guild!.id, false, "templates.weather.stopped");
-		return ul("template.weather.resume");
-	}
-
-	client.settings.set(interaction.guild!.id, true, "templates.weather.stopped");
-	if (job?.isActive) job.stop();
-	return ul("template.weather.pause");
-}
-
-async function displayStatus(
-	interaction: Djs.ChatInputCommandInteraction,
+	guild: Djs.Guild,
+	variable: Variable,
 	ul: TFunction,
-	client: EClient
+	userId: string
 ) {
-	const dateJob = DateJobs.get(interaction.guild!.id);
-	const countJob = CountJobs.get(interaction.guild!.id);
-	const weatherJob = WeatherJobs.get(interaction.guild!.id);
-
-	const settings = getSettings(client, interaction.guild!, interaction.locale);
-	const { date, count, weather } = settings.templates;
-
-	const dateStatus: string = dateJob
-		? dateJob.isActive
-			? ul("template.pause.enabled")
-			: ul("template.pause.disabled")
-		: ul("template.pause.disabled");
-	const countStatus: string = countJob
-		? countJob.isActive
-			? ul("template.pause.enabled")
-			: ul("template.pause.disabled")
-		: ul("template.pause.disabled");
-	const weatherStatus: string = weatherJob
-		? weatherJob.isActive
-			? ul("template.pause.enabled")
-			: ul("template.pause.disabled")
-		: ul("template.pause.disabled");
-	const cronWeather = weather.cron ? ` (\`${weather.cron}\`)` : "";
-	const vars = {
-		date: {
-			value: dateStatus,
-			cron: date.cron,
-		},
-		count: {
-			value: countStatus,
-			cron: count.cron,
-		},
-		weather: {
-			value: weatherStatus,
-			cron: cronWeather,
-		},
-	};
-	return await interaction.reply({
-		content: ul("template.pause.status.overall", {
-			date: vars.date,
-			count: vars.count,
-			weather: vars.weather,
-		} as unknown as TOptions),
-		flags: Djs.MessageFlags.Ephemeral,
-	});
+	const { cron, stopped } = client.settings.get(guild.id)!.templates[variable];
+	if (variable === "weather" && !cron)
+		return ul("template.weather.not_set", { variable: ul("weather.name") });
+	setVariablePaused(client, guild, variable, !stopped, userId);
+	return ul(`template.${variable}.${stopped ? "resume" : "pause"}`);
 }

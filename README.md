@@ -1,6 +1,6 @@
-# Chronomage — Discord Scheduling Bot (TypeScript)
+# Chronolette — Discord Scheduling Bot (TypeScript)
 
-Chronomage is a Discord bot that helps you plan recurring events, auto-fill event titles/descriptions with dynamic placeholders (date, counters, weather), and manage schedules with a simple slash-command and a guided modal wizard.
+Chronolette is a Discord bot that helps you plan recurring events, auto-fill event titles/descriptions with dynamic placeholders (date, counters, weather), and manage schedules with a simple slash-command and a guided modal wizard.
 
 It is built on discord.js, TypeScript, Enmap (SQLite), Cron jobs, and i18next for localization.
 
@@ -28,7 +28,7 @@ It is built on discord.js, TypeScript, Enmap (SQLite), Cron jobs, and i18next fo
 
 ```cmd
 git clone <your-fork-or-repo-url>
-cd chronomage
+cd chronolette
 pnpm install
 ```
 
@@ -59,7 +59,7 @@ The bot loads commands for all guilds it is in and starts a background job that 
 
 ```cmd
 pnpm build
-pnpm start    REM starts via pm2 as "chronomage"
+pnpm start    REM starts via pm2 as "chronolette"
 ```
 
 Useful pm2 scripts:

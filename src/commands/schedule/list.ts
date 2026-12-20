@@ -1,173 +1,277 @@
-import dedent from "dedent";
 import * as Djs from "discord.js";
-import humanizeDuration from "humanize-duration";
-import type { TFunction } from "i18next";
-import { DateTime } from "luxon";
+import { labelCover } from "@/banners";
+import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
-import type { DateT, Schedule } from "@/interface";
-import { tFn } from "@/localization";
-import { normalizeLocale } from "../../duration";
+import { canManage, panelMessage, replyError } from "@/commands/components";
+import type { ConfigFailure, PanelAction, PanelInteraction } from "@/interface";
+import { COLORS } from "@/interface/constant";
+import { t, tFn } from "@/localization";
+import { log } from "@/logs";
+import { ownEntry } from "@/utils";
+import { deleteSchedule, deleteSchedules, deletionMessage } from "./cancel";
+import {
+	applyConfig,
+	buildConfigModal,
+	configRevision,
+	configValues,
+	parseConfig,
+	readConfigModal,
+	staleEvents,
+} from "./config";
+import { startEdition } from "./create/wizard";
+import { buildEmptyPanel, buildSchedulePanel, panelId, schedulesRevision } from "./panel";
 
-function listUpcomingEventsForSchedule(
-	guildId: string,
-	scheduleId: string,
+/** Actions that only change what is displayed, hence allowed to everyone */
+const NAVIGATION: PanelAction[] = ["select", "show"];
+/** Actions on every schedule, whichever is displayed */
+const ALL: PanelAction[] = ["pauseAll", "resumeAll", "deleteAll", "confirmAll"];
+
+/** Render a schedule, or the first one if it doesn't exist (anymore). */
+function render(
+	interaction: Djs.ChatInputCommandInteraction | PanelInteraction,
 	client: EClient,
-	limit = 5
+	scheduleId: string | null | undefined,
+	isSingle: boolean,
+	confirmDelete?: "one" | "all"
 ) {
-	return listAllUpcomingForSchedule(guildId, scheduleId, client).slice(0, limit);
-}
-
-type Part = { label: string; lines: string[]; upcoming: string[] };
-
-export function listAllUpcomingForSchedule(
-	guildId: string,
-	scheduleId: string,
-	client: EClient
-) {
-	const g = client.settings.get(guildId);
-	if (!g) return [];
-	const now = DateTime.now();
-	return Object.values(g.events)
-		.filter((e) => {
-			if (e.status !== "created" || e.scheduleId !== scheduleId) return false;
-			const eventStart = DateTime.fromISO(e.start.iso, { zone: e.start.zone });
-			return eventStart > now; // Only future events
+	const guild = interaction.guild!;
+	const data = client.settings.get(guild.id);
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const id =
+		scheduleId && data?.schedules?.[scheduleId]
+			? scheduleId
+			: Object.keys(data?.schedules ?? {})[0];
+	if (!data || !id) return panelMessage(buildEmptyPanel(ul));
+	return panelMessage(
+		buildSchedulePanel({
+			data,
+			scheduleId: id,
+			ul,
+			locale,
+			confirmDelete,
+			isSingle,
+			getCover: (label) =>
+				labelCover(guild, data, id, label, ownEntry(data.schedules[id].banners, label)),
 		})
-		.sort((a, b) => a.start.iso.localeCompare(b.start.iso));
-}
-
-function listSchedules(guildId: string, client: EClient) {
-	const g = client.settings.get(guildId);
-	if (!g) return [];
-	return Object.entries(g.schedules).map(([id, s]) => ({ id, s }));
+	);
 }
 
 export async function handleList(
 	interaction: Djs.ChatInputCommandInteraction,
 	client: EClient
 ) {
-	const { ul, locale } = tFn(
-		interaction.locale,
-		interaction.guild!,
-		client.settings.get(interaction.guild!.id)!
-	);
-	await interaction.deferReply();
-	const schedules = listSchedules(interaction.guild!.id, client);
-	const globalSettings = client.settings.get(interaction.guild!.id)?.templates.date;
-	if (!schedules.length) {
-		return interaction.editReply({
-			content: ul("error.noSchedules"),
-		});
+	const data = client.settings.get(interaction.guild!.id);
+	const id = interaction.options.getString(t("common.id"));
+	if (id && !data?.schedules?.[id]) {
+		const { ul } = tFn(interaction.locale, interaction.guild!, data);
+		return replyError(interaction, ul("error.invalidScheduleId", { scheduleId: id }));
 	}
-	const id = interaction.options.getString(ul("common.id"));
-	const parts: Part[] = [];
+	return interaction.reply(render(interaction, client, id, !!id));
+}
 
-	if (id) {
-		const schedule = schedules.find((s) => s.id === id);
-		if (!schedule) {
-			return interaction.editReply({
-				content: ul("error.invalidScheduleId", { scheduleId: id }),
+/** Handle the buttons, the select menu and the modal of the panel */
+export async function handleListComponent(
+	interaction: PanelInteraction,
+	client: EClient
+) {
+	const guild = interaction.guild!;
+	const [, action, scheduleId, scope, revision] = interaction.customId.split(":") as [
+		string,
+		PanelAction,
+		string,
+		string | undefined,
+		string | undefined,
+	];
+	const isSingle = scope === "single";
+	const user = interaction.user.id;
+	const show = (id?: string, confirmDelete?: "one" | "all") =>
+		render(interaction, client, id, isSingle, confirmDelete);
+	const data = client.settings.get(guild.id);
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const ids = Object.keys(data?.schedules ?? {});
+	const index = ids.indexOf(scheduleId);
+
+	if (!NAVIGATION.includes(action)) {
+		if (!(await canManage(interaction, ul))) return;
+		// The panel is outdated
+		if (index === -1 && !ALL.includes(action))
+			return replyError(interaction, ul("error.invalidScheduleId", { scheduleId }));
+	}
+
+	if (interaction.isModalSubmit())
+		return saveConfig(interaction, client, scheduleId, isSingle, revision);
+
+	switch (action) {
+		case "select":
+			if (!interaction.isStringSelectMenu()) return;
+			return interaction.update(show(interaction.values[0]));
+		case "show":
+			return interaction.update(show(scheduleId));
+		case "pause":
+		case "pauseAll":
+			setActive(client, guild, action === "pause" ? [scheduleId] : ids, false, user);
+			return interaction.update(show(scheduleId));
+		case "resume":
+		case "resumeAll":
+			await interaction.deferUpdate();
+			setActive(client, guild, action === "resume" ? [scheduleId] : ids, true, user);
+			try {
+				// create the missing events now instead of waiting for the next check
+				await ensureBufferForGuild(client, guild.id);
+			} finally {
+				await interaction.editReply(show(scheduleId));
+			}
+			return;
+		case "config":
+			return interaction.showModal(
+				buildConfigModal(
+					// Bound to the displayed settings, which the modal changes
+					panelId(
+						"config",
+						scheduleId,
+						isSingle,
+						configRevision(data!.schedules[scheduleId])
+					),
+					configValues(data!.schedules[scheduleId], locale),
+					ul
+				)
+			);
+		case "edit":
+			if (!interaction.isButton()) return;
+			return startEdition(interaction, client, data!.schedules[scheduleId]);
+		case "delete":
+			return interaction.update(show(scheduleId, "one"));
+		case "confirm": {
+			await interaction.deferUpdate();
+			const failed = await remove(guild, scheduleId, client, user);
+			await interaction.editReply(show(ids[index + 1] ?? ids[index - 1]));
+			return interaction.followUp({
+				content: deletionMessage(ul, scheduleId, failed),
+				flags: Djs.MessageFlags.Ephemeral,
 			});
 		}
-		const part = formatMessage(
-			schedule.s,
-			id,
-			ul,
-			locale,
-			interaction,
-			client,
-			globalSettings,
-			true
-		);
-		parts.push(part);
-	} else {
-		for (const { id, s } of schedules) {
-			const part = formatMessage(s, id, ul, locale, interaction, client, globalSettings);
-			parts.push(part);
-		}
-	}
-	const allLines = parts.map((p) => p.lines.join("\n")).join("\n");
-	if (allLines.length >= 1090) {
-		//send in a message each part
-		for (const p of parts) {
-			let finalMessages = p.label ? `- ${p.label}\n  - ` : "  - ";
-			finalMessages += p.lines.join("\n  - ");
-			if (p.upcoming.length > 0) {
-				finalMessages += `\n     - ${p.upcoming.join("\n     - ")}`;
+		case "deleteAll":
+			return interaction.update(show(scheduleId, "all"));
+		case "confirmAll": {
+			// A schedule was added or deleted since the confirmation was displayed
+			if (!data || revision !== schedulesRevision(data)) {
+				await interaction.update(show(scheduleId, "all"));
+				return replyError(interaction, ul("list.deleteAllChanged"));
 			}
-			await interaction.followUp({ content: finalMessages });
+			await interaction.deferUpdate();
+			// Locked once for all: no event is created for the ones left during the deletion
+			let failed = 0;
+			await deleteSchedules(guild, ids, client, async (id, count) => {
+				failed += count;
+				await logDeletion(client, guild, user, id, count);
+			});
+			await interaction.editReply(show());
+			return interaction.followUp({
+				content: failed
+					? `${ul("cancel.allPartial")}\n${ul("cancel.failed", { count: failed })}`
+					: ul("cancel.allSuccess"),
+				flags: Djs.MessageFlags.Ephemeral,
+			});
 		}
-	} else {
-		const message = parts
-			.map((p) => {
-				let msg = p.label ? ` - ${p.label}\n   - ` : "   - ";
-				msg += p.lines.join("\n   - ");
-				if (p.upcoming.length > 0) {
-					msg += `\n     - ${p.upcoming.join("\n     - ")}`;
-				}
-				return msg;
-			})
-			.join("\n\n");
-		return interaction.editReply({ content: id ? dedent(message) : message });
 	}
 }
 
-function formatMessage(
-	s: Schedule,
-	id: string,
-	ul: TFunction,
-	locale: string,
-	interaction: Djs.ChatInputCommandInteraction,
+/** Save the modal of the settings */
+async function saveConfig(
+	interaction: Djs.ModalSubmitInteraction,
 	client: EClient,
-	globalSettings?: DateT,
-	unique?: boolean
+	scheduleId: string,
+	isSingle: boolean,
+	revision?: string
 ) {
-	const formatDate = DateTime.fromISO(s.anchorISO, { zone: s.start.zone }).toFormat(
-		globalSettings?.format ?? "f"
-	);
-	const language = normalizeLocale(locale);
-	const part: Part = { label: "", lines: [], upcoming: [] };
-	part.label = unique ? "" : `**${id}** ${s.active ? "✅" : "❌"}`;
-	part.lines.push(
-		`__${ul("list.labels")}__\n     - ${s.labels.map((l) => `\`${l}\``).join("\n     - ")}`,
-		`__${ul("list.block")}__ \`${humanizeDuration(s.blockMs, { language })}\``,
-		`__${ul("list.len")}__ \`${humanizeDuration(s.lenMs, { language })}\``,
-		`__${ul("list.start")}__ \`${s.start.hhmm} (${s.start.zone})\``,
-		`__${ul("list.anchor")}__ ${formatDate}`,
-		`__${ul("list.location")}__ ${s.locationType === Djs.GuildScheduledEventEntityType.External ? s.location : `<#${s.location}>`}`,
-		`__${ul("list.createdBy")}__ <@${s.createdBy}>`
-	);
-	if (s.description) {
-		const descEntries = Object.entries(s.description);
-		if (descEntries.length > 0) {
-			const descLines = descEntries.map(
-				([lbl, txt]) =>
-					`\`${lbl}\`: \`${txt.slice(0, 100)}${txt.length > 100 ? "…" : ""}\``
+	const guild = interaction.guild!;
+	const data = client.settings.get(guild.id)!;
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	const schedule = data.schedules[scheduleId];
+	// The modal holds the settings it was opened with: applying it would undo the changes
+	// made since by someone else
+	if (revision !== configRevision(schedule))
+		return replyError(interaction, ul("error.outdatedConfig"));
+	const result = parseConfig(readConfigModal(interaction), schedule, ul, locale);
+	if ("error" in result) return replyError(interaction, result.error);
+
+	if (interaction.isFromMessage()) await interaction.deferUpdate();
+	else await interaction.deferReply();
+	let failure: ConfigFailure | undefined;
+	try {
+		// Also without changes, to retry the events that Discord refused to edit
+		if (
+			Object.keys(result.changes).length ||
+			staleEvents(data, scheduleId, schedule).length
+		)
+			failure = await applyConfig(
+				guild,
+				client,
+				scheduleId,
+				result.changes,
+				interaction.user.id,
+				revision
 			);
-			part.lines.push(
-				`__${ul("list.description")}__\n     - ${descLines.join("\n     - ")}`
-			);
-		}
+	} finally {
+		await interaction.editReply(render(interaction, client, scheduleId, isSingle));
 	}
-	if (s.banners) {
-		const bannerBits = Object.entries(s.banners)
-			.map(([lbl, url]) => `[${lbl}](<${url.url}>)`)
-			.join(" | ");
-		if (bannerBits || bannerBits.length > 0) {
-			part.lines.push(`__${ul("list.banners")}__ ${bannerBits}`);
-		}
-	}
-	const upcoming = listUpcomingEventsForSchedule(interaction.guildId!, id, client, 5).map(
-		(ev) => {
-			const ts = Math.floor(
-				DateTime.fromISO(ev.start.iso, { zone: ev.start.zone }).toSeconds()
-			);
-			return `\`${ev.label}\` - <t:${ts}:f>`;
-		}
+	if (failure === "missing")
+		await replyError(interaction, ul("error.invalidScheduleId", { scheduleId }));
+	else if (failure === "outdated")
+		await replyError(interaction, ul("error.outdatedConfig"));
+	else if (typeof failure === "object")
+		await replyError(
+			interaction,
+			ul("error.configNotEdited", { count: failure.notEdited })
+		);
+	else if (failure)
+		await replyError(interaction, ul("error.configNotApplied", { count: failure }));
+}
+
+/** Pause some schedules, which keeps their existing events, or resume them */
+function setActive(
+	client: EClient,
+	guild: Djs.Guild,
+	ids: string[],
+	active: boolean,
+	userId: string
+) {
+	const g = client.settings.get(guild.id);
+	if (!g) return;
+	const changed = ids.filter(
+		(id) => g.schedules[id] && g.schedules[id].active !== active
 	);
-	if (upcoming.length) {
-		part.lines.push(`__${ul("list.upcomingEvents")}__`);
-		for (const u of upcoming) part.upcoming.push(`  ${u}`);
-	}
-	return part;
+	for (const id of changed) g.schedules[id].active = active;
+	client.settings.set(guild.id, g);
+	for (const scheduleId of changed)
+		void log(client, guild, userId, (ul) => ({
+			title: ul(`logs.schedule.${active ? "resumed" : "paused"}`, { scheduleId }),
+			color: active ? COLORS.active : COLORS.paused,
+		}));
+}
+
+/** Delete a schedule, and log it */
+async function remove(
+	guild: Djs.Guild,
+	scheduleId: string,
+	client: EClient,
+	userId: string
+) {
+	const failed = await deleteSchedule(guild, scheduleId, client);
+	if (failed !== undefined) await logDeletion(client, guild, userId, scheduleId, failed);
+	return failed ?? 0;
+}
+
+function logDeletion(
+	client: EClient,
+	guild: Djs.Guild,
+	userId: string,
+	scheduleId: string,
+	failed: number
+) {
+	return log(client, guild, userId, (ul) => ({
+		title: ul("logs.schedule.deleted", { scheduleId }),
+		lines: failed ? [ul("cancel.failed", { count: failed })] : [],
+		color: COLORS.danger,
+	}));
 }

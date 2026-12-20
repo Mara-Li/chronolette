@@ -19,11 +19,6 @@ export function normalizeLocale(discordLocale?: string): keyof typeof LOCALES {
 	return base in LOCALES ? (base as keyof typeof LOCALES) : "en";
 }
 
-function parseWithLocale(input: string, locale: keyof typeof LOCALES): number | null {
-	parse.unit = LOCALES[locale];
-	return parse(input);
-}
-
 export function parseDurationLocalized(input: string, discordLocale?: string): number {
 	const prevUnit = parse.unit;
 	const localeKey = normalizeLocale(discordLocale);
@@ -37,5 +32,15 @@ export function parseDurationLocalized(input: string, discordLocale?: string): n
 		throw new Error(`Invalid duration: "${input}"`);
 	} finally {
 		parse.unit = prevUnit; // restore to avoid affecting other calls
+	}
+}
+
+/** Same as `parseDurationLocalized`, but gives null if the duration is invalid or not positive. */
+export function tryParseDuration(input: string, discordLocale?: string): number | null {
+	try {
+		const ms = parseDurationLocalized(input, discordLocale);
+		return ms > 0 ? ms : null;
+	} catch {
+		return null;
 	}
 }

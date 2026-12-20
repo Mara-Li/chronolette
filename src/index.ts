@@ -4,7 +4,14 @@ import * as Djs from "discord.js";
 import { EClient } from "@/client";
 import "uniformize";
 import pkg from "../package.json" with { type: "json" };
-import { interaction, join, onGuildScheduledEventCreate, onQuit, ready } from "./events";
+import {
+	interaction,
+	join,
+	onGuildScheduledEventCreate,
+	onLogsDelete,
+	onQuit,
+	ready,
+} from "./events";
 import {
 	onChannelCreate,
 	onChannelDelete,
@@ -26,7 +33,8 @@ export const client = new EClient({
 		Djs.Partials.GuildMember,
 		Djs.Partials.User,
 		Djs.Partials.GuildScheduledEvent,
-		Djs.Partials.Channel,
+		// Without it, the deletion of a message sent before the start of the bot is ignored
+		Djs.Partials.Message,
 	],
 });
 
@@ -41,6 +49,7 @@ try {
 	onChannelCreate(client);
 	onChannelUpdate(client);
 	onChannelDelete(client);
+	onLogsDelete(client);
 } catch (error) {
 	console.error(error);
 }

@@ -1,5 +1,65 @@
 import type * as Djs from "discord.js";
+import type { ParseKeys, TFunction } from "i18next";
+import type { VARIABLE_NAMES } from "./constant";
 import type { LimitedMap } from "./limitedMap";
+
+/** Interactions triggered by a component or a modal of the bot */
+export type PanelInteraction =
+	Djs.ButtonInteraction | Djs.StringSelectMenuInteraction | Djs.ModalSubmitInteraction;
+
+export type PanelAction =
+	| "select"
+	| "show"
+	| "pause"
+	| "resume"
+	| "config"
+	| "edit"
+	| "delete"
+	| "confirm"
+	// on every schedule
+	| "pauseAll"
+	| "resumeAll"
+	| "deleteAll"
+	| "confirmAll";
+
+export type WizardAction =
+	| "select"
+	| "modify"
+	| "add"
+	| "remove"
+	| "blocks"
+	| "summary"
+	| "settings"
+	| "startDate"
+	| "ongoing"
+	| "ignore"
+	| "confirm"
+	| "cancel"
+	// modals
+	| "block"
+	| "saveSettings"
+	| "saveStartDate";
+
+export type Variable = "date" | "count" | "weather";
+
+/** Any key of the translation files */
+export type TranslationKey = ParseKeys;
+
+/** Banner downloaded in memory, ready to be sent in the logs */
+export type BannerFile = { label: string; file: Djs.AttachmentBuilder };
+
+/**
+ * A setting that may have changed: its name, its previous value and its new one, compared as
+ * they are, then displayed with `format` if given
+ */
+export type Change = [
+	name: (ul: TFunction) => string,
+	before: unknown,
+	after: unknown,
+	format?: (value: never) => unknown,
+];
+
+export type VariableName = keyof typeof VARIABLE_NAMES;
 
 export type Templates = {
 	date: {
@@ -32,7 +92,7 @@ export type Templates = {
 		};
 		stopped?: boolean;
 	};
-}
+};
 
 export type ChannelT = {
 	id: string;
@@ -58,9 +118,17 @@ export type CountT = Templates["count"];
  */
 type StartSpec = { hhmm: string; zone: string };
 
+/** Attachment of a message of the logs, whose URL can be refreshed by fetching the message */
+export type StoredBanner = {
+	channelId: string;
+	messageId: string;
+	name: string;
+};
+
 export type BannerSpec = {
-	url: string;
+	url: string; // expires after a day
 	contentType: string | null;
+	stored?: StoredBanner;
 };
 
 export type Schedule = {
@@ -71,6 +139,28 @@ export type Schedule = {
 	lenMs: number; // parse-duration
 	anchorISO: string; // YYYY-MM-DD (start of local day)
 	nextBlockIndex: number;
+	/** Index of the block already started whose event still has to be created; `true` in older data */
+	createOngoing?: number | boolean;
+	/**
+	 * Set just before asking Discord for the event of the ongoing block, removed once its row is
+	 * saved: if it is left, the bot stopped in between and the event may exist without a row.
+	 * `name` and `end` find the event; the block is kept as it was asked, as the settings may
+	 * change before it is found.
+	 */
+	ongoingRequest?: {
+		index: number;
+		name: string;
+		end: number;
+		start: { iso: string; zone: string };
+		label: string;
+		lenMs: number;
+		bannerUrl?: string;
+	};
+	/**
+	 * The log of the creation or the edition of the schedule has not been sent yet. `id` tells
+	 * it from the one of a later edition, saved while it was being sent.
+	 */
+	pendingLog?: { id: string; kind: "created" | "edited"; userId: string };
 	active: boolean;
 	createdBy: string;
 	createdAt: number;
@@ -92,6 +182,7 @@ export type EventRow = {
 	descriptionSnapshot?: string; // to keep track of description at creation time
 	locationTypeSnapshot?: Djs.GuildScheduledEventEntityType;
 	bannerHash?: string;
+	bannerUrl?: string; // upload the event cover was made from, to know if it is still the banner
 };
 /*
 	key = `${scheduleId}:${start.iso}`
@@ -106,43 +197,58 @@ export type EventGuildData = {
 		futurMinBlock: number;
 		language?: Djs.Locale;
 		autoRenameChannel?: boolean;
+		logs?: string; // channel of the logs, disabled when unset
 	};
 	templates: Templates;
 	renameChannels?: RenameChannel;
 	textChannels?: ChannelTextT;
 };
 
+/** Part of a schedule edited by the modal of the settings */
+export type ScheduleSettings = Pick<
+	Schedule,
+	"blockMs" | "lenMs" | "start" | "location" | "locationType"
+>;
+
+export type ConfigChanges = Partial<
+	Pick<Schedule, "blockMs" | "lenMs" | "location" | "locationType">
+> & { hhmm?: string; zone?: string };
+
+/**
+ * Why the settings were not applied: the schedule was deleted, its settings changed since
+ * `revision`, or some events could not be deleted (their number). `notEdited`: the settings
+ * were saved, but some events could not be edited on Discord and keep the previous ones.
+ */
+export type ConfigFailure = "missing" | "outdated" | number | { notEdited: number };
+
+/** Raw content of the modal of the settings */
+export type ConfigValues = {
+	block: string;
+	len: string;
+	start: string; // "21:00 Europe/Paris"
+	locationText: string;
+	channel?: { id: string; type: Djs.ChannelType };
+};
+
 export type WizardState = {
 	guildId: string;
 	userId: string;
-	total: number;
-	current: number; // current index (1-based)
-	base: {
-		blocMs: number;
-		startHHMM: string;
-		lenMs: number;
-		anchorISO?: string;
-		zone?: string;
-	};
+	view: "blocks" | "summary";
+	current: number; // displayed block (1-based)
+	zone: string; // used when the settings don't give any
+	settings?: ScheduleSettings; // undefined until valid ones are given
+	draft?: ConfigValues; // last input, kept to be corrected
+	error?: string; // why the draft is invalid
+	anchorISO?: string; // today by default
+	createOngoing?: number; // index of the block already started to create too, as displayed
+	revision?: number; // incremented when the blocks change, to detect the outdated modals
 	labels: string[];
 	descriptions: Record<string, string>;
+	banners: Record<string, BannerSpec>;
 	createdBy: string;
 	startedAt: number;
-	location: string;
-	locationType: Djs.GuildScheduledEventEntityType;
-	banners: Record<string, BannerSpec>;
 	editingScheduleId?: string; // If set, we're editing an existing schedule
-};
-
-export type WizardOptions = {
-	total: number;
-	blocMs: number;
-	startHHMM: string;
-	lenMs: number;
-	anchorISO?: string;
-	zone?: string;
-	location: string;
-	locationType: Djs.GuildScheduledEventEntityType;
+	scheduleId?: string; // id reserved for the schedule created, once a confirmation started
 };
 
 /**

@@ -1,3 +1,9 @@
+/* Docsify v5 native callouts: > [!type] renders as <div class="callout type">.
+   Native types (note, tip, important, warning, caution) and the custom
+   usage / example types used across the docs are styled below.
+   Colors are applied directly (not through --callout-bg), because the
+   core-dark addon resets --callout-bg to unset. */
+
 .theme-dark {
 	--note-bg: #cdeefd;
 	--note-color: #02587f;
@@ -15,17 +21,12 @@
 	--important-color: #8250df;
 	--important-border: #c4c1d5;
 
-	--attention-bg: #fdd9d7;
-	--attention-color: #7f231c;
-	--attention-border: #fcc4c1;
-
 	--example-bg: color-mix(in oklch, var(--color-emerald-500) 24%, transparent);
 	--example-color: var(--color-emerald-100);
 	--example-border: var(--color-emerald-400);
 	--usage-bg: color-mix(in oklch, var(--color-zinc-700) 50%, transparent);
 	--usage-color: var(--color-zinc-400);
 	--usage-border: var(--color-zinc-800);
-	--callout-color: var(--color-slate-300);
 }
 
 .theme-light {
@@ -45,10 +46,6 @@
 	--important-color: #8250df;
 	--important-border: #c4c1d5;
 
-	--attention-bg: #fdd9d7;
-	--attention-color: #7f231c;
-	--attention-border: #fcc4c1;
-
 	--example-bg: var(--color-emerald-100);
 	--example-color: var(--color-emerald-900);
 	--example-border: var(--color-emerald-400);
@@ -56,118 +53,61 @@
 	--usage-bg: var(--color-zinc-200);
 	--usage-color: var(--color-zinc-600);
 	--usage-border: var(--color-zinc-400);
-
-	--callout-color: var(--color-slate-900);
 }
 
-.alert.flat.note {
-	background-color: var(--note-bg) !important;
-	color: var(--note-color) !important;
-	border-color: var(--note-border) !important;
-	--callout-bg: var(--note-bg);
-	--callout-fg: var(--note-color);
-	--callout-border: var(--note-border);
-	--callout-color: var(--note-color);
+.markdown-section .callout {
+	background-color: var(--callout-bg-flat, transparent) !important;
+	color: var(--callout-text-flat, inherit) !important;
+	border-color: var(--callout-border-flat, currentColor) !important;
 }
 
-.alert.flat.tip {
-	background-color: var(--tip-bg) !important;
-	color: var(--tip-color) !important;
-	border-color: var(--tip-border) !important;
-	--callout-bg: var(--tip-bg);
-	--callout-fg: var(--tip-color);
-	--callout-border: var(--tip-border);
-	--callout-color: var(--tip-color);
+.markdown-section .callout.note {
+	--callout-bg-flat: var(--note-bg);
+	--callout-text-flat: var(--note-color);
+	--callout-border-flat: var(--note-border);
 }
 
-.alert.flat.warning {
-	background-color: var(--warning-bg) !important;
-	color: var(--warning-color) !important;
-	border-color: var(--warning-border) !important;
-	--callout-bg: var(--warning-bg);
-	--callout-fg: var(--warning-color);
-	--callout-border: var(--warning-border);
-	--callout-color: var(--warning-color);
+.markdown-section .callout.tip {
+	--callout-bg-flat: var(--tip-bg);
+	--callout-text-flat: var(--tip-color);
+	--callout-border-flat: var(--tip-border);
 }
 
-.alert.flat.important {
-	background-color: var(--important-bg) !important;
-	color: var(--important-color) !important;
-	border-color: var(--important-border) !important;
-	--callout-bg: var(--important-bg);
-	--callout-fg: var(--important-color);
-	--callout-border: var(--important-border);
-	--callout-color: var(--important-color);
+.markdown-section .callout.warning,
+.markdown-section .callout.caution {
+	--callout-bg-flat: var(--warning-bg);
+	--callout-text-flat: var(--warning-color);
+	--callout-border-flat: var(--warning-border);
 }
 
-.alert.flat.attention {
-	background-color: var(--attention-bg) !important;
-	color: var(--attention-color) !important;
-	border-color: var(--attention-border) !important;
-	--callout-bg: var(--attention-bg);
-	--callout-fg: var(--attention-color);
-	--callout-border: var(--attention-border);
-	--callout-color: var(--attention-color);
+.markdown-section .callout.important {
+	--callout-bg-flat: var(--important-bg);
+	--callout-text-flat: var(--important-color);
+	--callout-border-flat: var(--important-border);
 }
 
-.alert.flat.example-alert {
-	background-color: var(--example-bg) !important;
-	color: var(--example-color) !important;
-	border-color: var(--example-border) !important;
-	--callout-bg: var(--example-bg);
-	--callout-fg: var(--example-color);
-	--callout-border: var(--example-border);
-	--callout-color: var(--example-color);
+.markdown-section .callout.example {
+	--callout-bg-flat: var(--example-bg);
+	--callout-text-flat: var(--example-color);
+	--callout-border-flat: var(--example-border);
 }
 
-.alert.flat.usage-alert {
-	background-color: var(--usage-bg) !important;
-	color: var(--usage-color) !important;
-	border-color: var(--usage-border) !important;
-	--callout-bg: var(--usage-bg);
-	--callout-fg: var(--usage-color);
-	--callout-border: var(--usage-border);
-	--callout-color: var(--usage-color);
+.markdown-section .callout.usage {
+	--callout-bg-flat: var(--usage-bg);
+	--callout-text-flat: var(--usage-color);
+	--callout-border-flat: var(--usage-border);
 }
 
-.usage-alert .title {
-	color: var(--usage-color);
+/* Inline code inside callouts */
+.markdown-section .callout code {
+	background-color: transparent;
+	color: inherit;
+	border: 1px solid currentColor;
+	margin-left: 0.5em;
 }
 
-.alert.flat pre {
+.markdown-section .callout pre {
 	background-color: transparent;
 	border: 0;
 	box-shadow: none;
-}
-
-.alert.flat pre>code {
-	border-radius: 5px;
-	margin: 0;
-	padding: 0 0.5em;
-}
-
-
-.markdown-section .alert {
-	--callout-code-color: var(--callout-fg, var(--code-callout-color));
-	--callout-code-bg: var(--code-callout-bg);
-	--callout-code-border: var(--code-callout-border);
-}
-
-.theme-dark .markdown-section .alert {
-	--callout-code-color: var(--callout-color);
-	--callout-code-bg: color-mix(in oklch, var(--callout-bg, var(--code-bg)) 84%, var(--callout-color));
-	--callout-code-border: color-mix(in oklch, var(--callout-bg, var(--code-bg)) 50%, var(--callout-color));
-}
-
-.theme-light .markdown-section .alert {
-	--callout-code-color: var(--callout-color);
-	--callout-code-bg: color-mix(in oklch, var(--callout-bg, var(--code-bg)) 86%, var(--callout-color));
-	--callout-code-border: color-mix(in oklch, var(--callout-bg, var(--code-bg)) 50%, var(--callout-color));
-}
-
-.markdown-section .alert code {
-	background-color: var(--callout-code-bg);
-	color: var(--callout-code-color);
-	border: 1px solid var(--callout-code-border);
-	margin-left: 0.5em;
 }

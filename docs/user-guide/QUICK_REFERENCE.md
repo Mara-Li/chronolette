@@ -1,15 +1,11 @@
 # Quick Reference
-Essential Chronomage commands and syntax at a glance.
+Essential Chronolette commands and syntax at a glance.
 
 ## [Schedule](commands/schedule.md)
 > [!example]
-> - `/schedule create count:3 bloc:2d start_time:21:00 len:2h location_elsewhere:Online`
-> - `/schedule list`
-> - `/schedule pause id:your-schedule-id`
-> - `/schedule cancel id:your-schedule-id`
-> - `/schedule cancel id:all`
-> - `/schedule edit config id:your-schedule-id start_time:20:00`
-> - `/schedule edit blocs id:your-schedule-id count:3`
+> - `/schedule create bloc:2d start_time:21:00 len:2h location_elsewhere:Online`
+> - `/schedule manage`
+> - `/schedule manage id:your-schedule-id`, then **Pause**, **Settings**, **Edit blocs** or **Delete**
 
 ---
 
@@ -117,14 +113,15 @@ Channel templates use `§date§`, `§count§`, `§weather-emoji§`, `§weather-s
 ---
 
 ## Schedule parameters
+Every option is optional: the missing settings are asked in a modal.
+
 | Parameter | Required | Type | Example |
 |-----------|----------|------|---------|
-| `count` | ✅ | Number (1–20) | `3` |
-| `bloc` | ✅ | Duration | `2d` |
-| `start_time` | ✅ | HH:MM | `21:00` |
-| `len` | ✅ | Duration | `2h` |
-| `location_elsewhere` | One of these | Text | `Online` |
-| `location_channel` | One of these | Channel | `#stage` |
+| `bloc` | ❌ | Duration | `2d` |
+| `start_time` | ❌ | HH:MM | `21:00` |
+| `len` | ❌ | Duration | `2h` |
+| `location_elsewhere` | ❌ | Text | `Online` |
+| `location_channel` | ❌ | Channel | `#stage` |
 | `start_date` | ❌ | Date | `2025-10-25` |
 | `timezone` | ❌ | IANA | `Europe/Paris` |
 
@@ -144,7 +141,7 @@ Channel templates use `§date§`, `§count§`, `§weather-emoji§`, `§weather-s
 ## Examples
 ### Weekly game night
 > [!example]
-> `/schedule create count:3 bloc:1w start_time:20:00 len:3h location_elsewhere:Discord timezone:America/New_York`
+> `/schedule create bloc:1w start_time:20:00 len:3h location_elsewhere:Discord timezone:America/New_York`
 
 Labels:
 1. `🎮 Game Night - Mario Kart`
@@ -154,20 +151,20 @@ Labels:
 ### Daily show with episode counter
 > [!example]
 > `/variables config count start_number:1 step:1`
-> `/schedule create count:1 bloc:1d start_time:21:00 len:1h location_elsewhere:Twitch`
+> `/schedule create bloc:1d start_time:21:00 len:1h location_elsewhere:Twitch`
 
 Label: `Daily Show - Episode {{count}}`
 
 ### Weekly meeting with date
 > [!example]
 > `/variables config date format:yyyy-LL-dd timezone:America/New_York`
-> `/schedule create count:1 bloc:1w start_time:14:00 len:1h location_channel:#meetings`
+> `/schedule create bloc:1w start_time:14:00 len:1h location_channel:#meetings`
 
 Label: `Weekly Team Meeting - {{date}}`
 
 ### Weather-based event
 > [!example]
 > `/variables config weather location:London compute_at_start:true`
-> `/schedule create count:1 bloc:1d start_time:08:00 len:30m location_elsewhere:Park`
+> `/schedule create bloc:1d start_time:08:00 len:30m location_elsewhere:Park`
 
 Description: `Morning walk! Today's weather: {{weather:long}}`
