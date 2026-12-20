@@ -11,13 +11,17 @@ import {
 	truncate,
 } from "@/commands/components";
 import { scheduleLabels, scheduleSettings } from "@/commands/schedule/panel";
-import type { ScheduleSettings, WizardAction, WizardId, WizardState } from "@/interface";
 import {
 	BANNER_EXTENSIONS,
 	COLORS,
 	MAX_BLOCKS,
+	type ScheduleSettings,
 	WIZARD_PREFIX,
-} from "@/interface/constant";
+	type WizardAction,
+	type WizardId,
+	type WizardState,
+} from "@/interface";
+
 import { ownEntry } from "@/utils";
 
 export function wizardId(

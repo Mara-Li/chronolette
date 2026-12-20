@@ -17,15 +17,15 @@ import {
 } from "@/commands/schedule/config";
 import { createSchedule, newScheduleId } from "@/commands/schedule/create";
 import { deleteFutureEvents } from "@/commands/schedule/events";
-import type {
-	CommittedWizard,
-	ConfigValues,
-	PanelInteraction,
-	Schedule,
-	WizardAction,
-	WizardState,
+import {
+	COLORS,
+	type CommittedWizard,
+	type ConfigValues,MAX_BLOCKS,
+	type PanelInteraction,
+	type Schedule,WIZARD_LIFETIME,
+	type WizardAction,
+	type WizardState,wizardKey
 } from "@/interface";
-import { COLORS, MAX_BLOCKS, WIZARD_LIFETIME, wizardKey } from "@/interface/constant";
 import { tFn } from "@/localization";
 import { downloadBanners, publishPending, reservePublication } from "@/logs";
 import { getUploadedBanner, ownEntry, updateGuild, withGuildLock } from "@/utils";

@@ -4,21 +4,19 @@ import type { TFunction } from "i18next";
 import { DateTime } from "luxon";
 import { bannerGallery, button, buttonRow, text, truncate } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type {
-	DisplayedSettings,
-	EventGuildData,
-	EventRow,
-	PanelAction,
-	PanelOptions,
-	Schedule,
-} from "@/interface";
 import {
 	COLORS,
+	type DisplayedSettings,
+	type EventGuildData,
+	type EventRow,
 	MAX_LABELS_LENGTH,
 	MAX_SELECT_OPTIONS,
 	MAX_UPCOMING,
 	PANEL_PREFIX,
-} from "@/interface/constant";
+	type PanelAction,
+	type PanelOptions,
+	type Schedule,
+} from "@/interface";
 import { fingerprint, ownEntry } from "@/utils";
 
 export function panelId(

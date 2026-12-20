@@ -1,4 +1,4 @@
-import "../../discord_ext.js";
+import "@/discord_ext";
 import * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import { handleCreate } from "@/commands/schedule/create";
