@@ -237,6 +237,7 @@
 		},
 		"clear": {
 			"confirm": "Clear the whole list? Nothing will be drawn until you add entries or import the prefab list.",
+			"outdated": "The list changed since the confirmation was displayed: check it and clear it again if needed.",
 			"success": "The list was cleared."
 		},
 		"delete": {

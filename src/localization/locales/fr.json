@@ -237,6 +237,7 @@
 		},
 		"clear": {
 			"confirm": "Vider toute la liste ? Rien ne sera tiré tant que tu n'auras pas ajouté d'entrées ou importé la liste préfabriquée.",
+			"outdated": "La liste a changé depuis l'affichage de la confirmation : vérifie-la et vide-la à nouveau si besoin.",
 			"success": "La liste a été vidée."
 		},
 		"delete": {

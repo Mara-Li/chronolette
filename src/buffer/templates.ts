@@ -87,6 +87,9 @@ export async function processWeather(
 		weatherInfoText = context.weather;
 	} else if (isRandomMode(weather)) {
 		weatherInfoText = drawGuildWeather(client, guild, weather, ln(lang));
+		// With a cron, the first draw is kept until the cron draws again
+		if (weather.cron && weatherInfoText)
+			client.settings.set(guild.id, weatherInfoText, "templates.weather.currentValue");
 	} else {
 		const wyd = new WeatherDescribe({
 			lang: locale as "fr" | "en",
@@ -100,15 +103,10 @@ export async function processWeather(
 		};
 	}
 	if (context && weatherInfoText) context.weather = weatherInfoText;
-	text = text.replace(
-		weatherTemplate.emoji,
-		weatherInfoText ? weatherInfoText.emoji : ""
-	);
-	text = text.replace(
-		weatherTemplate.short,
-		weatherInfoText ? weatherInfoText.short : ""
-	);
-	text = text.replace(weatherTemplate.long, weatherInfoText ? weatherInfoText.long : "");
+	// Callbacks: a custom weather text is inserted as is, even with `$&` or `$$`
+	text = text.replace(weatherTemplate.emoji, () => weatherInfoText?.emoji ?? "");
+	text = text.replace(weatherTemplate.short, () => weatherInfoText?.short ?? "");
+	text = text.replace(weatherTemplate.long, () => weatherInfoText?.long ?? "");
 
 	return text;
 }

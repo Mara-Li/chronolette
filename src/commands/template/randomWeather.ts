@@ -27,10 +27,13 @@ import {
 import { tFn } from "@/localization";
 import { log } from "@/logs";
 import { activePool, drawWeather, mergePools, presetPool } from "@/randomWeather";
-import { getSettings } from "@/utils";
+import { fingerprint, getSettings } from "@/utils";
 
 /**
- * Custom ids: `randomWeather:<action>`, and `randomWeather:save:<index|new>` for the modal.
+ * Custom ids: `randomWeather:<action>`, `randomWeather:<edit|delete>:<revision>` for the selects,
+ * and `randomWeather:save:<new|index:revision>` for the modal.
+ * The revision is the fingerprint of the list the panel was built from: an action sent from an
+ * outdated panel is refused, as its indexes may point to other entries.
  */
 const id = (action: RandomWeatherAction, extra?: string | number) =>
 	extra === undefined
@@ -116,6 +119,7 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 	);
 
 	if (pool.length > 0) {
+		const revision = fingerprint(pool);
 		const options = () =>
 			pool.map((entry, i) =>
 				new Djs.StringSelectMenuOptionBuilder()
@@ -126,13 +130,13 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 		container.addActionRowComponents(
 			new Djs.ActionRowBuilder<Djs.StringSelectMenuBuilder>().addComponents(
 				new Djs.StringSelectMenuBuilder()
-					.setCustomId(id("edit"))
+					.setCustomId(id("edit", revision))
 					.setPlaceholder(ul("randomWeather.select.edit"))
 					.addOptions(options())
 			),
 			new Djs.ActionRowBuilder<Djs.StringSelectMenuBuilder>().addComponents(
 				new Djs.StringSelectMenuBuilder()
-					.setCustomId(id("delete"))
+					.setCustomId(id("delete", revision))
 					.setPlaceholder(ul("randomWeather.select.delete"))
 					.setMinValues(1)
 					.setMaxValues(pool.length)
@@ -150,11 +154,11 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 	return [container];
 }
 
-function buildConfirmClear(ul: TFunction) {
+function buildConfirmClear(ul: TFunction, revision: string) {
 	return [
 		notice(ul("randomWeather.clear.confirm"), COLORS.danger).addActionRowComponents(
 			buttonRow(
-				button(id("confirmClear"), ul("randomWeather.button.clear")).setStyle(
+				button(id("confirmClear", revision), ul("randomWeather.button.clear")).setStyle(
 					Djs.ButtonStyle.Danger
 				),
 				button(id("back"), ul("common.cancel"))
@@ -163,7 +167,12 @@ function buildConfirmClear(ul: TFunction) {
 	];
 }
 
-function buildModal(ul: TFunction, index?: number, entry?: RandomWeatherEntry) {
+function buildModal(
+	ul: TFunction,
+	index?: number,
+	entry?: RandomWeatherEntry,
+	revision?: string
+) {
 	const field = (
 		key: keyof typeof RANDOM_WEATHER_LIMITS,
 		style: Djs.TextInputStyle,
@@ -186,7 +195,7 @@ function buildModal(ul: TFunction, index?: number, entry?: RandomWeatherEntry) {
 	};
 
 	return new Djs.ModalBuilder()
-		.setCustomId(id("save", index ?? "new"))
+		.setCustomId(id("save", index === undefined ? "new" : `${index}:${revision}`))
 		.setTitle(
 			index === undefined
 				? ul("randomWeather.modal.addTitle")
@@ -229,9 +238,10 @@ export async function handleRandomWeather(
 
 	const weather = data.templates.weather;
 	const pool = weather.pool ?? [];
-	const [, action, extra] = interaction.customId.split(":") as [
+	const [, action, extra, revision] = interaction.customId.split(":") as [
 		string,
 		RandomWeatherAction,
+		string?,
 		string?,
 	];
 	const userId = interaction.user.id;
@@ -247,15 +257,18 @@ export async function handleRandomWeather(
 
 	if (interaction.isModalSubmit()) {
 		if (action !== "save") return;
-		return saveEntry(interaction, client, weather, ul, extra, update);
+		return saveEntry(interaction, client, weather, ul, extra, revision, update);
 	}
 
 	if (interaction.isStringSelectMenu()) {
+		// The panel is outdated: its indexes may point to other entries
+		if (extra !== fingerprint(pool))
+			return update(weather, ul("randomWeather.error.notFound"));
 		const indexes = interaction.values.map(Number).filter((i) => pool[i] !== undefined);
 		if (action === "edit") {
 			const index = indexes[0];
 			if (index === undefined) return update(weather);
-			return interaction.showModal(buildModal(ul, index, pool[index]));
+			return interaction.showModal(buildModal(ul, index, pool[index], extra));
 		}
 		if (action === "delete") {
 			const newPool = pool.filter((_, i) => !indexes.includes(i));
@@ -321,8 +334,13 @@ export async function handleRandomWeather(
 			);
 		}
 		case "clear":
-			return interaction.update(panelMessage(buildConfirmClear(ul)));
+			return interaction.update(
+				panelMessage(buildConfirmClear(ul, fingerprint(weather.pool)))
+			);
 		case "confirmClear":
+			// The list changed since the confirmation was displayed: show it again before clearing
+			if (extra !== fingerprint(weather.pool))
+				return update(weather, ul("randomWeather.clear.outdated"));
 			savePool(client, guild.id, []);
 			logPool(client, guild, userId, (l) => l("randomWeather.clear.success"));
 			return update({ ...weather, pool: [] }, ul("randomWeather.clear.success"));
@@ -337,6 +355,7 @@ async function saveEntry(
 	weather: WeatherT,
 	ul: TFunction,
 	target: string | undefined,
+	revision: string | undefined,
 	update: (w: WeatherT, info?: string) => Promise<unknown>
 ) {
 	const guild = interaction.guild!;
@@ -369,7 +388,12 @@ async function saveEntry(
 		message = (l) => l("randomWeather.add.success", { short });
 	} else {
 		const index = Number(target);
-		if (!Number.isInteger(index) || pool[index] === undefined)
+		// The list changed since the modal was opened: the index may point to another entry
+		if (
+			!Number.isInteger(index) ||
+			pool[index] === undefined ||
+			revision !== fingerprint(saved)
+		)
 			return replyError(interaction, ul("randomWeather.error.notFound"));
 		const before = pool[index]!.short;
 		pool[index] = entry;
