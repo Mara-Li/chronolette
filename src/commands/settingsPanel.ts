@@ -12,7 +12,13 @@ import {
 	text,
 } from "@/commands/components";
 import type { Change, EventGuildData, PanelInteraction } from "@/interface";
-import { COLORS, DEFAULT_ZONE, LANGUAGES, MAX_BUFFER, SETTINGS_PREFIX } from "@/interface/constant";
+import {
+	COLORS,
+	DEFAULT_ZONE,
+	LANGUAGES,
+	MAX_BUFFER,
+	SETTINGS_PREFIX,
+} from "@/interface/constant";
 import { tFn } from "@/localization";
 import { code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";

@@ -5,14 +5,15 @@ import type { EClient } from "@/client";
 import * as count from "@/commands/template/count";
 import * as date from "@/commands/template/date";
 import * as weather from "@/commands/template/weather";
-import type { Schedule, TemplateContext } from "@/interface";
 import {
 	DAY_MS,
 	HOUR_MS,
 	MINUTE_MS,
 	ONGOING_DELAY,
+	type Schedule,
 	TEMPLATES,
-} from "@/interface/constant";
+	type TemplateContext,
+} from "@/interface";
 
 /** Time displayed by the clock of the zone, counted as if there were no time change */
 function wallClock(date: DateTime) {

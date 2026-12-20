@@ -50,7 +50,7 @@ export async function processTemplateChannels(
 			if (!text) return { channelId, ok: false, reason: "no-text" };
 
 			const channel = guild.channels.cache.get(channelId);
-			if (!channel || !channel.isTextBased())
+			if (!channel?.isTextBased())
 				return { channelId, ok: false, reason: "missing-or-not-text" };
 
 			await channel.send({ content: text });

@@ -1,7 +1,14 @@
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
-import type { BannerSpec, CountT, EventGuildData, Templates } from "@/interface";
-import { BANNER_TYPES, DEFAULT_ZONE, MAX_DECIMALS } from "./interfaces/constant";
+import {
+	BANNER_TYPES,
+	type BannerSpec,
+	type CountT,
+	DEFAULT_ZONE,
+	type EventGuildData,
+	MAX_DECIMALS,
+	type Templates,
+} from "@/interface";
 
 export function defaultTemplate(): Templates {
 	return {

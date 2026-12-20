@@ -5,17 +5,19 @@ import { labelCover, readBanner } from "@/banners";
 import type { EClient } from "@/client";
 import { replyError } from "@/commands/components";
 import { deleteDiscordEvent } from "@/commands/schedule/events";
-import type {
-	CreatedEvent,
-	EventGuildData,
-	EventKey,
-	EventRow,
-	Schedule,
-	TemplateContext,
+import {
+	type CreatedEvent,
+	type EventGuildData,
+	type EventKey,
+	type EventRow,
+	eventKey,
+	FUTURE_MIN_BLOCKS,
+	type Schedule,
+	TEMPLATES,
+	type TemplateContext,
 } from "@/interface";
 import { publishPending } from "@/logs";
 import { ownEntry, updateGuild, withGuildLock } from "@/utils";
-import { eventKey, FUTURE_MIN_BLOCKS, TEMPLATES } from "../interfaces/constant";
 import { blockStartAt, labelAt, ongoingBlock, processTemplate } from "./utils";
 
 /**
