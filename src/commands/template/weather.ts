@@ -57,24 +57,25 @@ async function set(
 			timezone: client.settings.get(interaction.guild.id)?.settings?.zone,
 		});
 		const weatherText = await wyd.byCity(weather.location);
-		// Only the fields of the command are written: the pause and the value computed by the
-		// cron may have changed during the lookup
+		// Read again after the lookup: what the command doesn't set keeps its current value, as
+		// another manager may have changed it meanwhile, like removing the cron or pausing it
 		const live = client.settings.get(interaction.guild.id)?.templates?.weather;
 		const saved: WeatherT = {
 			...live,
-			location: weather.location,
-			computeAtStart: weather.computeAtStart,
-			cron: weather.cron,
+			location: location || live?.location || weather.location,
+			computeAtStart: computeAtStart ?? live?.computeAtStart ?? weather.computeAtStart,
+			cron: cron ? weather.cron : live?.cron,
 		};
-		if (!weather.currentValue) delete saved.currentValue;
+		// The cached value is only kept for the city it was computed for
+		if (cron === "/" || saved.location !== live?.location) delete saved.currentValue;
 		client.settings.set(interaction.guild.id, saved, "templates.weather");
 		void logVariable(
 			client,
 			interaction.guild,
 			interaction.user.id,
 			"weather",
-			oldSettings,
-			weather
+			live,
+			saved
 		);
 		if (cron) setWeather(interaction.guild, client);
 		if (weatherText.current) return interaction.reply(ul("common.success"));

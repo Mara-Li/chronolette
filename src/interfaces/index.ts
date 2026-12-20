@@ -157,6 +157,7 @@ export type WizardState = {
 	createdBy: string;
 	startedAt: number;
 	editingScheduleId?: string; // If set, we're editing an existing schedule
+	scheduleId?: string; // id reserved for the schedule created, once a confirmation started
 };
 
 /**

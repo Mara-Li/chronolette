@@ -21,6 +21,14 @@ const DEFAULT_BLOCK = 86400000;
 const DEFAULT_LENGTH = 7200000;
 const DEFAULT_START = "21:00";
 
+/** Id of a new schedule, unused in the guild */
+export function newScheduleId(g: EventGuildData) {
+	let id: string;
+	do id = humanId({ separator: "-", capitalize: false });
+	while (g.schedules?.[id]);
+	return id;
+}
+
 export function createSchedule(
 	g: EventGuildData,
 	args: {
@@ -29,13 +37,14 @@ export function createSchedule(
 		anchorISO?: string; // "YYYY-MM-DD"
 		createOngoing?: number; // index of the block already started to create too
 		createdBy: string;
+		scheduleId?: string; // reserved beforehand
 	}
 ) {
 	const { labels, settings, createdBy } = args;
 	const { blockMs, start } = settings;
 	const anchorISO = args.anchorISO ?? DateTime.now().setZone(start.zone).toISODate()!;
 
-	const scheduleId = humanId({ separator: "-", capitalize: false });
+	const scheduleId = args.scheduleId ?? newScheduleId(g);
 	const s: Schedule = {
 		...settings,
 		scheduleId,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventGuildData } from "../src/interfaces";
-import { flatten, ids } from "./helpers";
+import { flatten, ids, ul } from "./helpers";
 
 vi.mock("enmap", () => ({ default: class {} }));
 const ensureBufferForGuild = vi.fn();
@@ -123,10 +123,24 @@ describe("/schedule manage", () => {
 	});
 
 	it("refuses the members without permission", async () => {
-		const { click, data, deleted } = setup(false);
+		// A valid confirmation, displayed to someone allowed, with the same cycles
+		const confirm = confirmAllId(
+			shown((await setup().click("schedule:deleteAll:a")).update)
+		);
+		const { click, data, deleted, reply } = setup(false);
 		await click("schedule:pauseAll:a");
-		await click("schedule:confirmAll:a:all:x");
+		await click(confirm);
 		expect(active(data())).toEqual([true, false]);
+		expect(deleted).toEqual([]);
+		expect(reply).toHaveBeenCalledTimes(2);
+		for (const [message] of reply.mock.calls)
+			expect(message.content).toBe(ul("error.missingPermission"));
+	});
+
+	it("doesn't delete the cycles added since the confirmation was displayed", async () => {
+		const { click, deleted } = setup();
+		const confirm = confirmAllId(shown((await click("schedule:deleteAll:a")).update));
+		await click(confirm.replace(/:[^:]+$/, ":outdated"));
 		expect(deleted).toEqual([]);
 	});
 });

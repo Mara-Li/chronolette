@@ -84,9 +84,10 @@ async function fillBuffer(client: EClient, guildId: string) {
 				continue;
 			}
 
-			// if it's already in the events (even if from a previous run), do not recreate it
-			if (events[eventKey(scheduleId, start.toISO()!)]) {
-				futureCount++;
+			// if it's already in the events (even if from a previous run), do not recreate it;
+			// it is already part of the count made above
+			const key = eventKey(scheduleId, start.toISO()!);
+			if (events[key]) {
 				k++;
 				continue;
 			}
@@ -94,8 +95,12 @@ async function fillBuffer(client: EClient, guildId: string) {
 			// The schedule may have been paused or deleted while the previous event was created
 			if (!client.settings.get(guildId)?.schedules?.[scheduleId]?.active) break;
 			const created = await createBlockEvent(client, guild, live, s, k);
-			// Saved at once: a failure of the next one must not forget it
-			if (created) saveEvent(client, guildId, created);
+			// Saved at once: a failure of the next one must not forget it. Also kept in the
+			// local rows, as two blocks can start at the same time around a time change
+			if (created) {
+				saveEvent(client, guildId, created);
+				events[created.key] = created.row;
+			}
 
 			futureCount++; // we just added a future event
 			k++; // move to the next block

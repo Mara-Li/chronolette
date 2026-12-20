@@ -305,6 +305,18 @@ describe("formatting of the logs", () => {
 		expect(code("a`b")).toBe("``a`b``");
 		expect(code("`a`")).toBe("`` `a` ``");
 		expect(code("plain")).toBe("`plain`");
+		expect(code(" a ")).toBe("`  a  `");
+		expect(code(" a ")).not.toBe(code("a"));
+	});
+
+	it("compares the values before formatting them", async () => {
+		const { guild, client, sent } = setup("logs");
+		await logChanges(client, guild, "1", () => "Title", [[() => "same", "a", "a", code]]);
+		expect(sent).toHaveLength(0);
+		await logChanges(client, guild, "1", () => "Title", [
+			[() => "x", "`a`", "'a'", code],
+		]);
+		expect(sent).toHaveLength(1);
 	});
 
 	it("splits the long contents", () => {

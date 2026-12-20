@@ -450,6 +450,6 @@ function logChannelTemplate(
 		interaction.guild!,
 		interaction.user.id,
 		(ul) => ul(`logs.${kind}`),
-		[[() => `<#${channelId}>`, code(before), code(after ?? undefined)]]
+		[[() => `<#${channelId}>`, before, after ?? undefined, code]]
 	);
 }

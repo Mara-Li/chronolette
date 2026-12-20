@@ -234,8 +234,16 @@ export function saveStoredBanners(
 	});
 }
 
-/** A setting that may have changed: its name, its previous value and its new one */
-export type Change = [name: (ul: TFunction) => string, before: unknown, after: unknown];
+/**
+ * A setting that may have changed: its name, its previous value and its new one, compared as
+ * they are, then displayed with `format` if given
+ */
+export type Change = [
+	name: (ul: TFunction) => string,
+	before: unknown,
+	after: unknown,
+	format?: (value: never) => unknown,
+];
 
 function display(value: unknown, ul: TFunction) {
 	if (value === undefined || value === null || value === "") return ul("common.not_set");
@@ -255,13 +263,14 @@ export async function logChanges(
 	if (!changed.length) return;
 	await log(client, guild, userId, (ul) => ({
 		title: title(ul),
-		lines: changed.map(([name, before, after]) =>
-			ul("logs.change", {
+		lines: changed.map(([name, before, after, format]) => {
+			const shown = (value: unknown) => (format ? format(value as never) : value);
+			return ul("logs.change", {
 				name: name(ul),
-				before: display(before, ul),
-				after: display(after, ul),
-			})
-		),
+				before: display(shown(before), ul),
+				after: display(shown(after), ul),
+			});
+		}),
 	}));
 }
 
@@ -276,8 +285,9 @@ export const code = (value?: string | number) => {
 	const raw = String(value);
 	const longest = Math.max(0, ...(raw.match(/`+/g) ?? []).map((run) => run.length));
 	const delimiter = "`".repeat(longest + 1);
-	// A backtick against the delimiter would lengthen it
-	const pad = longest && (raw.startsWith("`") || raw.endsWith("`")) ? " " : "";
+	// One space is removed on each side of a code span that has one on both: padding keeps the
+	// spaces of the value, and keeps a backtick against the delimiter from lengthening it
+	const pad = /^[\s`]|[\s`]$/.test(raw) ? " " : "";
 	return `${delimiter}${pad}${raw}${pad}${delimiter}`;
 };
 
@@ -308,13 +318,17 @@ export function logVariable<T extends object>(
 			const value = (o?: object) => (o as Record<string, unknown> | undefined)?.[field];
 			return [() => field, value(before), value(after)];
 		})
-		// Compared before formatting them
-		.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object" && a !== b)
-		.map(([name, a, b]) => [
-			name,
-			typeof a === "boolean" ? a : code(a as string),
-			typeof b === "boolean" ? b : code(b as string),
-		]);
+		.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object")
+		// Compared as they are, then formatted
+		.map(
+			([name, a, b]): Change => [
+				name,
+				a,
+				b,
+				(v: string | number | boolean | undefined) =>
+					typeof v === "boolean" ? v : code(v),
+			]
+		);
 	return logChanges(
 		client,
 		guild,

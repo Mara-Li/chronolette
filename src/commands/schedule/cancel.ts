@@ -11,33 +11,52 @@ import { deleteDiscordEvent } from "./events";
  * @returns The number of events still on Discord, or undefined if there is no such schedule
  */
 export function deleteSchedule(guild: Djs.Guild, scheduleId: string, client: EClient) {
+	return withGuildLock(guild.id, () => deleteLocked(guild, scheduleId, client));
+}
+
+/**
+ * Delete several schedules at once: the buffer can't create events for the ones left while
+ * the others are deleted.
+ * @param onDeleted Called after each deletion, with its result
+ */
+export function deleteSchedules(
+	guild: Djs.Guild,
+	ids: string[],
+	client: EClient,
+	onDeleted: (scheduleId: string, failed: number) => Promise<unknown>
+) {
 	return withGuildLock(guild.id, async () => {
-		const g = client.settings.get(guild.id);
-		if (!g?.schedules?.[scheduleId]) return;
-		let failed = 0;
-		const deleted: EventKey[] = [];
-
-		for (const [key, event] of Object.entries(g.events ?? {}) as [
-			EventKey,
-			(typeof g.events)[EventKey],
-		][]) {
-			// Only touch events that belong to the targeted scheduleId
-			if (event.scheduleId !== scheduleId) continue;
-			// If the event was created on Discord, delete only that one
-			if (
-				event.discordEventId &&
-				!(await deleteDiscordEvent(guild, event.discordEventId))
-			)
-				failed++;
-			else deleted.push(key);
+		for (const id of ids) {
+			const failed = await deleteLocked(guild, id, client);
+			if (failed !== undefined) await onDeleted(id, failed);
 		}
-
-		updateGuild(client, guild.id, (data) => {
-			delete data.schedules[scheduleId];
-			for (const key of deleted) delete data.events[key];
-		});
-		return failed;
 	});
+}
+
+/** Same as `deleteSchedule`, once the lock of the guild is held */
+async function deleteLocked(guild: Djs.Guild, scheduleId: string, client: EClient) {
+	const g = client.settings.get(guild.id);
+	if (!g?.schedules?.[scheduleId]) return;
+	let failed = 0;
+	const deleted: EventKey[] = [];
+
+	for (const [key, event] of Object.entries(g.events ?? {}) as [
+		EventKey,
+		(typeof g.events)[EventKey],
+	][]) {
+		// Only touch events that belong to the targeted scheduleId
+		if (event.scheduleId !== scheduleId) continue;
+		// If the event was created on Discord, delete only that one
+		if (event.discordEventId && !(await deleteDiscordEvent(guild, event.discordEventId)))
+			failed++;
+		else deleted.push(key);
+	}
+
+	updateGuild(client, guild.id, (data) => {
+		delete data.schedules[scheduleId];
+		for (const key of deleted) delete data.events[key];
+	});
+	return failed;
 }
 
 /** Result of the deletion of a schedule, with the events that could not be deleted */

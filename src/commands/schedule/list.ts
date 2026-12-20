@@ -12,10 +12,11 @@ import {
 import { t, tFn } from "@/localization";
 import { log } from "@/logs";
 import { ownEntry } from "@/utils";
-import { deleteSchedule, deletionMessage } from "./cancel";
+import { deleteSchedule, deleteSchedules, deletionMessage } from "./cancel";
 import {
 	applyConfig,
 	buildConfigModal,
+	type ConfigFailure,
 	configRevision,
 	configValues,
 	parseConfig,
@@ -168,10 +169,12 @@ export async function handleListComponent(
 				return replyError(interaction, ul("list.deleteAllChanged"));
 			}
 			await interaction.deferUpdate();
-			// The deletion may be long: no event must be created meanwhile
-			setActive(client, guild, ids, false, user);
+			// Locked once for all: no event is created for the ones left during the deletion
 			let failed = 0;
-			for (const id of ids) failed += await remove(guild, id, client, user);
+			await deleteSchedules(guild, ids, client, async (id, count) => {
+				failed += count;
+				await logDeletion(client, guild, user, id, count);
+			});
 			await interaction.editReply(show());
 			return interaction.followUp({
 				content: failed
@@ -204,21 +207,26 @@ async function saveConfig(
 
 	if (interaction.isFromMessage()) await interaction.deferUpdate();
 	else await interaction.deferReply();
-	let failed = 0;
+	let failure: ConfigFailure | undefined;
 	try {
 		if (Object.keys(result.changes).length)
-			failed = await applyConfig(
+			failure = await applyConfig(
 				guild,
 				client,
 				scheduleId,
 				result.changes,
-				interaction.user.id
+				interaction.user.id,
+				revision
 			);
 	} finally {
 		await interaction.editReply(render(interaction, client, scheduleId, isSingle));
 	}
-	if (failed)
-		await replyError(interaction, ul("error.configNotApplied", { count: failed }));
+	if (failure === "missing")
+		await replyError(interaction, ul("error.invalidScheduleId", { scheduleId }));
+	else if (failure === "outdated")
+		await replyError(interaction, ul("error.outdatedConfig"));
+	else if (failure)
+		await replyError(interaction, ul("error.configNotApplied", { count: failure }));
 }
 
 /** Pause some schedules, which keeps their existing events, or resume them */
@@ -251,11 +259,20 @@ async function remove(
 	userId: string
 ) {
 	const failed = await deleteSchedule(guild, scheduleId, client);
-	if (failed !== undefined)
-		await log(client, guild, userId, (ul) => ({
-			title: ul("logs.schedule.deleted", { scheduleId }),
-			lines: failed ? [ul("cancel.failed", { count: failed })] : [],
-			color: COLORS.danger,
-		}));
+	if (failed !== undefined) await logDeletion(client, guild, userId, scheduleId, failed);
 	return failed ?? 0;
+}
+
+function logDeletion(
+	client: EClient,
+	guild: Djs.Guild,
+	userId: string,
+	scheduleId: string,
+	failed: number
+) {
+	return log(client, guild, userId, (ul) => ({
+		title: ul("logs.schedule.deleted", { scheduleId }),
+		lines: failed ? [ul("cancel.failed", { count: failed })] : [],
+		color: COLORS.danger,
+	}));
 }

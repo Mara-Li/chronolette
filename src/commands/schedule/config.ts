@@ -239,48 +239,62 @@ export function configRevision(s: ScheduleSettings) {
 }
 
 /**
+ * Why the settings were not applied: the schedule was deleted, its settings changed since
+ * `revision`, or some events could not be deleted (their number)
+ */
+export type ConfigFailure = "missing" | "outdated" | number;
+
+/**
  * Save the new settings of a schedule, and apply them to its future events.
  * Slow: the interaction must have been deferred.
- * @returns The number of events that could not be deleted, in which case nothing is changed
+ * @param revision `configRevision` of the settings the changes were made from
+ * @returns Why nothing was changed, or undefined once applied
  */
 export async function applyConfig(
 	guild: Djs.Guild,
 	client: EClient,
 	scheduleId: string,
 	changes: ConfigChanges,
-	userId: string
+	userId: string,
+	revision?: string
 ) {
-	const failed = await withGuildLock(guild.id, async () => {
-		const g = client.settings.get(guild.id);
-		const old = g?.schedules?.[scheduleId];
-		if (!g || !old) return 0;
-		const s: Schedule = { ...old, ...mergeConfig(old, changes) };
-		// The dates of the events depend on these values: they must be recreated
-		const recreate = !!(changes.hhmm || changes.zone || changes.blockMs);
+	const failure = await withGuildLock(
+		guild.id,
+		async (): Promise<ConfigFailure | undefined> => {
+			const g = client.settings.get(guild.id);
+			const old = g?.schedules?.[scheduleId];
+			if (!g || !old) return "missing";
+			// Checked again once locked: another edit may have been applied while this one waited
+			if (revision !== undefined && revision !== configRevision(old)) return "outdated";
+			const s: Schedule = { ...old, ...mergeConfig(old, changes) };
+			// The dates of the events depend on these values: they must be recreated
+			const recreate = !!(changes.hhmm || changes.zone || changes.blockMs);
 
-		// Downloaded before deleting the events, as their covers are the best copies of the banners
-		const files = await downloadBanners(client, guild, s, (label) =>
-			labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label))
-		);
-		if (recreate) {
-			const failed = await deleteFutureEvents(client, guild, scheduleId);
-			// They would be duplicated by the new ones: the user has to try again
-			if (failed) return failed;
-		} else await updateFutureEvents(client, guild, scheduleId, changes);
+			// Downloaded before deleting the events, as their covers are the best copies of the banners
+			const files = await downloadBanners(client, guild, s, (label) =>
+				labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label))
+			);
+			if (recreate) {
+				const failed = await deleteFutureEvents(client, guild, scheduleId);
+				// They would be duplicated by the new ones: the user has to try again
+				if (failed) return failed;
+			} else await updateFutureEvents(client, guild, scheduleId, changes);
 
-		updateGuild(client, guild.id, (data) => {
-			const live = data.schedules[scheduleId];
-			if (!live) return;
-			Object.assign(live, mergeConfig(live, changes));
-			// Only the recreated events start again from the beginning
-			if (recreate) live.nextBlockIndex = 0;
-		});
-		const banners = await logSchedule(client, guild, s, userId, "configured", files);
-		saveStoredBanners(client, guild.id, scheduleId, banners);
-		return 0;
-	});
-	if (!failed) await ensureBufferForGuild(client, guild.id);
-	return failed;
+			updateGuild(client, guild.id, (data) => {
+				const live = data.schedules[scheduleId];
+				if (!live) return;
+				Object.assign(live, mergeConfig(live, changes));
+				// Only the recreated events start again from the beginning
+				if (recreate) live.nextBlockIndex = 0;
+			});
+			const banners = await logSchedule(client, guild, s, userId, "configured", files);
+			saveStoredBanners(client, guild.id, scheduleId, banners);
+		}
+	);
+	// Also after a refused deletion, to create again the events that were deleted
+	if (failure === undefined || typeof failure === "number")
+		await ensureBufferForGuild(client, guild.id);
+	return failure;
 }
 
 async function updateFutureEvents(

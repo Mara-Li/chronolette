@@ -92,7 +92,8 @@ describe("current block", () => {
 				new Date(e.scheduledStartTime).toISOString(),
 				new Date(e.scheduledEndTime).toISOString(),
 			]);
-		return { run, events, create };
+		const change = (fn: (data: typeof saved) => void) => fn(saved);
+		return { run, events, create, change };
 	}
 
 	const day = ["Day", "2026-12-19T21:01:00.000Z", "2026-12-22T10:59:00.000Z"];
@@ -121,6 +122,21 @@ describe("current block", () => {
 		await expect(run()).rejects.toThrow("Discord");
 		await run();
 		expect(events().map(([name]) => name)).toEqual(["Day", "Night", "Night", "Day"]);
+	});
+
+	it("counts the existing events only once", async () => {
+		const { run, events, create, change } = setup(cycle());
+		await run();
+		// The last event is gone, and the pointer went back before the first one
+		change((data) => {
+			const rows = data.events as Record<string, { label: string }>;
+			const last = Object.keys(rows).find((key) => key.includes("2026-12-26"))!;
+			delete rows[last];
+			(data.schedules.id as Schedule).nextBlockIndex = 0;
+		});
+		create.mockClear();
+		await run();
+		expect(events()).toEqual([nextDay]);
 	});
 
 	it("is not created when another block was approved", async () => {

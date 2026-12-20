@@ -71,3 +71,44 @@ describe("deletion", () => {
 		expect(deletionMessage(ul, "a", 2)).toContain("**2** évènements n'ont pas pu");
 	});
 });
+
+describe("deletion of the future events", async () => {
+	const { deleteFutureEvents } = await import("../src/commands/schedule/events");
+
+	it("keeps the refused ones, and lets the buffer create again the others", async () => {
+		const start = (day: number) => ({
+			iso: `2099-01-0${day}T21:00:00.000+01:00`,
+			zone: "Europe/Paris",
+		});
+		const row = (id: string, day: number) => ({
+			scheduleId: "a",
+			discordEventId: id,
+			status: "created",
+			start: start(day),
+		});
+		const data = {
+			schedules: {
+				a: {
+					anchorISO: "2026-01-01",
+					blockMs: 86400000,
+					start: { hhmm: "21:00", zone: "Europe/Paris" },
+					nextBlockIndex: 100000,
+				},
+			},
+			events: { "a:1": row("1", 1), "a:2": row("2", 2) },
+		};
+		const guild = {
+			id: "test",
+			scheduledEvents: {
+				delete: async (id: string) => {
+					if (id === "2") throw apiError(RESTJSONErrorCodes.MissingPermissions);
+				},
+			},
+		};
+		const client = { settings: { get: () => data, set: vi.fn() } };
+		vi.spyOn(console, "error").mockReturnValue(undefined);
+		expect(await deleteFutureEvents(client as never, guild as never, "a")).toBe(1);
+		expect(Object.keys(data.events)).toEqual(["a:2"]);
+		expect(data.schedules.a.nextBlockIndex).toBeLessThan(100000);
+	});
+});
