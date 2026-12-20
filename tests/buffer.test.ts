@@ -179,6 +179,14 @@ describe("time changes", () => {
 		expect(ongoingBlock(quarter, now)?.index).toBe(4);
 	});
 
+	it("finds the current block at once, even with very short blocks", () => {
+		const s = { ...quarter, anchorISO: "2026-01-01", blockMs: 10, lenMs: 3600000 };
+		const now = DateTime.fromISO("2026-12-20T12:00:00", { zone: "Europe/Paris" });
+		const begin = performance.now();
+		expect(ongoingBlock(s, now)?.start.toMillis()).toBe(now.toMillis());
+		expect(performance.now() - begin).toBeLessThan(100);
+	});
+
 	it("doesn't skip the current block when the clock goes back", () => {
 		const s = { ...quarter, anchorISO: "2027-10-30", blockMs: 30 * 60000 };
 		// 02:40 for the second time, an hour after the first one

@@ -70,6 +70,7 @@
 		"step": "Nombre à ajouter à la variable"
 	},
 	"error": {
+		"blockTooShort": "L'intervalle entre deux blocs doit être d'au moins une minute, pas « {{lenStr}} ».",
 		"blocksNotApplied_one": "⚠️ **{{count}}** évènement à venir n'a pas pu être supprimé : les blocs n'ont pas été modifiés. Vérifiez les permissions du bot, puis confirmez à nouveau.",
 		"blocksNotApplied_other": "⚠️ **{{count}}** évènements à venir n'ont pas pu être supprimés : les blocs n'ont pas été modifiés. Vérifiez les permissions du bot, puis confirmez à nouveau.",
 		"configNotApplied_one": "⚠️ **{{count}}** évènement à venir n'a pas pu être supprimé : les paramètres n'ont pas été modifiés. Vérifiez les permissions du bot, puis réessayez.",

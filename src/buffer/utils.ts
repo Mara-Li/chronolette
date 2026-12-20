@@ -59,6 +59,13 @@ function blockStartAt(
 	});
 }
 
+/** Time on the clock of the zone at which the block starts, before any time change moves it */
+function blockWallClock(s: Pick<Schedule, "anchorISO" | "blockMs" | "start">, i: number) {
+	const [hh, mm] = s.start.hhmm.split(":").map(Number);
+	const day = DateTime.fromISO(s.anchorISO, { zone: "utc" }).startOf("day").toMillis();
+	return day + ((hh ?? 0) * 60 + (mm ?? 0)) * MINUTE_MS + s.blockMs * i;
+}
+
 /**
  * Last block started, if it is not over yet. `start` is its theoretical start, and
  * `eventStart` the one to give to Discord.
@@ -68,21 +75,15 @@ function ongoingBlock(
 	now = DateTime.now()
 ) {
 	// The time skipped when the clock goes forward moves the blocks inside it to the next
-	// hour: there, a block can start after the next one. Every start up to an hour ahead is
-	// looked at, so a block already started is not hidden by a later one still to come.
-	const horizon = now.plus({ milliseconds: HOUR_MS });
+	// hour: there, a block can start after the next one. Their time on the clock before that
+	// move always grows: the search starts from the last block whose time on the clock is
+	// past, and goes back to the first one already started, at most an hour before.
+	const last = Math.floor(
+		(wallClock(now.setZone(s.start.zone)) - blockWallClock(s, 0)) / s.blockMs
+	);
+	const first = Math.max(0, last - Math.ceil(HOUR_MS / s.blockMs));
 	let index: number | undefined;
-	for (
-		let i = computeInitialBlockIndex(
-			s.anchorISO,
-			s.blockMs,
-			s.start.zone,
-			s.start.hhmm,
-			now
-		);
-		blockStartAt(s, i) <= horizon;
-		i++
-	)
+	for (let i = last; i >= first && index === undefined; i--)
 		if (blockStartAt(s, i) <= now) index = i;
 	if (index === undefined) return;
 	const start = blockStartAt(s, index);

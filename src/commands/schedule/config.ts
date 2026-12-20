@@ -21,6 +21,8 @@ export type ConfigChanges = Partial<
 > & { hhmm?: string; zone?: string };
 
 export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Shortest interval between two blocks: the blocks are looked for one by one */
+export const MIN_BLOCK_MS = 60 * 1000;
 
 /**
  * Duration as symbols ("2d 12h"), which `tryParseDuration` reads back in every language.
@@ -137,6 +139,8 @@ export function parseConfig(
 		if (isValid && value === editableDuration(s[key], locale)) continue;
 		const ms = tryParseDuration(value, locale);
 		if (!ms) return { error: ul("error.invalidLength", { lenStr: value }) };
+		if (key === "blockMs" && ms < MIN_BLOCK_MS)
+			return { error: ul("error.blockTooShort", { lenStr: value }) };
 		if (ms !== s[key]) changes[key] = ms;
 	}
 

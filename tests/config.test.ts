@@ -57,6 +57,13 @@ describe("config of a schedule", () => {
 		});
 	});
 
+	it("refuses the blocks shorter than a minute", () => {
+		expect(parse({ block: "30s" })).toEqual({
+			error: ul("error.blockTooShort", { lenStr: "30s" }),
+		});
+		expect(parse({ block: "90s" })).toEqual({ changes: { blockMs: 90000 } });
+	});
+
 	it("refuses an invalid duration when there was none before", () => {
 		const empty = { ...schedule, blockMs: Number.NaN };
 		expect(parse({ block: editableDuration(Number.NaN, "fr") }, empty)).toHaveProperty(

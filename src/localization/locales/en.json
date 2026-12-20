@@ -70,6 +70,7 @@
 		"step": "How much to add to the variable"
 	},
 	"error": {
+		"blockTooShort": "The interval between two blocs must be at least one minute, not “{{lenStr}}”.",
 		"blocksNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
 		"blocksNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
 		"configNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
