@@ -6,6 +6,7 @@ import { setCount } from "@/cron";
 import type { CountT, EventGuildData } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
+import { logVariable } from "@/logs";
 import { defaultTemplate, getSettings } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -48,6 +49,7 @@ function set(
 	const temp = defaultTemplate();
 
 	const template = settings?.templates ?? temp;
+	const before = { ...template.count };
 
 	const { start, step, cron, decimal, compute } = getOptions(
 		interaction,
@@ -67,6 +69,14 @@ function set(
 	if (!isValidCron(template.count.cron)) return interaction.reply(ul("error.cron"));
 
 	client.settings.set(interaction.guild.id, settings!);
+	void logVariable(
+		client,
+		interaction.guild,
+		interaction.user.id,
+		"count",
+		before,
+		template.count
+	);
 	setCount(interaction.guild, client);
 	return interaction.reply(ul("common.success"));
 }

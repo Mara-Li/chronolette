@@ -33,6 +33,21 @@ Enables automatic renaming of channels configured via `/variables channel rename
 > `/settings autorename_channel [?switch]`
 > - **`switch`** : Boolean to enable/disable
 
+### Logs
+Sends a message in a channel each time the configuration changes, with who made the change and when:
+- creation and edition of a cycle (its settings, its blocs and its banners);
+- pause, resumption and deletion of a cycle;
+- changes of the variables and of the channel templates;
+- changes of the bot settings.
+> [!usage]
+> `/settings logs [?channel]`
+> - **`channel`** — Text channel of the logs. Without channel, the logs are disabled.
+
+The bot needs the **View Channel**, **Send Messages**, **Attach Files** and **Read Message History** permissions in this channel.
+
+> [!IMPORTANT]
+> The banners are attached to the log messages of the cycles. Discord makes the images sent in the wizard expire after 24 hours: these messages are the copy the bot uses to create the next events. **Don't delete them**, or the banners will be lost once there is no event left to take them from. The bot never saves the images on its server.
+
 ---
 
 > [!TIP]
@@ -46,6 +61,7 @@ Enables automatic renaming of channels configured via `/variables channel rename
 > /settings timezone:Europe/Paris
 > /settings future_min_blocks:3
 > /settings autorename_channel:true
+> /settings logs channel:#chronolette-logs
 > ```
 
 > [!IMPORTANT]

@@ -1,6 +1,7 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import { DateTime, IANAZone } from "luxon";
+import { labelCover } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import { normalizeLocale, tryParseDuration } from "@/duration";
@@ -10,6 +11,7 @@ import type {
 	Schedule,
 	ScheduleSettings,
 } from "@/interface";
+import { logSchedule } from "@/logs";
 import { deleteFutureEvents, futureEvents } from "./events";
 
 export type ConfigChanges = Partial<
@@ -222,12 +224,17 @@ export async function applyConfig(
 	guild: Djs.Guild,
 	client: EClient,
 	scheduleId: string,
-	changes: ConfigChanges
+	changes: ConfigChanges,
+	userId: string
 ) {
 	const g = client.settings.get(guild.id)!;
 	const s = g.schedules[scheduleId];
 	Object.assign(s, mergeConfig(s, changes));
 	s.nextBlockIndex = 0;
+	// Logged before deleting the events, as their covers are the best copies of the banners
+	s.banners = await logSchedule(client, guild, s, userId, "configured", (label) =>
+		labelCover(guild, g, scheduleId, label)
+	);
 
 	// The dates of the events depend on these values: they must be recreated
 	if (changes.hhmm || changes.zone || changes.blockMs) {

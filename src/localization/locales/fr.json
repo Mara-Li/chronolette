@@ -109,6 +109,14 @@
       "name": "langue",
       "set": "Le bot est maintenance configuré en {{lang}}."
     },
+    "logs": {
+      "channel": "Channel des logs (vide pour désactiver)",
+      "description": "Channel où les changements sont journalisés ; laisser vide pour désactiver les logs",
+      "disabled": "Les logs sont désactivés.",
+      "missingPermissions": "J'ai besoin de ces permissions dans <#{{channel}}> : {{permissions}}.",
+      "name": "logs",
+      "set": "Les changements seront journalisés dans <#{{channel}}>."
+    },
     "minFuturBlock": {
       "description": "Ajustez le nombre d'événements qui seront créés à chaque cycle.",
       "name": "taille_buffer",
@@ -117,6 +125,7 @@
     "panel": {
       "buffer": "Évènements créés à l'avance",
       "language": "Langue",
+      "logs": "Channel des logs",
       "rename": "Renommage automatique des channels",
       "timezone": "Fuseau horaire par défaut",
       "title": "Paramètres du bot"
@@ -164,6 +173,25 @@
       "description": "Définir l'emplacement d'un salon (stage ou vocal)",
       "name": "localisation_salon"
     }
+  },
+  "logs": {
+    "by": "Par {{user}} · {{date}}",
+    "change": "**{{name}}** : {{before}} → {{after}}",
+    "noBanners": "-# Configurez un channel de logs avec `/settings logs` pour conserver les bannières au-delà de 24 heures.",
+    "paused": "Variable **{{variable}}** mise en pause",
+    "rename": "Renommage de channel modifié",
+    "resumed": "Variable **{{variable}}** relancée",
+    "schedule": {
+      "configured": "Paramètres du cycle `{{scheduleId}}` modifiés",
+      "created": "Cycle `{{scheduleId}}` créé",
+      "deleted": "Cycle `{{scheduleId}}` supprimé",
+      "edited": "Blocs du cycle `{{scheduleId}}` modifiés",
+      "paused": "Cycle `{{scheduleId}}` mis en pause",
+      "resumed": "Cycle `{{scheduleId}}` relancé"
+    },
+    "send": "Message de channel modifié",
+    "settings": "Paramètres du bot modifiés",
+    "variable": "Variable **{{variable}}** modifiée"
   },
   "modals": {
     "canceled": "Assistant annulé, rien n'a été modifié.",

@@ -120,7 +120,7 @@ async function createBlockEvent(
 		? await processTemplate(rawDescription, client, guild)
 		: undefined;
 	const image = await readBanner(
-		guild.id,
+		guild,
 		s.banners?.[label],
 		labelCover(guild, g, scheduleId, label)
 	);

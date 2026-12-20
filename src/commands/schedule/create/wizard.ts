@@ -1,5 +1,6 @@
 import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
+import { labelCover } from "@/banners";
 import { createEvent } from "@/buffer";
 import type { EClient } from "@/client";
 import {
@@ -23,6 +24,7 @@ import { deleteFutureEvents } from "@/commands/schedule/events";
 import type { ConfigValues, Schedule, WizardState } from "@/interface";
 import { wizardKey } from "@/interface/constant";
 import { tFn } from "@/localization";
+import { logSchedule } from "@/logs";
 import { getUploadedBanner } from "@/utils";
 import {
 	buildBlockModal,
@@ -306,46 +308,64 @@ async function confirmWizard(
 		banners: pickLabels(state.banners, labels),
 	};
 	const g = client.settings.get(guild.id)!;
-	let scheduleId: string;
+	let schedule: Schedule;
 
 	if (editingScheduleId) {
-		scheduleId = editingScheduleId;
-		const schedule = g.schedules[scheduleId];
-		if (!schedule) {
+		const old = g.schedules[editingScheduleId];
+		if (!old) {
 			await interaction.editReply(
 				panelMessage([
-					notice(ul("error.invalidScheduleId", { scheduleId }), COLORS.danger),
+					notice(
+						ul("error.invalidScheduleId", { scheduleId: editingScheduleId }),
+						COLORS.danger
+					),
 				])
 			);
 			return;
 		}
 		// The wizard only changes the blocks: the settings may have been edited meanwhile
-		g.schedules[scheduleId] = {
-			...schedule,
+		schedule = {
+			...old,
 			...content,
 			labels,
 			nextBlockIndex: 0, // Reset to recreate events
 		};
-		await deleteFutureEvents(guild, g, scheduleId);
 	} else {
-		const result = createSchedule(g, {
+		schedule = createSchedule(g, {
 			labels,
 			settings,
 			anchorISO: state.anchorISO,
 			createOngoing: state.createOngoing,
 			createdBy: state.createdBy,
-		});
-		scheduleId = result.scheduleId;
-		Object.assign(result.schedule, content);
+		}).schedule;
+		Object.assign(schedule, content);
 	}
+	const { scheduleId } = schedule;
+	// Logged before deleting the events, as their covers are the best copies of the banners
+	schedule.banners = await logSchedule(
+		client,
+		guild,
+		schedule,
+		interaction.user.id,
+		editingScheduleId ? "edited" : "created",
+		(label) => labelCover(guild, g, scheduleId, label)
+	);
+	g.schedules[scheduleId] = schedule;
+	if (editingScheduleId) await deleteFutureEvents(guild, g, scheduleId);
 	client.settings.set(guild.id, g);
 
 	await interaction.editReply(
 		panelMessage([
 			notice(
-				editingScheduleId
-					? ul("modals.scheduleEvent.edited", { scheduleId })
-					: ul("modals.scheduleEvent.completedQuick", { scheduleId }),
+				[
+					editingScheduleId
+						? ul("modals.scheduleEvent.edited", { scheduleId })
+						: ul("modals.scheduleEvent.completedQuick", { scheduleId }),
+					// Without a copy in the logs, the banners can be lost after a day
+					...(Object.keys(content.banners).length && !g.settings?.logs
+						? [ul("logs.noBanners")]
+						: []),
+				].join("\n"),
 				COLORS.active
 			),
 		])

@@ -16,6 +16,7 @@ import {
 import type { EventGuildData } from "@/interface";
 import { DEFAULT_ZONE } from "@/interface/constant";
 import { tFn } from "@/localization";
+import { type Change, code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";
 
 /** Prefix of every component of the panel: `settings:<action>` */
@@ -39,7 +40,7 @@ export function buildSettingsPanel(data: EventGuildData, ul: TFunction, locale: 
 		.addTextDisplayComponents(
 			text(`## ${ul("globalSettings.panel.title")}`),
 			text(
-				`**${ul("globalSettings.panel.timezone")}**\n\`${zone(data)}\`\n\n**${ul("globalSettings.panel.buffer")}**\n${bufferSize(data)}`
+				`**${ul("globalSettings.panel.timezone")}**\n\`${zone(data)}\`\n\n**${ul("globalSettings.panel.buffer")}**\n${bufferSize(data)}\n\n**${ul("globalSettings.panel.logs")}**\n${data.settings?.logs ? `<#${data.settings.logs}>` : ul("common.not_set")}`
 			)
 		)
 		.addActionRowComponents(
@@ -113,6 +114,8 @@ export async function handleSettings(interaction: PanelInteraction, client: ECli
 	if (!(await canManage(interaction, ul))) return;
 
 	const [, action] = interaction.customId.split(":");
+	const before = data.settings;
+	const changes: Change[] = [];
 	if (interaction.isModalSubmit()) {
 		const tz = interaction.fields.getTextInputValue("zone").trim();
 		const buffer = Number(interaction.fields.getTextInputValue("buffer"));
@@ -122,18 +125,37 @@ export async function handleSettings(interaction: PanelInteraction, client: ECli
 			return replyError(interaction, ul("error.invalidBuffer", { max: MAX_BUFFER }));
 		client.settings.set(guild.id, tz, "settings.zone");
 		client.settings.set(guild.id, buffer, "settings.futurMinBlock");
-		if (!interaction.isFromMessage()) return;
-	} else if (interaction.isStringSelectMenu()) {
-		client.settings.set(
-			guild.id,
-			interaction.values[0] as Djs.Locale,
-			"settings.language"
+		changes.push(
+			[(ul) => ul("globalSettings.panel.timezone"), code(zone(data)), code(tz)],
+			[(ul) => ul("globalSettings.panel.buffer"), bufferSize(data), buffer]
 		);
+	} else if (interaction.isStringSelectMenu()) {
+		const language = interaction.values[0] as Djs.Locale;
+		client.settings.set(guild.id, language, "settings.language");
+		changes.push([
+			(ul) => ul("globalSettings.panel.language"),
+			before?.language,
+			language,
+		]);
 	} else if (action === "edit") {
 		return interaction.showModal(buildSettingsModal(data, ul));
 	} else {
-		client.settings.set(guild.id, action === "renameOn", "settings.autoRenameChannel");
+		const rename = action === "renameOn";
+		client.settings.set(guild.id, rename, "settings.autoRenameChannel");
+		changes.push([
+			(ul) => ul("globalSettings.panel.rename"),
+			!!before?.autoRenameChannel,
+			rename,
+		]);
 	}
+	void logChanges(
+		client,
+		guild,
+		interaction.user.id,
+		(ul) => ul("logs.settings"),
+		changes
+	);
+	if (interaction.isModalSubmit() && !interaction.isFromMessage()) return;
 
 	// Read again: the language may have changed
 	const updated = client.settings.get(guild.id)!;

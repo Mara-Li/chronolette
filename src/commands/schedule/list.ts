@@ -3,12 +3,14 @@ import { labelCover } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import {
+	COLORS,
 	canManage,
 	type PanelInteraction,
 	panelMessage,
 	replyError,
 } from "@/commands/components";
 import { t, tFn } from "@/localization";
+import { log } from "@/logs";
 import { deleteSchedule, deletionMessage } from "./cancel";
 import {
 	applyConfig,
@@ -80,6 +82,7 @@ export async function handleListComponent(
 		string | undefined,
 	];
 	const isSingle = scope === "single";
+	const user = interaction.user.id;
 	const show = (id?: string, confirmDelete?: "one" | "all") =>
 		render(interaction, client, id, isSingle, confirmDelete);
 	const data = client.settings.get(guild.id);
@@ -105,12 +108,12 @@ export async function handleListComponent(
 			return interaction.update(show(scheduleId));
 		case "pause":
 		case "pauseAll":
-			setActive(client, guild.id, action === "pause" ? [scheduleId] : ids, false);
+			setActive(client, guild, action === "pause" ? [scheduleId] : ids, false, user);
 			return interaction.update(show(scheduleId));
 		case "resume":
 		case "resumeAll":
 			await interaction.deferUpdate();
-			setActive(client, guild.id, action === "resume" ? [scheduleId] : ids, true);
+			setActive(client, guild, action === "resume" ? [scheduleId] : ids, true, user);
 			try {
 				// create the missing events now instead of waiting for the next check
 				await ensureBufferForGuild(client, guild.id);
@@ -133,7 +136,7 @@ export async function handleListComponent(
 			return interaction.update(show(scheduleId, "one"));
 		case "confirm": {
 			await interaction.deferUpdate();
-			const failed = (await deleteSchedule(guild, scheduleId, client)) ?? 0;
+			const failed = await remove(guild, scheduleId, client, user);
 			await interaction.editReply(show(ids[index + 1] ?? ids[index - 1]));
 			return interaction.followUp({
 				content: deletionMessage(ul, scheduleId, failed),
@@ -145,9 +148,9 @@ export async function handleListComponent(
 		case "confirmAll": {
 			await interaction.deferUpdate();
 			// The deletion may be long: no event must be created meanwhile
-			setActive(client, guild.id, ids, false);
+			setActive(client, guild, ids, false, user);
 			let failed = 0;
-			for (const id of ids) failed += (await deleteSchedule(guild, id, client)) ?? 0;
+			for (const id of ids) failed += await remove(guild, id, client, user);
 			await interaction.editReply(show());
 			return interaction.followUp({
 				content: failed
@@ -181,16 +184,47 @@ async function saveConfig(
 	else await interaction.deferReply();
 	try {
 		if (Object.keys(result.changes).length)
-			await applyConfig(guild, client, scheduleId, result.changes);
+			await applyConfig(guild, client, scheduleId, result.changes, interaction.user.id);
 	} finally {
 		await interaction.editReply(render(interaction, client, scheduleId, isSingle));
 	}
 }
 
 /** Pause some schedules, which keeps their existing events, or resume them */
-function setActive(client: EClient, guildId: string, ids: string[], active: boolean) {
-	const g = client.settings.get(guildId);
+function setActive(
+	client: EClient,
+	guild: Djs.Guild,
+	ids: string[],
+	active: boolean,
+	userId: string
+) {
+	const g = client.settings.get(guild.id);
 	if (!g) return;
-	for (const id of ids) if (g.schedules[id]) g.schedules[id].active = active;
-	client.settings.set(guildId, g);
+	const changed = ids.filter(
+		(id) => g.schedules[id] && g.schedules[id].active !== active
+	);
+	for (const id of changed) g.schedules[id].active = active;
+	client.settings.set(guild.id, g);
+	for (const scheduleId of changed)
+		void log(client, guild, userId, (ul) => ({
+			title: ul(`logs.schedule.${active ? "resumed" : "paused"}`, { scheduleId }),
+			color: active ? COLORS.active : COLORS.paused,
+		}));
+}
+
+/** Delete a schedule, and log it */
+async function remove(
+	guild: Djs.Guild,
+	scheduleId: string,
+	client: EClient,
+	userId: string
+) {
+	const failed = await deleteSchedule(guild, scheduleId, client);
+	if (failed !== undefined)
+		await log(client, guild, userId, (ul) => ({
+			title: ul("logs.schedule.deleted", { scheduleId }),
+			lines: failed ? [ul("cancel.failed", { count: failed })] : [],
+			color: COLORS.danger,
+		}));
+	return failed ?? 0;
 }

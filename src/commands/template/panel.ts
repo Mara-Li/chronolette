@@ -132,7 +132,7 @@ export async function handleVariables(interaction: PanelInteraction, client: ECl
 			interaction,
 			ul("template.weather.not_set", { variable: ul("weather.name") })
 		);
-	setVariablePaused(client, guild, variable, action === "pause");
+	setVariablePaused(client, guild, variable, action === "pause", interaction.user.id);
 	const updated = client.settings.get(guild.id)!;
 	await interaction.update(panelMessage(buildVariablesPanel(updated, ul, locale)));
 }

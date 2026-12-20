@@ -32,7 +32,7 @@ export type Templates = {
 		};
 		stopped?: boolean;
 	};
-}
+};
 
 export type ChannelT = {
 	id: string;
@@ -58,9 +58,17 @@ export type CountT = Templates["count"];
  */
 type StartSpec = { hhmm: string; zone: string };
 
+/** Attachment of a message of the logs, whose URL can be refreshed by fetching the message */
+export type StoredBanner = {
+	channelId: string;
+	messageId: string;
+	name: string;
+};
+
 export type BannerSpec = {
-	url: string;
+	url: string; // expires after a day
 	contentType: string | null;
+	stored?: StoredBanner;
 };
 
 export type Schedule = {
@@ -107,6 +115,7 @@ export type EventGuildData = {
 		futurMinBlock: number;
 		language?: Djs.Locale;
 		autoRenameChannel?: boolean;
+		logs?: string; // channel of the logs, disabled when unset
 	};
 	templates: Templates;
 	renameChannels?: RenameChannel;

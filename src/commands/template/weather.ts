@@ -8,6 +8,7 @@ import { normalizeLocale } from "@/duration";
 import type { WeatherT } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
+import { logVariable } from "@/logs";
 import { defaultTemplate, getSettings } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -57,6 +58,14 @@ async function set(
 		});
 		const weatherText = await wyd.byCity(weather.location);
 		client.settings.set(interaction.guild.id, weather, "templates.weather");
+		void logVariable(
+			client,
+			interaction.guild,
+			interaction.user.id,
+			"weather",
+			oldSettings,
+			weather
+		);
 		if (cron) setWeather(interaction.guild, client);
 		if (weatherText.current) return interaction.reply(ul("common.success"));
 		return interaction.reply({

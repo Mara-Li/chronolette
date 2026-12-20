@@ -109,6 +109,14 @@
       "name": "language",
       "set": "The bot language is now {{lang}}."
     },
+    "logs": {
+      "channel": "Channel of the logs (empty to disable)",
+      "description": "Channel where the changes are logged; leave empty to disable the logs",
+      "disabled": "The logs are disabled.",
+      "missingPermissions": "I need these permissions in <#{{channel}}>: {{permissions}}.",
+      "name": "logs",
+      "set": "The changes will be logged in <#{{channel}}>."
+    },
     "minFuturBlock": {
       "description": "Adjust the number of event that will be created at each cycle.",
       "name": "buffer_size",
@@ -117,6 +125,7 @@
     "panel": {
       "buffer": "Events created in advance",
       "language": "Language",
+      "logs": "Logs channel",
       "rename": "Automatic channel renaming",
       "timezone": "Default time zone",
       "title": "Bot settings"
@@ -164,6 +173,25 @@
       "description": "Set a channel location (stage or voice)",
       "name": "location_channel"
     }
+  },
+  "logs": {
+    "by": "By {{user}} · {{date}}",
+    "change": "**{{name}}**: {{before}} → {{after}}",
+    "noBanners": "-# Set a logs channel with `/settings logs` to keep the banners beyond 24 hours.",
+    "paused": "Variable **{{variable}}** paused",
+    "rename": "Channel renaming updated",
+    "resumed": "Variable **{{variable}}** resumed",
+    "schedule": {
+      "configured": "Settings of the cycle `{{scheduleId}}` edited",
+      "created": "Cycle `{{scheduleId}}` created",
+      "deleted": "Cycle `{{scheduleId}}` deleted",
+      "edited": "Blocs of the cycle `{{scheduleId}}` edited",
+      "paused": "Cycle `{{scheduleId}}` paused",
+      "resumed": "Cycle `{{scheduleId}}` resumed"
+    },
+    "send": "Channel message updated",
+    "settings": "Bot settings updated",
+    "variable": "Variable **{{variable}}** updated"
   },
   "modals": {
     "canceled": "Wizard canceled, nothing was changed.",

@@ -48,7 +48,7 @@ function setup(isAllowed = true) {
 		},
 	};
 	const reply = vi.fn();
-	const base = { guild, guildId: "test", locale: "fr", reply };
+	const base = { guild, guildId: "test", locale: "fr", reply, user: { id: "1" } };
 	const open = (id: string | null) =>
 		handleList(
 			{ ...base, options: { getString: () => id } } as never,

@@ -8,6 +8,7 @@ import { parseDurationLocalized } from "@/duration";
 import type { DateT, EventGuildData } from "@/interface";
 import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
+import { logVariable } from "@/logs";
 import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -84,6 +85,14 @@ export function set(
 	if (haveSetStart) date.currentValue = formattedStart;
 
 	client.settings.set(interaction.guild.id, date, "templates.date");
+	void logVariable(
+		client,
+		interaction.guild,
+		interaction.user.id,
+		"date",
+		settings.templates.date,
+		date
+	);
 
 	setDate(interaction.guild, client);
 	return interaction.reply(

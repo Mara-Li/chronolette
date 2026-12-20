@@ -123,7 +123,16 @@ function header({ data, scheduleId, ul }: PanelOptions, ids: string[]) {
 }
 
 function settings({ data, scheduleId, ul, locale }: PanelOptions) {
-	const s = data.schedules[scheduleId];
+	return formatSchedule(data, data.schedules[scheduleId], ul, locale);
+}
+
+/** Settings of a schedule, with its first day in the format of the date variable */
+export function formatSchedule(
+	data: EventGuildData,
+	s: Schedule,
+	ul: TFunction,
+	locale: string
+) {
 	const anchor = DateTime.fromISO(s.anchorISO, { zone: s.start.zone }).toFormat(
 		data.templates?.date?.format ?? "f"
 	);

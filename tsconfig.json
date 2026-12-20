@@ -28,6 +28,7 @@
 		"paths": {
 			"@/root": ["./src/index.js"],
 			"@/banners": ["./src/banners.js"],
+			"@/logs": ["./src/logs.js"],
 			"@/client": ["./src/client"],
 			"@/interface": ["./src/interfaces/index.js"],
 			"@/interface/*": ["./src/interfaces/*"],

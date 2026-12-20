@@ -20,6 +20,7 @@ When you use Chronolette, we automatically collect and store:
 3. **Schedule and Event Data:**
    - Schedule configurations you create
    - Event labels, descriptions, and banner image URLs
+   - IDs of the log messages holding the banners, if the logs are enabled
    - Event timing information (start dates, durations, intervals)
    - Event location information (channel IDs or external location text)
    - Template configurations (date formats, counters, weather settings)
@@ -28,6 +29,7 @@ When you use Chronolette, we automatically collect and store:
    - Language preference for the bot
    - Default timezone setting
    - Future event buffer size preference
+   - Channel of the logs, if enabled
 
 ### Information You Provide
 When using Chronolette, you voluntarily provide:
@@ -70,6 +72,8 @@ All data is stored locally in a SQLite database file (`enmap.sqlite`) on the ser
 - Schedule definitions
 - Event records
 - Template configurations
+
+Banner images are never saved on the server hosting the bot. They stay on Discord: in the events created by the bot and, if the logs are enabled, as attachments of the log messages in the channel chosen by your server. They are only downloaded in memory, for the time needed to send them again to Discord.
 
 ### Storage Duration
 - **Active Schedules:** Data is retained as long as the schedule is active
