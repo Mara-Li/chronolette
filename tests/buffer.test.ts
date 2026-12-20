@@ -157,37 +157,65 @@ describe("current block", () => {
 		expect(s.ongoingRequest).toBeUndefined();
 	});
 
+	const request = (extra = {}) => ({
+		index: 0,
+		name: "Day",
+		end: Date.parse(day[2]),
+		start: { iso: "2026-12-19T00:00:00.000+01:00", zone: "Europe/Paris" },
+		label: "Day",
+		lenMs: 3.5 * DAY - 60000,
+		...extra,
+	});
+
 	it("adopts the ongoing event created just before the bot stopped", async () => {
 		const end = Date.parse(day[2]);
-		const lost = { id: "9", creatorId: "bot", scheduledEndTimestamp: end, entityType: 3 };
+		const lost = {
+			id: "9",
+			name: "Day",
+			creatorId: "bot",
+			scheduledEndTimestamp: end,
+			entityType: 3,
+		};
 		const { run, events, data } = setup(
-			cycle({ createOngoing: 0, ongoingRequest: { index: 0, end } }),
+			// The settings changed since: the row keeps the block as it was asked
+			cycle({
+				createOngoing: 0,
+				ongoingRequest: request(),
+				start: { hhmm: "01:00", zone: "Europe/Paris" },
+			}),
 			undefined,
-			[{ ...lost, id: "8", creatorId: "someone" }, lost]
+			[
+				{ ...lost, id: "8", creatorId: "someone" },
+				// Lost by another schedule, with the same end
+				{ ...lost, id: "7", name: "Other" },
+				lost,
+			]
 		);
 		await run();
-		expect(events()).toEqual([night, nextDay]);
-		const rows = Object.values(data().events) as {
-			discordEventId: string;
-			label: string;
-		}[];
-		expect(rows.find((ev) => ev.discordEventId === "9")?.label).toBe("Day");
+		const rows = data().events as Record<
+			string,
+			{ discordEventId: string; label: string }
+		>;
+		const adopted = Object.entries(rows).find(([, ev]) => ev.discordEventId === "9");
+		expect(adopted?.[0]).toBe("id:2026-12-19T00:00:00.000+01:00");
+		expect(adopted?.[1].label).toBe("Day");
+		expect(Object.values(rows).map((ev) => ev.discordEventId)).not.toContain("7");
+		expect(events().map(([name]) => name)).not.toContain(undefined);
 		const s = data().schedules.id as Schedule;
 		expect(s.createOngoing).toBeUndefined();
 		expect(s.ongoingRequest).toBeUndefined();
 	});
 
 	it("creates the ongoing event when the interrupted one was not created", async () => {
-		const end = Date.parse(day[2]);
-		const { run, events } = setup(
-			cycle({ createOngoing: 0, ongoingRequest: { index: 0, end } })
-		);
+		const { run, events } = setup(cycle({ createOngoing: 0, ongoingRequest: request() }));
 		await run();
 		expect(events()).toEqual([day, night, nextDay]);
 	});
 
 	it("sends the log left pending by a confirmation", async () => {
-		const { run, data } = setup(cycle({ pendingLog: { kind: "created", userId: "1" } }));
+		const { run, data } = setup(
+			cycle({ pendingLog: { id: "a", kind: "created", userId: "1" } })
+		);
 		await run();
 		expect((data().schedules.id as Schedule).pendingLog).toBeUndefined();
 	});

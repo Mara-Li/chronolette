@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import { labelCover } from "@/banners";
@@ -366,6 +367,11 @@ type Committed = {
 	ongoingExpired: boolean;
 	/** Saved by a previous confirmation, interrupted before the draft was consumed */
 	isReplay?: boolean;
+	/**
+	 * The log can be sent by this confirmation. Otherwise another one is sending the log of the
+	 * same schedule, and sends this one next.
+	 */
+	isReserved: boolean;
 };
 
 /** Delete the draft, unless a new wizard replaced it meanwhile */
@@ -398,7 +404,7 @@ async function commitWizard(
 			const reserved = state.scheduleId && g.schedules[state.scheduleId];
 			if (reserved) {
 				// Its log may not have been sent before the bot stopped
-				reservePublication(guild.id, reserved.scheduleId);
+				const isReserved = reservePublication(guild.id, reserved.scheduleId);
 				consumeWizard(client, state);
 				return {
 					scheduleId: reserved.scheduleId,
@@ -406,6 +412,7 @@ async function commitWizard(
 					files: [],
 					ongoingExpired,
 					isReplay: true,
+					isReserved,
 				};
 			}
 			if (editingScheduleId) {
@@ -455,6 +462,7 @@ async function commitWizard(
 			// Saved with the schedule: if the bot stops before the log is sent, the buffer sends it
 			const pendingLog = g.settings?.logs
 				? {
+						id: randomUUID(),
 						kind: old ? ("edited" as const) : ("created" as const),
 						userId: interaction.user.id,
 					}
@@ -478,13 +486,14 @@ async function commitWizard(
 					if (ev.scheduleId === scheduleId && ev.bannerUrl === undefined)
 						ev.bannerUrl = ownEntry(old.banners, ev.label)?.url ?? "";
 			});
-			reservePublication(guild.id, scheduleId);
+			const isReserved = reservePublication(guild.id, scheduleId);
 			consumeWizard(client, state);
 			return {
 				scheduleId,
 				schedule: saved?.schedules[scheduleId] ?? schedule,
 				files,
 				ongoingExpired,
+				isReserved,
 			};
 		}
 	);
@@ -500,19 +509,13 @@ async function commitWizard(
 		return;
 	}
 
-	const { scheduleId, schedule, files, ongoingExpired, isReplay } = result;
+	const { scheduleId, schedule, files, ongoingExpired, isReplay, isReserved } = result;
 	// Logged once saved: the log never describes a schedule that doesn't exist. A replay only
 	// sends it if the previous confirmation stopped before
-	const banners =
-		(await publishPending(
-			client,
-			guild,
-			scheduleId,
-			isReplay ? undefined : files,
-			true
-		)) ??
-		schedule.banners ??
-		{};
+	const sent = isReserved
+		? await publishPending(client, guild, scheduleId, isReplay ? undefined : files, true)
+		: undefined;
+	const banners = sent ?? schedule.banners ?? {};
 	const hasBanners = Object.keys(content.banners).length > 0;
 	const isStored = Object.values(banners).every((banner) => banner.stored);
 	const logs = client.settings.get(guild.id)?.settings?.logs;

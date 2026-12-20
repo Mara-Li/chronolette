@@ -167,9 +167,24 @@ export async function logSchedule(
 	kind: "created" | "edited" | "configured",
 	source?: BannerFile[] | ((label: string) => string | undefined)
 ) {
+	return (await sendScheduleLog(client, guild, s, userId, kind, source)).banners;
+}
+
+/**
+ * Like `logSchedule`, but also tells if every message was sent.
+ * @returns `isSent`: false if a message could not be sent; true if the logs are disabled
+ */
+async function sendScheduleLog(
+	client: EClient,
+	guild: Djs.Guild,
+	s: Schedule,
+	userId: string,
+	kind: "created" | "edited" | "configured",
+	source?: BannerFile[] | ((label: string) => string | undefined)
+) {
 	const banners: Record<string, BannerSpec> = { ...s.banners };
 	const data = client.settings.get(guild.id);
-	if (!data?.settings?.logs) return banners;
+	if (!data?.settings?.logs) return { banners, isSent: true };
 	const { ul, locale } = translate(client, guild);
 	const files = Array.isArray(source)
 		? source
@@ -194,14 +209,14 @@ export async function logSchedule(
 		if (i + MAX_FILES >= files.length)
 			components[0].addTextDisplayComponents(text(footer(ul, userId)));
 		const message = await send(client, guild, components, attachments);
-		if (!message) break;
+		if (!message) return { banners, isSent: false };
 		for (const { label, file } of chunk)
 			banners[label] = {
 				...banners[label],
 				stored: { channelId: message.channelId, messageId: message.id, name: file.name! },
 			};
 	}
-	return banners;
+	return { banners, isSent: true };
 }
 
 /**
@@ -240,10 +255,12 @@ export function reservePublication(guildId: string, scheduleId: string) {
 
 /**
  * Send the log saved as pending with a schedule, keep the copies of its banners, then forget
- * it. Kept on failure, so the next check of the buffer can finish it after a restart.
+ * it. Kept if a message could not be sent, so the next check of the buffer tries again. A log
+ * saved by another edition while this one was sent is sent next, by the same reservation.
  * @param files The banners already downloaded; else read from the covers of the events
  * @param reserved Already reserved by `reservePublication`
- * @returns The banners of the schedule, pointing to their copies once sent
+ * @returns The banners of the schedule, pointing to their copies once sent; undefined if
+ * another call is sending its log
  */
 export async function publishPending(
 	client: EClient,
@@ -255,21 +272,29 @@ export async function publishPending(
 	const key = `${guild.id}:${scheduleId}`;
 	if (!reserved && !reservePublication(guild.id, scheduleId)) return;
 	try {
-		const g = client.settings.get(guild.id);
-		const s = g?.schedules?.[scheduleId];
-		if (!g || !s?.pendingLog) return s?.banners;
-		const { kind, userId } = s.pendingLog;
-		const source =
-			files ??
-			((label: string) =>
-				labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label)));
-		const banners = await logSchedule(client, guild, s, userId, kind, source);
-		saveStoredBanners(client, guild.id, scheduleId, banners);
-		updateGuild(client, guild.id, (data) => {
-			const live = data.schedules?.[scheduleId];
-			if (live) delete live.pendingLog;
-		});
-		return banners;
+		const sent = new Set<string>();
+		let banners: Record<string, BannerSpec> | undefined;
+		for (;;) {
+			const g = client.settings.get(guild.id);
+			const s = g?.schedules?.[scheduleId];
+			if (!g || !s?.pendingLog || sent.has(s.pendingLog.id)) return banners ?? s?.banners;
+			const { id, kind, userId } = s.pendingLog;
+			// The files downloaded by the caller only belong to its own log
+			const source =
+				(sent.size === 0 ? files : undefined) ??
+				((label: string) =>
+					labelCover(guild, g, scheduleId, label, ownEntry(s.banners, label)));
+			sent.add(id);
+			const result = await sendScheduleLog(client, guild, s, userId, kind, source);
+			banners = result.banners;
+			saveStoredBanners(client, guild.id, scheduleId, banners);
+			if (!result.isSent) return banners;
+			// Only the log sent: a later edition saved meanwhile keeps its own
+			updateGuild(client, guild.id, (data) => {
+				const live = data.schedules?.[scheduleId];
+				if (live?.pendingLog?.id === id) delete live.pendingLog;
+			});
+		}
 	} finally {
 		publishing.delete(key);
 	}

@@ -228,7 +228,12 @@ async function createBlockEvent(
 	if (isOngoing)
 		setOngoingRequest(client, guild.id, scheduleId, {
 			index: k,
+			name,
 			end: start.plus({ milliseconds: s.lenMs }).toMillis(),
+			start: { iso: start.toISO()!, zone: s.start.zone },
+			label,
+			lenMs: s.lenMs,
+			bannerUrl: banner?.url,
 		});
 	const ev = await guild.scheduledEvents.create({
 		name,
@@ -241,28 +246,41 @@ async function createBlockEvent(
 		image,
 		description,
 	});
-	return eventRow(s, k, ev);
+	return eventRow(
+		s,
+		{
+			start: { iso: start.toISO()!, zone: s.start.zone },
+			label,
+			lenMs: s.lenMs,
+			bannerUrl: banner?.url,
+		},
+		ev
+	);
 }
 
-/** Row of the event of the block `k`, saved with the theoretical start of the block */
-function eventRow(s: Schedule, k: number, ev: Djs.GuildScheduledEvent): CreatedEvent {
+type Block = Pick<
+	NonNullable<Schedule["ongoingRequest"]>,
+	"start" | "label" | "lenMs" | "bannerUrl"
+>;
+
+/** Row of the event of a block, saved with the theoretical start of the block */
+function eventRow(s: Schedule, block: Block, ev: Djs.GuildScheduledEvent): CreatedEvent {
 	const { scheduleId } = s;
-	const startIso = blockStartAt(s, k).toISO()!;
-	const label = labelAt(s, k);
+	const { start, label, lenMs, bannerUrl } = block;
 	return {
-		key: eventKey(scheduleId, startIso),
+		key: eventKey(scheduleId, start.iso),
 		row: {
 			scheduleId,
 			discordEventId: ev.id,
 			label,
-			start: { iso: startIso, zone: s.start.zone },
-			lenMs: s.lenMs,
+			start,
+			lenMs,
 			status: "created",
 			createdAt: Date.now(),
 			locationSnapshot: ev.entityMetadata?.location ?? s.location ?? undefined,
 			descriptionSnapshot: ev.description ?? ownEntry(s.description, label) ?? undefined,
 			locationTypeSnapshot: ev.entityType,
-			bannerUrl: ownEntry(s.banners, label)?.url,
+			bannerUrl,
 		},
 	};
 }
@@ -298,10 +316,12 @@ async function adoptOngoing(client: EClient, guild: Djs.Guild, s: Schedule) {
 	const found = events.find(
 		(ev) =>
 			ev.creatorId === client.user?.id &&
+			ev.name === request.name &&
 			ev.scheduledEndTimestamp === request.end &&
 			!tracked.has(ev.id)
 	);
-	if (found) saveEvent(client, guild.id, eventRow(s, request.index, found));
+	// Saved as it was asked: the settings may have changed since
+	if (found) saveEvent(client, guild.id, eventRow(s, request, found));
 	updateGuild(client, guild.id, (data) => {
 		const schedule = data.schedules[s.scheduleId];
 		if (!schedule) return;

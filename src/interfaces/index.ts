@@ -144,11 +144,23 @@ export type Schedule = {
 	/**
 	 * Set just before asking Discord for the event of the ongoing block, removed once its row is
 	 * saved: if it is left, the bot stopped in between and the event may exist without a row.
-	 * `end`: end of the event asked, to find it.
+	 * `name` and `end` find the event; the block is kept as it was asked, as the settings may
+	 * change before it is found.
 	 */
-	ongoingRequest?: { index: number; end: number };
-	/** The log of the creation or the edition of the schedule has not been sent yet */
-	pendingLog?: { kind: "created" | "edited"; userId: string };
+	ongoingRequest?: {
+		index: number;
+		name: string;
+		end: number;
+		start: { iso: string; zone: string };
+		label: string;
+		lenMs: number;
+		bannerUrl?: string;
+	};
+	/**
+	 * The log of the creation or the edition of the schedule has not been sent yet. `id` tells
+	 * it from the one of a later edition, saved while it was being sent.
+	 */
+	pendingLog?: { id: string; kind: "created" | "edited"; userId: string };
 	active: boolean;
 	createdBy: string;
 	createdAt: number;

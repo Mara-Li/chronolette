@@ -11,7 +11,9 @@ const { default: onLogsDelete } = await import("../src/events/logsDelete");
 
 const unknown = (code: number) =>
 	new DiscordAPIError({ code, message: "Unknown" }, code, 404, "GET", "", {});
-const { code, logChanges, logSchedule, splitLines } = await import("../src/logs");
+const { code, logChanges, logSchedule, publishPending, splitLines } = await import(
+	"../src/logs"
+);
 
 const fetched: string[] = [];
 beforeEach(() => {
@@ -77,8 +79,8 @@ function setup(logs?: string) {
 		templates: { date: { format: "yyyy-MM-dd" } },
 		settings: { futurMinBlock: 2, logs },
 	};
-	const client = { settings: { get: () => data } };
-	return { guild: guild as never, client: client as never, sent, channel };
+	const client = { settings: { get: () => data, set: () => undefined } };
+	return { guild: guild as never, client: client as never, sent, channel, data };
 }
 
 const banner = (url: string): BannerSpec => ({ url, contentType: "image/png" });
@@ -155,6 +157,39 @@ describe("banners in the logs", () => {
 		expect(
 			await logSchedule(client, guild, schedule(["a"], banners), "1", "edited")
 		).toEqual(banners);
+	});
+});
+
+describe("pending log", () => {
+	const pending = (logs: string, id = "a") => {
+		const env = setup(logs);
+		const s = {
+			...schedule(["a"], {}),
+			pendingLog: { id, kind: "created", userId: "1" },
+		};
+		(env.data.schedules as Record<string, Schedule>).cycle = s as Schedule;
+		const live = () => (env.data.schedules as Record<string, Schedule>).cycle;
+		return { ...env, live };
+	};
+
+	it("is kept when the log could not be sent", async () => {
+		const { guild, client, live } = pending("flaky");
+		await publishPending(client, guild, "cycle");
+		expect(live().pendingLog?.id).toBe("a");
+	});
+
+	it("also sends the log of an edition saved while it was sent, and only forgets the sent ones", async () => {
+		const { guild, client, sent, channel, live } = pending("logs");
+		const send = channel.send.getMockImplementation()!;
+		channel.send.mockImplementationOnce(async (message) => {
+			// Another manager edits the schedule meanwhile
+			live().pendingLog = { id: "b", kind: "edited", userId: "2" };
+			return send(message);
+		});
+		// Its confirmation can't reserve the sending, held by the first one
+		expect(await publishPending(client, guild, "cycle", undefined, false)).toBeDefined();
+		expect(sent).toHaveLength(2);
+		expect(live().pendingLog).toBeUndefined();
 	});
 });
 
