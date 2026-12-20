@@ -1,3 +1,5 @@
+import { EventEmitter } from "node:events";
+import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BannerSpec, Schedule } from "../src/interfaces";
 import { expectValid, flatten } from "./helpers";
@@ -5,6 +7,10 @@ import { expectValid, flatten } from "./helpers";
 vi.mock("enmap", () => ({ default: class {} }));
 
 const { readBanner } = await import("../src/banners");
+const { default: onLogsDelete } = await import("../src/events/logsDelete");
+
+const unknown = (code: number) =>
+	new DiscordAPIError({ code, message: "Unknown" }, code, 404, "GET", "", {});
 const { logChanges, logSchedule } = await import("../src/logs");
 
 const fetched: string[] = [];
@@ -59,7 +65,8 @@ function setup(logs?: string) {
 		preferredLocale: "fr",
 		channels: {
 			fetch: async (id: string) => {
-				if (id !== "logs") throw new Error("Unknown Channel");
+				if (id === "flaky") throw new Error("ECONNRESET");
+				if (id !== "logs") throw unknown(RESTJSONErrorCodes.UnknownChannel);
 				return channel;
 			},
 		},
@@ -182,6 +189,97 @@ describe("readBanner", () => {
 		};
 		expect(await readBanner(guild, lost, "https://cover/expired.png")).toBeUndefined();
 		expect(fetched).toEqual(["https://cover/expired.png", "https://cdn/expired.png"]);
+		// Discord confirmed it is gone: the reference is forgotten
+		expect(lost.stored).toBeUndefined();
+	});
+
+	it("forgets a copy whose attachment is missing from the message", async () => {
+		const { guild } = setup("logs");
+		const lost = {
+			...banner("https://cdn/a.png"),
+			stored: { channelId: "logs", messageId: "m9", name: "banner-1.png" },
+		};
+		await readBanner(guild, lost);
+		expect(lost.stored).toBeUndefined();
+		expect(fetched).toEqual(["https://cdn/a.png"]);
+	});
+
+	it("keeps the copy after a temporary failure", async () => {
+		const { guild } = setup("logs");
+		const stored = { channelId: "flaky", messageId: "m1", name: "banner-1.png" };
+		const kept = { ...banner("https://cdn/a.png"), stored };
+		await readBanner(guild, kept);
+		expect(kept.stored).toEqual(stored);
+	});
+});
+
+describe("deletions in the logs", () => {
+	const stored = (channelId: string, messageId: string) => ({
+		...banner("https://cdn/a.png"),
+		stored: { channelId, messageId, name: "banner-1.png" },
+	});
+
+	function listen() {
+		let data = {
+			schedules: {
+				a: { banners: { x: stored("logs", "m1"), y: stored("logs", "m2") } },
+				b: { banners: { z: stored("old", "m3") } },
+			},
+			settings: { logs: "logs" },
+		};
+		const client = Object.assign(new EventEmitter(), {
+			settings: {
+				get: () => structuredClone(data),
+				set: vi.fn((_: string, value: typeof data) => {
+					data = structuredClone(value);
+				}),
+				delete: vi.fn(() => {
+					data.settings = {} as typeof data.settings;
+				}),
+			},
+		});
+		onLogsDelete(client as never);
+		const refs = () =>
+			Object.values(data.schedules).flatMap((s) =>
+				Object.values(s.banners).map((b) => b.stored?.messageId)
+			);
+		return { client, refs, data: () => data };
+	}
+
+	it("forgets the copies of a deleted message", () => {
+		const { client, refs } = listen();
+		client.emit("messageDelete", { guildId: "g", id: "m1" });
+		expect(refs()).toEqual([undefined, "m2", "m3"]);
+	});
+
+	it("forgets the copies of several deleted messages", () => {
+		const { client, refs } = listen();
+		client.emit(
+			"messageDeleteBulk",
+			new Map([
+				["m2", {}],
+				["m3", {}],
+			]),
+			{ guildId: "g" }
+		);
+		expect(refs()).toEqual(["m1", undefined, undefined]);
+	});
+
+	it("saves nothing when no copy is concerned", () => {
+		const { client } = listen();
+		client.emit("messageDelete", { guildId: "g", id: "other" });
+		expect(client.settings.set).not.toHaveBeenCalled();
+	});
+
+	it("forgets the copies of a deleted channel, and disables its logs", () => {
+		const { client, refs, data } = listen();
+		const channel = (id: string) => ({ id, isDMBased: () => false, guild: { id: "g" } });
+		client.emit("channelDelete", channel("old"));
+		expect(refs()).toEqual(["m1", "m2", undefined]);
+		expect(data().settings.logs).toBe("logs");
+		client.emit("channelDelete", channel("logs"));
+		expect(refs()).toEqual([undefined, undefined, undefined]);
+		expect(data().settings.logs).toBeUndefined();
 	});
 });
 

@@ -1,4 +1,4 @@
-import type * as Djs from "discord.js";
+import * as Djs from "discord.js";
 import type { BannerSpec, EventGuildData, StoredBanner } from "@/interface";
 
 async function download(url: string) {
@@ -7,18 +7,56 @@ async function download(url: string) {
 	return Buffer.from(await res.arrayBuffer());
 }
 
-/** Fresh URL of a banner sent in the logs: fetching the message signs its attachments again. */
-async function storedUrl(guild: Djs.Guild, stored: StoredBanner) {
-	const channel = await guild.channels.fetch(stored.channelId);
-	if (!channel?.isTextBased()) return;
-	const message = await channel.messages.fetch(stored.messageId);
-	return message.attachments.find((file) => file.name === stored.name)?.url;
+/** Discord confirms that the channel or the message doesn't exist (anymore) */
+function isUnknown(err: unknown) {
+	return (
+		err instanceof Djs.DiscordAPIError &&
+		(err.code === Djs.RESTJSONErrorCodes.UnknownChannel ||
+			err.code === Djs.RESTJSONErrorCodes.UnknownMessage)
+	);
+}
+
+/**
+ * Fresh URL of a banner sent in the logs: fetching the message signs its attachments again.
+ * @param onLost Called when the copy can't be found, but not on a temporary failure
+ */
+async function storedUrl(guild: Djs.Guild, stored: StoredBanner, onLost?: () => void) {
+	try {
+		const channel = await guild.channels.fetch(stored.channelId);
+		const message = channel?.isTextBased()
+			? await channel.messages.fetch(stored.messageId)
+			: undefined;
+		const url = message?.attachments.find((file) => file.name === stored.name)?.url;
+		if (!url) onLost?.();
+		return url;
+	} catch (err) {
+		if (isUnknown(err)) onLost?.();
+		throw err;
+	}
+}
+
+/**
+ * Remove the references to the copies of the banners that are lost, without saving `data`.
+ * @returns Whether a reference was removed
+ */
+export function forgetStored(
+	data: EventGuildData,
+	isLost: (stored: StoredBanner) => boolean
+) {
+	let changed = false;
+	for (const s of Object.values(data.schedules ?? {}))
+		for (const banner of Object.values(s.banners ?? {}))
+			if (banner.stored && isLost(banner.stored)) {
+				delete banner.stored;
+				changed = true;
+			}
+	return changed;
 }
 
 /**
  * Content of a banner, fetched in memory only to be sent to Discord: nothing is ever written on the server.
  * Tried in order: the cover of a previous event, the copy sent in the logs, then the URL of the upload,
- * which expires after a day.
+ * which expires after a day. A copy that can't be found anymore is removed from `banner`.
  */
 export async function readBanner(
 	guild: Djs.Guild,
@@ -28,7 +66,12 @@ export async function readBanner(
 	if (!banner) return;
 	const sources: (() => Promise<string | null | undefined>)[] = [
 		async () => cover,
-		async () => banner.stored && storedUrl(guild, banner.stored),
+		// A copy that can't be found is forgotten: the caller saves the banner afterwards
+		async () =>
+			banner.stored &&
+			storedUrl(guild, banner.stored, () => {
+				delete banner.stored;
+			}),
 		async () => banner.url,
 	];
 	for (const source of sources) {

@@ -46,7 +46,7 @@ Sends a message in a channel each time the configuration changes, with who made 
 The bot needs the **View Channel**, **Send Messages**, **Attach Files** and **Read Message History** permissions in this channel.
 
 > [!IMPORTANT]
-> The banners are attached to the log messages of the cycles. Discord makes the images sent in the wizard expire after 24 hours: these messages are the copy the bot uses to create the next events. **Don't delete them**, or the banners will be lost once there is no event left to take them from. The bot never saves the images on its server.
+> The banners are attached to the log messages of the cycles. Discord makes the images sent in the wizard expire after 24 hours: these messages are the copy the bot uses to create the next events. **Don't delete them**: the bot then forgets these copies, and the banners will be lost once there is no event left to take them from. Deleting the channel of the logs also disables them. The bot never saves the images on its server.
 
 ---
 
