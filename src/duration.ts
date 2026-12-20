@@ -1,5 +1,5 @@
 import parse from "parse-duration";
-import { DURATION_LOCALE_KEYS, DURATION_LOCALES } from "@/interface/constant";
+import { DURATION_LOCALE_KEYS, DURATION_LOCALES } from "@/interface";
 
 export function normalizeLocale(discordLocale?: string): keyof typeof DURATION_LOCALES {
 	const raw = (discordLocale ?? "").toLowerCase(); // ex: "fr", "en-US", "pt-BR"

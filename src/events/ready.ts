@@ -5,9 +5,11 @@ import type { EClient } from "@/client";
 import { commandsList } from "@/commands";
 import { pruneWizards } from "@/commands/schedule/create/wizard";
 import { initAll } from "@/cron";
-import { VERSION } from "@/root";
+import pkg from "../../package.json" with { type: "json" };
 
 loadEnvFile(".env");
+
+const VERSION = pkg.version ?? "0.0.0";
 
 export default (client: EClient): void => {
 	client.on("clientReady", async () => {

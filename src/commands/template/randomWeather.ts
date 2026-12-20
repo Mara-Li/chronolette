@@ -12,20 +12,18 @@ import {
 	text,
 	truncate,
 } from "@/commands/components";
-import type {
-	PanelInteraction,
-	RandomWeatherAction,
-	RandomWeatherEntry,
-	WeatherT,
-} from "@/interface";
 import {
 	COLORS,
 	MAX_RANDOM_WEATHER,
 	MAX_RANDOM_WEATHER_LENGTH,
+	type PanelInteraction,
 	RANDOM_WEATHER_DISPLAY_LONG,
 	RANDOM_WEATHER_LIMITS,
 	RANDOM_WEATHER_PREFIX,
-} from "@/interface/constant";
+	type RandomWeatherAction,
+	type RandomWeatherEntry,
+	type WeatherT,
+} from "@/interface";
 import { tFn } from "@/localization";
 import { log } from "@/logs";
 import { activePool, drawWeather, mergePools, presetPool } from "@/randomWeather";

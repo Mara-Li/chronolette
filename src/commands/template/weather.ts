@@ -5,12 +5,10 @@ import { WeatherDescribe } from "weather-describe";
 import type { EClient } from "@/client";
 import { setWeather } from "@/cron";
 import { normalizeLocale } from "@/duration";
-import type { TemplateContext, WeatherMode, WeatherT, WeatherValue } from "@/interface";
-import { TEMPLATES } from "@/interface/constant";
-import { ln, t } from "@/localization";
+import type { WeatherMode, WeatherT } from "@/interface";
+import { t } from "@/localization";
 import { logVariable } from "@/logs";
-import { drawGuildWeather, isRandomMode } from "@/randomWeather";
-import { defaultTemplate, getSettings } from "@/utils";
+import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
 async function set(
@@ -122,59 +120,4 @@ export function weather(
 		return displayVariables(interaction, client);
 
 	return set(client, interaction, ul, locale);
-}
-
-export async function processTemplate(
-	client: EClient,
-	guild: Djs.Guild,
-	text: string,
-	start = false,
-	templatesRegex = TEMPLATES,
-	context?: TemplateContext
-): Promise<string> {
-	const weatherTemplate = templatesRegex.weather;
-	const weather = client.settings.get(guild.id)?.templates?.weather;
-	if (!weather || (weather.computeAtStart && !start)) return text;
-	if (
-		!text.match(weatherTemplate.emoji) &&
-		!text.match(weatherTemplate.short) &&
-		!text.match(weatherTemplate.long)
-	)
-		return text;
-	const settings = getSettings(client, guild, Djs.Locale.EnglishUS);
-	const lang = settings.settings?.language ?? Djs.Locale.EnglishUS;
-	let locale: string = lang as string;
-	if (lang === Djs.Locale.EnglishUS || lang === Djs.Locale.EnglishGB) locale = "en";
-
-	let weatherInfoText: WeatherValue | undefined;
-	if (weather.currentValue) {
-		weatherInfoText = weather.currentValue;
-	} else if (context?.weather) {
-		weatherInfoText = context.weather;
-	} else if (isRandomMode(weather)) {
-		weatherInfoText = drawGuildWeather(client, guild, weather, ln(lang));
-	} else {
-		const wyd = new WeatherDescribe({
-			lang: locale as "fr" | "en",
-			timezone: settings.settings?.zone,
-		});
-		const weatherInfo = await wyd.byCity(weather.location);
-		weatherInfoText = {
-			emoji: weatherInfo.emoji,
-			long: weatherInfo.text.long,
-			short: weatherInfo.text.short,
-		};
-	}
-	if (context && weatherInfoText) context.weather = weatherInfoText;
-	text = text.replace(
-		weatherTemplate.emoji,
-		weatherInfoText ? weatherInfoText.emoji : ""
-	);
-	text = text.replace(
-		weatherTemplate.short,
-		weatherInfoText ? weatherInfoText.short : ""
-	);
-	text = text.replace(weatherTemplate.long, weatherInfoText ? weatherInfoText.long : "");
-
-	return text;
 }

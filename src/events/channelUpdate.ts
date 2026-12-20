@@ -1,6 +1,6 @@
-import { processTemplate } from "@/buffer/utils";
+import { processTemplate } from "@/buffer/templates";
 import type { EClient } from "@/client";
-import { CHANNEL_TEMPLATES } from "@/interface/constant";
+import { CHANNEL_TEMPLATES } from "@/interface";
 
 export const onChannelUpdate = (client: EClient): void => {
 	client.on("channelUpdate", async (oldChannel, newChannel) => {

@@ -18,7 +18,8 @@ import {
 } from "@/interface";
 import { publishPending } from "@/logs";
 import { ownEntry, updateGuild, withGuildLock } from "@/utils";
-import { blockStartAt, labelAt, ongoingBlock, processTemplate } from "./utils";
+import { processTemplate } from "./templates";
+import { blockStartAt, labelAt, ongoingBlock } from "./utils";
 
 /**
  * Create the missing future events of every schedule of the guild.

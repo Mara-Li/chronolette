@@ -2,28 +2,20 @@ import * as Djs from "discord.js";
 import humanizeDuration from "humanize-duration";
 import type { TFunction } from "i18next";
 import { DateTime } from "luxon";
+import { formatCount } from "@/buffer/templates";
 import type { EClient } from "@/client";
-import {
-	button,
-	canManage,
-	panelMessage,
-	replyError,
-	separator,
-	text,
-} from "@/commands/components";
+import { button, panelMessage, separator, text } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type {
-	EventGuildData,
-	PanelInteraction,
-	TranslationKey,
-	Variable,
-	VariableField,
+import {
+	COLORS,
+	type EventGuildData,
+	type TranslationKey,
+	VARIABLES_PREFIX,
+	type Variable,
+	type VariableField,
 } from "@/interface";
-import { COLORS, VARIABLES_PREFIX } from "@/interface/constant";
 import { tFn } from "@/localization";
 import { getSettings } from "@/utils";
-import { formatCount } from "./count";
-import { setVariablePaused } from "./pause";
 
 /** Panel with the configuration, the value and the state of each variable */
 export function buildVariablesPanel(
@@ -126,27 +118,4 @@ export function displayVariables(
 	const data = getSettings(client, interaction.guild!, interaction.locale);
 	const { ul, locale } = tFn(interaction.locale, interaction.guild!, data);
 	return interaction.reply(panelMessage(buildVariablesPanel(data, ul, locale)));
-}
-
-export async function handleVariables(interaction: PanelInteraction, client: EClient) {
-	if (!interaction.isButton()) return;
-	const guild = interaction.guild!;
-	const data = getSettings(client, guild, interaction.locale);
-	const { ul, locale } = tFn(interaction.locale, guild, data);
-	if (!(await canManage(interaction, ul))) return;
-
-	const [, action, variable] = interaction.customId.split(":") as [
-		string,
-		"pause" | "resume",
-		Variable,
-	];
-	// The cron may have been removed since the panel was sent
-	if (!data.templates[variable].cron)
-		return replyError(
-			interaction,
-			ul("template.weather.not_set", { variable: ul("weather.name") })
-		);
-	setVariablePaused(client, guild, variable, action === "pause", interaction.user.id);
-	const updated = client.settings.get(guild.id)!;
-	await interaction.update(panelMessage(buildVariablesPanel(updated, ul, locale)));
 }

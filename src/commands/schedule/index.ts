@@ -1,9 +1,9 @@
-import "@/discord_ext";
+import "../../discord_ext.js";
 import * as Djs from "discord.js";
 import type { EClient } from "@/client";
-import { handleCreate } from "@/commands/schedule/create";
-import { handleList } from "@/commands/schedule/list";
 import { t, tFn } from "@/localization";
+import { handleCreate } from "./create";
+import { handleList } from "./list";
 
 /**
  * Schedule commands

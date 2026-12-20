@@ -5,16 +5,16 @@ import { replyError } from "@/commands/components";
 import { handleWizard } from "@/commands/schedule/create/wizard";
 import { handleListComponent } from "@/commands/schedule/list";
 import { handleSettings } from "@/commands/settingsPanel";
-import { handleVariables } from "@/commands/template/panel";
+import { handleVariables } from "@/commands/template/pause";
 import { handleRandomWeather } from "@/commands/template/randomWeather";
-import type { PanelInteraction } from "@/interface";
 import {
 	PANEL_PREFIX,
+	type PanelInteraction,
 	RANDOM_WEATHER_PREFIX,
 	SETTINGS_PREFIX,
 	VARIABLES_PREFIX,
 	WIZARD_PREFIX,
-} from "@/interface/constant";
+} from "@/interface";
 import { tFn } from "@/localization";
 
 /** Handlers of the buttons, menus and modals, by the first part of their custom id */

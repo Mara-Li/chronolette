@@ -1,66 +1,18 @@
 import type * as Djs from "discord.js";
-import humanId from "human-id";
-import { DateTime, IANAZone } from "luxon";
-import { computeInitialBlockIndex } from "@/buffer/utils";
+import { IANAZone } from "luxon";
 import type { EClient } from "@/client";
 import { replyError } from "@/commands/components";
 import { editableDuration, parseAnchor } from "@/commands/schedule/config";
-import { startCreation } from "@/commands/schedule/create/wizard";
-import type {
-	ConfigValues,
-	EventGuildData,
-	Schedule,
-	ScheduleSettings,
-} from "@/interface";
 import {
+	type ConfigValues,
 	DEFAULT_BLOCK,
 	DEFAULT_LENGTH,
 	DEFAULT_START,
 	DEFAULT_ZONE,
-} from "@/interface/constant";
+} from "@/interface";
 import { t, tFn } from "@/localization";
 import { getSettings } from "@/utils";
-
-/** Id of a new schedule, unused in the guild */
-export function newScheduleId(g: EventGuildData) {
-	let id: string;
-	do id = humanId({ separator: "-", capitalize: false });
-	while (g.schedules?.[id]);
-	return id;
-}
-
-export function createSchedule(
-	g: EventGuildData,
-	args: {
-		labels: string[]; // ["A","B"] ou ["A","A","B","B"] etc.
-		settings: ScheduleSettings;
-		anchorISO?: string; // "YYYY-MM-DD"
-		createOngoing?: number; // index of the block already started to create too
-		createdBy: string;
-		scheduleId?: string; // reserved beforehand
-	}
-) {
-	const { labels, settings, createdBy } = args;
-	const { blockMs, start } = settings;
-	const anchorISO = args.anchorISO ?? DateTime.now().setZone(start.zone).toISODate()!;
-
-	const scheduleId = args.scheduleId ?? newScheduleId(g);
-	const s: Schedule = {
-		...settings,
-		scheduleId,
-		labels,
-		anchorISO,
-		nextBlockIndex: computeInitialBlockIndex(anchorISO, blockMs, start.zone, start.hhmm),
-		createOngoing: args.createOngoing,
-		active: true,
-		createdBy,
-		createdAt: Date.now(),
-	};
-
-	g.schedules[scheduleId] = s;
-
-	return { scheduleId, schedule: s };
-}
+import { startCreation } from "./wizard";
 
 /**
  * Every option is optional: they only prefill the settings, which are asked with a modal

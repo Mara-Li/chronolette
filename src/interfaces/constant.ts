@@ -8,7 +8,7 @@ import ja from "parse-duration/locale/ja.js";
 import pt from "parse-duration/locale/pt.js";
 import ru from "parse-duration/locale/ru.js";
 import zh from "parse-duration/locale/zh.js";
-import type { DurationUnits, EventKey, PanelAction, WizardKey } from "./index";
+import type { DurationUnits, EventKey, PanelAction, WizardKey } from "./types";
 
 export const CountJobs = new Map<string, CronJob>();
 export const DateJobs = new Map<string, CronJob>();
@@ -57,6 +57,7 @@ export const VARIABLE_NAMES = {
 	count: "count.name",
 	weather: "weather.name",
 } as const;
+export type VariableName = keyof typeof VARIABLE_NAMES;
 
 export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Shortest interval between two blocks: the blocks are looked for one by one */

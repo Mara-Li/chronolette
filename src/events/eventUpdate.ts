@@ -1,8 +1,7 @@
 import * as Djs from "discord.js";
-import { processTemplate } from "@/buffer/utils";
+import { processTemplate } from "@/buffer/templates";
 import type { EClient } from "@/client";
-import type { TemplateContext } from "@/interface";
-import { TEMPLATES } from "@/interface/constant";
+import { TEMPLATES, type TemplateContext } from "@/interface";
 
 export default (client: EClient): void => {
 	client.on("guildScheduledEventUpdate", async (oldEvent, newEvent) => {

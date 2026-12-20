@@ -5,7 +5,7 @@ import { DateTime } from "luxon";
 import type { EClient } from "@/client";
 import { setDate } from "@/cron";
 import { parseDurationLocalized } from "@/duration";
-import { type DateT, type EventGuildData, TEMPLATES } from "@/interface";
+import type { DateT, EventGuildData } from "@/interface";
 import { t } from "@/localization";
 import { logVariable } from "@/logs";
 import { defaultTemplate } from "@/utils";
@@ -121,24 +121,4 @@ export function date(
 		return displayVariables(interaction, client);
 
 	return set(client, interaction, settings, ul);
-}
-
-export function processTemplate(
-	client: EClient,
-	guild: Djs.Guild,
-	text: string,
-	start = false,
-	templatesRegex = TEMPLATES
-) {
-	const settings = client.settings.get(guild.id);
-	const dateTemplate = settings?.templates.date;
-	if (!dateTemplate || (dateTemplate.computeAtStart && !start)) return text;
-	const template = templatesRegex.date;
-	if (text.match(template)) {
-		const dt = DateTime.fromISO(dateTemplate.currentValue, {
-			zone: dateTemplate.timezone,
-		}).toFormat(dateTemplate.format);
-		return text.replace(template, dt);
-	}
-	return text;
 }

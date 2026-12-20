@@ -15,20 +15,23 @@ import {
 	parseNewConfig,
 	readConfigModal,
 } from "@/commands/schedule/config";
-import { createSchedule, newScheduleId } from "@/commands/schedule/create";
 import { deleteFutureEvents } from "@/commands/schedule/events";
 import {
 	COLORS,
 	type CommittedWizard,
-	type ConfigValues,MAX_BLOCKS,
+	type ConfigValues,
+	MAX_BLOCKS,
 	type PanelInteraction,
-	type Schedule,WIZARD_LIFETIME,
+	type Schedule,
+	WIZARD_LIFETIME,
 	type WizardAction,
-	type WizardState,wizardKey
+	type WizardState,
+	wizardKey,
 } from "@/interface";
 import { tFn } from "@/localization";
 import { downloadBanners, publishPending, reservePublication } from "@/logs";
 import { getUploadedBanner, ownEntry, updateGuild, withGuildLock } from "@/utils";
+import { createSchedule, newScheduleId } from "./schedule";
 import { buildBlockModal, buildStartDateModal, buildWizardPanel, wizardId } from "./view";
 
 /** Wizards being confirmed, so a double click can't create two schedules */

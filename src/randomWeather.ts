@@ -1,13 +1,13 @@
 import type * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import { nodeCrypto, Random } from "random-js";
-import type { EClient } from "./client";
+import type { EClient } from "@/client";
 import {
 	RANDOM_WEATHER_PRESET,
 	type RandomWeatherEntry,
 	type WeatherT,
 	type WeatherValue,
-} from "./interfaces";
+} from "@/interface";
 
 const random = new Random(nodeCrypto);
 

@@ -3,7 +3,7 @@ import * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import { cmdLn, t, tFn } from "@/localization";
 import { weather } from "./weather";
-import "@/discord_ext";
+import "../../discord_ext.js";
 import { LimitedMap, MAX_DECIMALS } from "@/interface";
 import { code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";

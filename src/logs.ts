@@ -4,22 +4,20 @@ import { labelCover, readBanner } from "@/banners";
 import type { EClient } from "@/client";
 import { panelMessage, text } from "@/commands/components";
 import { formatSchedule, scheduleLabels } from "@/commands/schedule/panel";
-import type {
-	BannerFile,
-	BannerSpec,
-	Change,
-	LogContent,
-	Schedule,
-	VariableName,
-} from "@/interface";
 import {
 	BANNER_TYPE_EXTENSIONS,
+	type BannerFile,
+	type BannerSpec,
+	type Change,
 	COLORS,
+	type LogContent,
 	MAX_FILES,
 	MAX_TEXT,
+	type Schedule,
 	TEXT_MARGIN,
 	VARIABLE_NAMES,
-} from "@/interface/constant";
+	type VariableName,
+} from "@/interface";
 import { tFn } from "@/localization";
 import { ownEntry, updateGuild } from "@/utils";
 

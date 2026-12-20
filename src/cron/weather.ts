@@ -3,10 +3,10 @@ import * as Djs from "discord.js";
 import { WeatherDescribe } from "weather-describe";
 import type { EClient } from "@/client";
 import { normalizeLocale } from "@/duration";
-import { WeatherJobs } from "@/interface/constant";
+import { WeatherJobs } from "@/interface";
 import { ln } from "@/localization";
 import { drawGuildWeather, isRandomMode } from "@/randomWeather";
-import { processTemplateChannels } from "./index.js";
+import { processTemplateChannels } from "./channels";
 export function setWeather(guild: Djs.Guild, client: EClient) {
 	if (!client.settings.has(guild.id)) return;
 	const settings = client.settings.get(guild.id);

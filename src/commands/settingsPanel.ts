@@ -11,14 +11,16 @@ import {
 	separator,
 	text,
 } from "@/commands/components";
-import type { Change, EventGuildData, PanelInteraction } from "@/interface";
 import {
+	type Change,
 	COLORS,
 	DEFAULT_ZONE,
+	type EventGuildData,
 	LANGUAGES,
 	MAX_BUFFER,
+	type PanelInteraction,
 	SETTINGS_PREFIX,
-} from "@/interface/constant";
+} from "@/interface";
 import { tFn } from "@/localization";
 import { code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";

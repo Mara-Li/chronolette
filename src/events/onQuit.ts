@@ -1,6 +1,6 @@
 import type { EClient } from "@/client";
 import { pruneWizards } from "@/commands/schedule/create/wizard";
-import { CountJobs, DateJobs } from "../interfaces/constant";
+import { CountJobs, DateJobs } from "@/interface";
 export default (client: EClient): void => {
 	client.on("guildDelete", async (guild) => {
 		client.settings.delete(guild.id);

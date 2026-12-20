@@ -26,7 +26,6 @@
 		"typeRoots": ["node_modules/@types", "src/@types"],
 		"sourceMap": false,
 		"paths": {
-			"@/root": ["./src/index.js"],
 			"@/banners": ["./src/banners.js"],
 			"@/logs": ["./src/logs.js"],
 			"@/client": ["./src/client"],

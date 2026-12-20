@@ -1,9 +1,9 @@
 import { CronJob } from "cron";
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
-import { CountJobs } from "@/interface/constant";
+import { CountJobs } from "@/interface";
 import { decimals } from "@/utils";
-import { processTemplateChannels } from "./index.js";
+import { processTemplateChannels } from "./channels";
 export function setCount(guild: Djs.Guild, client: EClient) {
 	const settings = client.settings.get(guild.id);
 	const counter = settings?.templates.count;
