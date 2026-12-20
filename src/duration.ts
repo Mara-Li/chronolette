@@ -1,31 +1,22 @@
 import parse from "parse-duration";
-import de from "parse-duration/locale/de.js";
-import en from "parse-duration/locale/en.js";
-import es from "parse-duration/locale/es.js";
-import fr from "parse-duration/locale/fr.js";
-import ja from "parse-duration/locale/ja.js";
-import pt from "parse-duration/locale/pt.js";
-import ru from "parse-duration/locale/ru.js";
-import zh from "parse-duration/locale/zh.js";
+import { DURATION_LOCALE_KEYS, DURATION_LOCALES } from "@/interface/constant";
 
-type Units = typeof parse.unit;
-
-const LOCALES: Record<string, Units> = { en, fr, es, de, pt, ru, ja, zh };
-const LOCALE_KEYS = Object.keys(LOCALES) as Array<keyof typeof LOCALES>;
-
-export function normalizeLocale(discordLocale?: string): keyof typeof LOCALES {
+export function normalizeLocale(discordLocale?: string): keyof typeof DURATION_LOCALES {
 	const raw = (discordLocale ?? "").toLowerCase(); // ex: "fr", "en-US", "pt-BR"
 	const base = raw.split("-")[0]; // "fr", "en", "pt"
-	return base in LOCALES ? (base as keyof typeof LOCALES) : "en";
+	return base in DURATION_LOCALES ? (base as keyof typeof DURATION_LOCALES) : "en";
 }
 
 export function parseDurationLocalized(input: string, discordLocale?: string): number {
 	const prevUnit = parse.unit;
 	const localeKey = normalizeLocale(discordLocale);
-	const tryLocales = [localeKey, ...LOCALE_KEYS.filter((key) => key !== localeKey)];
+	const tryLocales = [
+		localeKey,
+		...DURATION_LOCALE_KEYS.filter((key) => key !== localeKey),
+	];
 	try {
 		for (const key of tryLocales) {
-			parse.unit = LOCALES[key];
+			parse.unit = DURATION_LOCALES[key];
 			const ms = parse(input);
 			if (ms != null) return ms;
 		}

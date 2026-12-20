@@ -11,12 +11,6 @@ export const resources = {
 	},
 };
 
-export enum LocalePrimary {
-	// noinspection JSUnusedGlobalSymbols
-	French = "Français",
-	English = "English",
-}
-
 // Create a dedicated i18next instance so external libs can't overwrite our resources
 const i18n = i18next.createInstance();
 

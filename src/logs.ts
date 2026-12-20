@@ -4,15 +4,24 @@ import { labelCover, readBanner } from "@/banners";
 import type { EClient } from "@/client";
 import { panelMessage, text } from "@/commands/components";
 import { formatSchedule, scheduleLabels } from "@/commands/schedule/panel";
-import type { BannerFile, BannerSpec, Change, Schedule, VariableName } from "@/interface";
-import { COLORS, VARIABLE_NAMES } from "@/interface/constant";
+import type {
+	BannerFile,
+	BannerSpec,
+	Change,
+	LogContent,
+	Schedule,
+	VariableName,
+} from "@/interface";
+import {
+	BANNER_TYPE_EXTENSIONS,
+	COLORS,
+	MAX_FILES,
+	MAX_TEXT,
+	TEXT_MARGIN,
+	VARIABLE_NAMES,
+} from "@/interface/constant";
 import { tFn } from "@/localization";
 import { ownEntry, updateGuild } from "@/utils";
-
-/** Discord allows at most 10 files by message, and 10 items by gallery */
-const MAX_FILES = 10;
-
-type LogContent = { title: string; lines?: string[]; color?: number };
 
 /** The logs are written in the language of the server, whoever triggered them */
 function translate(client: EClient, guild: Djs.Guild) {
@@ -51,11 +60,6 @@ async function send(
 		console.error(`[${guild.id}] Failed to send a log:`, err);
 	}
 }
-
-/** Characters allowed in all the text components of a V2 message */
-const MAX_TEXT = 4000;
-/** Kept for the number of the part added to the title, and the separators between lines */
-const TEXT_MARGIN = 50;
 
 /** Group the lines in texts of at most `max` characters, cutting the lines that are longer. */
 export function splitLines(lines: string[], max: number) {
@@ -104,14 +108,10 @@ export async function log(
 	}
 }
 
-const EXTENSIONS: Record<string, string> = {
-	"image/png": "png",
-	"image/jpeg": "jpg",
-	"image/gif": "gif",
-};
-
 function extension(contentType: string | null) {
-	return EXTENSIONS[contentType?.split(";")[0].trim().toLowerCase() ?? ""] ?? "png";
+	return (
+		BANNER_TYPE_EXTENSIONS[contentType?.split(";")[0].trim().toLowerCase() ?? ""] ?? "png"
+	);
 }
 
 function gallery(files: Djs.AttachmentBuilder[]) {

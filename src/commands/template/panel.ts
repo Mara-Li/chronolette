@@ -17,14 +17,13 @@ import type {
 	PanelInteraction,
 	TranslationKey,
 	Variable,
+	VariableField,
 } from "@/interface";
 import { COLORS, VARIABLES_PREFIX } from "@/interface/constant";
 import { tFn } from "@/localization";
 import { getSettings } from "@/utils";
 import { formatCount } from "./count";
 import { setVariablePaused } from "./pause";
-
-type Field = [name: string, value: string | number | undefined];
 
 /** Panel with the configuration, the value and the state of each variable */
 export function buildVariablesPanel(
@@ -47,7 +46,7 @@ export function buildVariablesPanel(
 		title: string,
 		config: { cron?: string; stopped?: boolean; computeAtStart: boolean },
 		value: string | undefined,
-		fields: Field[]
+		fields: VariableField[]
 	) => {
 		// Without cron there is nothing to pause: the variable is computed when needed
 		const status = !config.cron

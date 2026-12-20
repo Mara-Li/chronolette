@@ -6,13 +6,13 @@ import * as count from "@/commands/template/count";
 import * as date from "@/commands/template/date";
 import * as weather from "@/commands/template/weather";
 import type { Schedule, TemplateContext } from "@/interface";
-import { TEMPLATES } from "@/interface/constant";
-
-const MINUTE_MS = 60 * 1000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-/** Discord refuses the events starting in the past: an ongoing block starts a bit later */
-const ONGOING_DELAY = MINUTE_MS;
+import {
+	DAY_MS,
+	HOUR_MS,
+	MINUTE_MS,
+	ONGOING_DELAY,
+	TEMPLATES,
+} from "@/interface/constant";
 
 /** Time displayed by the clock of the zone, counted as if there were no time change */
 function wallClock(date: DateTime) {

@@ -1,7 +1,7 @@
 import type * as Djs from "discord.js";
 import type { EClient } from "@/client";
 import type { BannerSpec, CountT, EventGuildData, Templates } from "@/interface";
-import { DEFAULT_ZONE, MAX_DECIMALS } from "./interfaces/constant";
+import { BANNER_TYPES, DEFAULT_ZONE, MAX_DECIMALS } from "./interfaces/constant";
 
 export function defaultTemplate(): Templates {
 	return {
@@ -43,9 +43,6 @@ export function getSettings(
 	};
 	return client.settings.ensure(guild!.id, defaultData) ?? defaultData;
 }
-
-/** Formats accepted by Discord for the cover of an event */
-const BANNER_TYPES = ["image/png", "image/jpeg", "image/gif"];
 
 /** Banner sent in a modal, or the name of the file if it can't be used as a cover */
 export function getUploadedBanner(interaction: Djs.ModalSubmitInteraction): {

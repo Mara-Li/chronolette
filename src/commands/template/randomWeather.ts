@@ -12,8 +12,20 @@ import {
 	text,
 	truncate,
 } from "@/commands/components";
-import type { PanelInteraction, RandomWeatherEntry, WeatherT } from "@/interface";
-import { COLORS, MAX_RANDOM_WEATHER, RANDOM_WEATHER_PREFIX } from "@/interface/constant";
+import type {
+	PanelInteraction,
+	RandomWeatherAction,
+	RandomWeatherEntry,
+	WeatherT,
+} from "@/interface";
+import {
+	COLORS,
+	MAX_RANDOM_WEATHER,
+	MAX_RANDOM_WEATHER_LENGTH,
+	RANDOM_WEATHER_DISPLAY_LONG,
+	RANDOM_WEATHER_LIMITS,
+	RANDOM_WEATHER_PREFIX,
+} from "@/interface/constant";
 import { tFn } from "@/localization";
 import { log } from "@/logs";
 import { activePool, drawWeather, mergePools, presetPool } from "@/randomWeather";
@@ -22,24 +34,7 @@ import { getSettings } from "@/utils";
 /**
  * Custom ids: `randomWeather:<action>`, and `randomWeather:save:<index|new>` for the modal.
  */
-const LIMITS = { emoji: 64, short: 50, long: 200, weight: 3 };
-const DISPLAY_LONG = 80;
-/** Discord allows 4000 characters of text in a message, the rest is for the header */
-const MAX_LIST_LENGTH = 3000;
-
-type Action =
-	| "add"
-	| "import"
-	| "repeat"
-	| "test"
-	| "clear"
-	| "confirmClear"
-	| "back"
-	| "edit"
-	| "delete"
-	| "save";
-
-const id = (action: Action, extra?: string | number) =>
+const id = (action: RandomWeatherAction, extra?: string | number) =>
 	extra === undefined
 		? `${RANDOM_WEATHER_PREFIX}:${action}`
 		: `${RANDOM_WEATHER_PREFIX}:${action}:${extra}`;
@@ -70,11 +65,14 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 	const head = (entry: RandomWeatherEntry, i: number) =>
 		`**${i + 1}.** ${entry.emoji} **${entry.short}** · ×${entry.weight ?? 1}`;
 	let entries = shown
-		.map((entry, i) => `${head(entry, i)}\n-# ${truncate(entry.long, DISPLAY_LONG)}`)
+		.map(
+			(entry, i) =>
+				`${head(entry, i)}\n-# ${truncate(entry.long, RANDOM_WEATHER_DISPLAY_LONG)}`
+		)
 		.join("\n");
 	// Discord limits the text of a whole message: drop the long texts if needed
-	if (entries.length > MAX_LIST_LENGTH)
-		entries = truncate(shown.map(head).join("\n"), MAX_LIST_LENGTH);
+	if (entries.length > MAX_RANDOM_WEATHER_LENGTH)
+		entries = truncate(shown.map(head).join("\n"), MAX_RANDOM_WEATHER_LENGTH);
 
 	const container = new Djs.ContainerBuilder()
 		.setAccentColor(random ? COLORS.active : COLORS.paused)
@@ -157,11 +155,15 @@ function buildConfirmClear(ul: TFunction) {
 }
 
 function buildModal(ul: TFunction, index?: number, entry?: RandomWeatherEntry) {
-	const field = (key: keyof typeof LIMITS, style: Djs.TextInputStyle, value?: string) => {
+	const field = (
+		key: keyof typeof RANDOM_WEATHER_LIMITS,
+		style: Djs.TextInputStyle,
+		value?: string
+	) => {
 		const input = new Djs.TextInputBuilder()
 			.setCustomId(key)
 			.setStyle(style)
-			.setMaxLength(LIMITS[key])
+			.setMaxLength(RANDOM_WEATHER_LIMITS[key])
 			.setRequired(key === "emoji" || key === "short");
 		if (value) input.setValue(value);
 		return new Djs.LabelBuilder()
@@ -218,7 +220,11 @@ export async function handleRandomWeather(
 
 	const weather = data.templates.weather;
 	const pool = weather.pool ?? [];
-	const [, action, extra] = interaction.customId.split(":") as [string, Action, string?];
+	const [, action, extra] = interaction.customId.split(":") as [
+		string,
+		RandomWeatherAction,
+		string?,
+	];
 	const userId = interaction.user.id;
 	const update = (w: WeatherT, info?: string) => {
 		const panel = panelMessage(buildRandomWeatherPanel(w, ul, info));
@@ -318,7 +324,7 @@ async function saveEntry(
 	const guild = interaction.guild!;
 	// read again: the list may have changed since the modal was opened
 	const pool = [...(client.settings.get(guild.id)?.templates.weather.pool ?? [])];
-	const value = (key: keyof typeof LIMITS) =>
+	const value = (key: keyof typeof RANDOM_WEATHER_LIMITS) =>
 		interaction.fields.getTextInputValue(key).trim();
 	const emoji = value("emoji");
 	const short = value("short");

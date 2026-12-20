@@ -18,21 +18,18 @@ import {
 import { createSchedule, newScheduleId } from "@/commands/schedule/create";
 import { deleteFutureEvents } from "@/commands/schedule/events";
 import type {
-	BannerFile,
+	CommittedWizard,
 	ConfigValues,
 	PanelInteraction,
 	Schedule,
 	WizardAction,
 	WizardState,
 } from "@/interface";
-import { COLORS, MAX_BLOCKS, wizardKey } from "@/interface/constant";
+import { COLORS, MAX_BLOCKS, WIZARD_LIFETIME, wizardKey } from "@/interface/constant";
 import { tFn } from "@/localization";
 import { downloadBanners, publishPending, reservePublication } from "@/logs";
 import { getUploadedBanner, ownEntry, updateGuild, withGuildLock } from "@/utils";
 import { buildBlockModal, buildStartDateModal, buildWizardPanel, wizardId } from "./view";
-
-/** The images sent on Discord expire after a day */
-const WIZARD_LIFETIME = 24 * 60 * 60 * 1000;
 
 /** Wizards being confirmed, so a double click can't create two schedules */
 const confirming = new Set<string>();
@@ -360,20 +357,6 @@ async function confirmWizard(
 	}
 }
 
-type Committed = {
-	scheduleId: string;
-	schedule: Schedule;
-	files: BannerFile[];
-	ongoingExpired: boolean;
-	/** Saved by a previous confirmation, interrupted before the draft was consumed */
-	isReplay?: boolean;
-	/**
-	 * The log can be sent by this confirmation. Otherwise another one is sending the log of the
-	 * same schedule, and sends this one next.
-	 */
-	isReserved: boolean;
-};
-
 /** Delete the draft, unless a new wizard replaced it meanwhile */
 function consumeWizard(client: EClient, state: WizardState) {
 	if (isCurrent(client, state))
@@ -396,7 +379,7 @@ async function commitWizard(
 	// Locked, so another confirmation or the buffer can't change the schedules meanwhile
 	const result = await withGuildLock(
 		guild.id,
-		async (): Promise<Committed | { error: string; close: boolean }> => {
+		async (): Promise<CommittedWizard | { error: string; close: boolean }> => {
 			const g = client.settings.get(guild.id)!;
 			const old = editingScheduleId ? g.schedules[editingScheduleId] : undefined;
 			let schedule: Schedule;

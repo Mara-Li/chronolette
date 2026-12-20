@@ -1,5 +1,6 @@
 import type * as Djs from "discord.js";
 import type { ParseKeys, TFunction } from "i18next";
+import type parse from "parse-duration";
 import type { VARIABLE_NAMES } from "./constant";
 import type { LimitedMap } from "./limitedMap";
 
@@ -284,3 +285,63 @@ export type WizardState = {
  * key = `${guildId}:${userId}`
  */
 export type WizardKey = `${string}:${string}`;
+
+/** Part of the state of a wizard that identifies it in the custom ids */
+export type WizardId = Pick<WizardState, "userId" | "startedAt">;
+
+/** Result of the confirmation of a wizard */
+export type CommittedWizard = {
+	scheduleId: string;
+	schedule: Schedule;
+	files: BannerFile[];
+	ongoingExpired: boolean;
+	/** Saved by a previous confirmation, interrupted before the draft was consumed */
+	isReplay?: boolean;
+	/**
+	 * The log can be sent by this confirmation. Otherwise another one is sending the log of the
+	 * same schedule, and sends this one next.
+	 */
+	isReserved: boolean;
+};
+
+/** Event created on Discord, whose row still has to be saved */
+export type CreatedEvent = { key: EventKey; row: EventRow };
+
+/** Options of the panel of the schedules */
+export type PanelOptions = {
+	data: EventGuildData;
+	scheduleId: string;
+	ul: TFunction;
+	locale: string;
+	/** Gives the cover of an event of this label, whose URL never expires. */
+	getCover?: (label: string) => string | null | undefined;
+	/** Replace the actions by a confirmation of the deletion of this schedule, or of all */
+	confirmDelete?: "one" | "all";
+	/** Opened for a given schedule: hide the actions on all of them */
+	isSingle?: boolean;
+};
+
+/** Settings of a schedule, as displayed in the panels */
+export type DisplayedSettings = ScheduleSettings &
+	Pick<Schedule, "createdBy"> & { anchor?: string };
+
+/** Line of the panel of the variables */
+export type VariableField = [name: string, value: string | number | undefined];
+
+export type RandomWeatherAction =
+	| "add"
+	| "import"
+	| "repeat"
+	| "test"
+	| "clear"
+	| "confirmClear"
+	| "back"
+	| "edit"
+	| "delete"
+	| "save";
+
+/** Content of a message of the logs */
+export type LogContent = { title: string; lines?: string[]; color?: number };
+
+/** Units recognized by `parse-duration` */
+export type DurationUnits = typeof parse.unit;

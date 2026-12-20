@@ -12,14 +12,14 @@ import type {
 	Schedule,
 	ScheduleSettings,
 } from "@/interface";
-import { DEFAULT_ZONE } from "@/interface/constant";
+import {
+	DEFAULT_BLOCK,
+	DEFAULT_LENGTH,
+	DEFAULT_START,
+	DEFAULT_ZONE,
+} from "@/interface/constant";
 import { t, tFn } from "@/localization";
 import { getSettings } from "@/utils";
-
-/** Starting values of the modal */
-const DEFAULT_BLOCK = 86400000;
-const DEFAULT_LENGTH = 7200000;
-const DEFAULT_START = "21:00";
 
 /** Id of a new schedule, unused in the guild */
 export function newScheduleId(g: EventGuildData) {

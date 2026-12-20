@@ -2,35 +2,24 @@ import * as Djs from "discord.js";
 import humanizeDuration from "humanize-duration";
 import type { TFunction } from "i18next";
 import { DateTime } from "luxon";
-import {
-	bannerGallery,
-	button,
-	buttonRow,
-	text,
-	truncate,
-} from "@/commands/components";
+import { bannerGallery, button, buttonRow, text, truncate } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type { EventGuildData, EventRow, PanelAction, Schedule } from "@/interface";
-import { COLORS, PANEL_PREFIX } from "@/interface/constant";
+import type {
+	DisplayedSettings,
+	EventGuildData,
+	EventRow,
+	PanelAction,
+	PanelOptions,
+	Schedule,
+} from "@/interface";
+import {
+	COLORS,
+	MAX_LABELS_LENGTH,
+	MAX_SELECT_OPTIONS,
+	MAX_UPCOMING,
+	PANEL_PREFIX,
+} from "@/interface/constant";
 import { fingerprint, ownEntry } from "@/utils";
-
-const MAX_UPCOMING = 5;
-const MAX_SELECT_OPTIONS = 25;
-/** A V2 message holds at most 4000 characters, shared by all its text components. */
-const MAX_LABELS_LENGTH = 2200;
-
-type PanelOptions = {
-	data: EventGuildData;
-	scheduleId: string;
-	ul: TFunction;
-	locale: string;
-	/** Gives the cover of an event of this label, whose URL never expires. */
-	getCover?: (label: string) => string | null | undefined;
-	/** Replace the actions by a confirmation of the deletion of this schedule, or of all */
-	confirmDelete?: "one" | "all";
-	/** Opened for a given schedule: hide the actions on all of them */
-	isSingle?: boolean;
-};
 
 export function panelId(
 	action: PanelAction,
@@ -134,12 +123,7 @@ export function formatSchedule(
 	return scheduleSettings({ ...s, anchor: truncate(anchor, 100) }, ul, locale);
 }
 
-type Settings = Pick<
-	Schedule,
-	"blockMs" | "lenMs" | "start" | "location" | "locationType" | "createdBy"
-> & { anchor?: string };
-
-export function scheduleSettings(s: Settings, ul: TFunction, locale: string) {
+export function scheduleSettings(s: DisplayedSettings, ul: TFunction, locale: string) {
 	const language = normalizeLocale(locale);
 	// locationType may have been stored as a string
 	const isExternal =

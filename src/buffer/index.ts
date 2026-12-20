@@ -6,6 +6,7 @@ import type { EClient } from "@/client";
 import { replyError } from "@/commands/components";
 import { deleteDiscordEvent } from "@/commands/schedule/events";
 import type {
+	CreatedEvent,
 	EventGuildData,
 	EventKey,
 	EventRow,
@@ -14,10 +15,8 @@ import type {
 } from "@/interface";
 import { publishPending } from "@/logs";
 import { ownEntry, updateGuild, withGuildLock } from "@/utils";
-import { eventKey, TEMPLATES } from "../interfaces/constant";
+import { eventKey, FUTURE_MIN_BLOCKS, TEMPLATES } from "../interfaces/constant";
 import { blockStartAt, labelAt, ongoingBlock, processTemplate } from "./utils";
-
-const FUTURE_MIN_BLOCKS = 2; // number of future events we always want visible
 
 /**
  * Create the missing future events of every schedule of the guild.
@@ -177,8 +176,6 @@ async function fillSchedule(client: EClient, guild: Djs.Guild, scheduleId: strin
 			if (schedule) schedule.nextBlockIndex = k;
 		});
 }
-
-type CreatedEvent = { key: EventKey; row: EventRow };
 
 function saveEvent(client: EClient, guildId: string, { key, row }: CreatedEvent) {
 	updateGuild(client, guildId, (data) => {
