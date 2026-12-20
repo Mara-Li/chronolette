@@ -90,9 +90,10 @@ export function buildRandomWeatherPanel(weather: WeatherT, ul: TFunction, info?:
 					}`,
 				].join("\n")
 			)
-		)
-		.addSeparatorComponents(separator())
-		.addTextDisplayComponents(text(entries));
+		);
+	// A cleared list has nothing to display, and Discord refuses an empty text
+	if (entries)
+		container.addSeparatorComponents(separator()).addTextDisplayComponents(text(entries));
 
 	if (info) container.addTextDisplayComponents(text(`-# ${info}`));
 

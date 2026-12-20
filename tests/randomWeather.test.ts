@@ -1,5 +1,6 @@
 import { MersenneTwister19937, Random } from "random-js";
 import { describe, expect, it } from "vitest";
+import { buildRandomWeatherPanel } from "../src/commands/template/randomWeather";
 import type { RandomWeatherEntry } from "../src/interfaces";
 import { activePool, drawWeather, mergePools, sameWeather } from "../src/randomWeather";
 
@@ -98,5 +99,22 @@ describe("activePool", () => {
 
 	it("uses the custom list", () => {
 		expect(activePool({ ...base, pool: [sun] }, ul)).toEqual([sun]);
+	});
+});
+
+describe("buildRandomWeatherPanel", () => {
+	// biome-ignore lint/suspicious/noExplicitAny: stub of the translation function
+	const ul = ((key: string) => key) as any;
+	const base = { location: "London", computeAtStart: true };
+
+	it("builds the panel of a cleared list", () => {
+		expect(() => buildRandomWeatherPanel({ ...base, pool: [] }, ul)).not.toThrow();
+	});
+
+	it("builds the panel of the prefab and of a custom list", () => {
+		expect(() => buildRandomWeatherPanel(base, ul)).not.toThrow();
+		expect(() =>
+			buildRandomWeatherPanel({ ...base, pool: [sun, rain] }, ul)
+		).not.toThrow();
 	});
 });
