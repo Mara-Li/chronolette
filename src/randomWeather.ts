@@ -8,7 +8,6 @@ import {
 	type WeatherT,
 	type WeatherValue,
 } from "@/interface";
-import { allLn } from "@/localization";
 
 const random = new Random(nodeCrypto);
 
@@ -23,23 +22,20 @@ export function presetPool(ul: TFunction): RandomWeatherEntry[] {
 		// biome-ignore lint/suspicious/noExplicitAny: dynamic i18n keys
 		long: ul(`randomWeather.preset.${key}.long` as any),
 		weight,
+		preset: key,
 	}));
 }
 
-/** The prefab list in every language of the bot, to recognize a saved prefab entry */
-let presetTranslations: RandomWeatherEntry[][] | undefined;
-
 /**
  * A prefab entry saved in another language (drawn or copied before the language changed) is
- * given back in the language of `ul`. Any other value is returned as is.
+ * given back in the language of `ul`. A custom entry, even one typed as a prefab text, is
+ * returned as is: only the entries marked with their prefab key are translated.
  */
 export function localizePreset<T extends WeatherValue>(value: T, ul: TFunction): T {
-	presetTranslations ??= allLn().map((l) => presetPool(l));
-	const index = RANDOM_WEATHER_PRESET.findIndex((_, i) =>
-		presetTranslations!.some((pool) => sameWeather(pool[i], value))
-	);
-	if (index === -1) return value;
-	const { emoji, short, long } = presetPool(ul)[index]!;
+	if (!value.preset) return value;
+	const entry = presetPool(ul).find((e) => e.preset === value.preset);
+	if (!entry) return value;
+	const { emoji, short, long } = entry;
 	return { ...value, emoji, short, long };
 }
 
@@ -132,5 +128,6 @@ function weightOf(entry: RandomWeatherEntry) {
 }
 
 function toValue(entry: RandomWeatherEntry): WeatherValue {
-	return { emoji: entry.emoji, short: entry.short, long: entry.long };
+	const { emoji, short, long, preset } = entry;
+	return preset ? { emoji, short, long, preset } : { emoji, short, long };
 }

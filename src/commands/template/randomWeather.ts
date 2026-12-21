@@ -12,6 +12,7 @@ import {
 	text,
 	truncate,
 } from "@/commands/components";
+import { processTemplateChannels } from "@/cron/channels";
 import {
 	COLORS,
 	MAX_RANDOM_WEATHER,
@@ -47,12 +48,21 @@ const id = (action: RandomWeatherAction, extra?: string | number) =>
 		? `${RANDOM_WEATHER_PREFIX}:${action}`
 		: `${RANDOM_WEATHER_PREFIX}:${action}:${extra}`;
 
-function savePool(client: EClient, guildId: string, pool: RandomWeatherEntry[]) {
-	client.settings.set(guildId, pool, "templates.weather.pool");
+function savePool(client: EClient, guild: Djs.Guild, pool: RandomWeatherEntry[]) {
+	client.settings.set(guild.id, pool, "templates.weather.pool");
 	// An empty list draws nothing: the random weather drawn before must not stay displayed
-	const weather = client.settings.get(guildId)?.templates.weather;
-	if (pool.length === 0 && isRandomMode(weather) && weather?.currentValue)
-		client.settings.delete(guildId, "templates.weather.currentValue");
+	const settings = client.settings.get(guild.id);
+	const weather = settings?.templates.weather;
+	if (pool.length === 0 && isRandomMode(weather) && weather?.currentValue) {
+		client.settings.delete(guild.id, "templates.weather.currentValue");
+		// The cron draws nothing from now on: the channels are refreshed here
+		void processTemplateChannels(
+			guild,
+			client,
+			settings?.renameChannels,
+			settings?.textChannels
+		).catch((err) => console.error(`[${guild.id}] Failed to refresh the channels:`, err));
+	}
 }
 
 function logPool(
@@ -285,7 +295,7 @@ export async function handleRandomWeather(
 		}
 		if (action === "delete") {
 			const newPool = pool.filter((_, i) => !indexes.includes(i));
-			savePool(client, guild.id, newPool);
+			savePool(client, guild, newPool);
 			const removed = pool.filter((_, i) => indexes.includes(i)).map((e) => e.short);
 			logPool(
 				client,
@@ -310,7 +320,7 @@ export async function handleRandomWeather(
 			// Prefab entries saved in another language are translated, so they aren't added twice
 			const current = pool.map((entry) => localizePreset(entry, ul));
 			const merged = mergePools(current, presetPool(ul), MAX_RANDOM_WEATHER);
-			savePool(client, guild.id, merged.pool);
+			savePool(client, guild, merged.pool);
 			const message = (l: TFunction) =>
 				[
 					l("randomWeather.import.success", { count: merged.added }),
@@ -356,7 +366,7 @@ export async function handleRandomWeather(
 			// The list changed since the confirmation was displayed: show it again before clearing
 			if (extra !== fingerprint(weather.pool))
 				return update(weather, ul("randomWeather.clear.outdated"));
-			savePool(client, guild.id, []);
+			savePool(client, guild, []);
 			logPool(client, guild, userId, (l) => l("randomWeather.clear.success"));
 			return update({ ...weather, pool: [] }, ul("randomWeather.clear.success"));
 		default:
@@ -416,7 +426,7 @@ async function saveEntry(
 			l("randomWeather.edit.success", { short }) +
 			(before !== short ? ` (${before})` : "");
 	}
-	savePool(client, guild.id, pool);
+	savePool(client, guild, pool);
 	logPool(client, guild, interaction.user.id, message);
 	return update({ ...weather, pool }, message(ul));
 }

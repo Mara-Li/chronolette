@@ -4,11 +4,6 @@ import i18next, { resources } from "./init";
 
 export const t = i18next.getFixedT("en");
 
-/** A translation function for each language of the bot */
-export function allLn() {
-	return Object.keys(resources).map((lang) => i18next.getFixedT(lang));
-}
-
 export function ln(userLang: Djs.Locale) {
 	if (userLang === Djs.Locale.EnglishUS || userLang === Djs.Locale.EnglishGB)
 		return i18next.getFixedT("en");

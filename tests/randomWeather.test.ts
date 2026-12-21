@@ -143,6 +143,16 @@ describe("localizePreset", () => {
 		expect(localizePreset(sun, fr)).toBe(sun);
 	});
 
+	it("keeps a custom entry typed as a prefab text of another language", () => {
+		const { preset: _, ...typed } = presetPool(en)[0]!;
+		expect(localizePreset(typed, fr)).toBe(typed);
+	});
+
+	it("keeps the prefab key of a drawn entry", () => {
+		const rng = new Random(MersenneTwister19937.seed(1));
+		expect(drawWeather(presetPool(en), undefined, false, rng)?.preset).toBeDefined();
+	});
+
 	it("gives a saved prefab pool in the current language", () => {
 		const pool = activePool({ location: "", pool: presetPool(en) } as never, fr);
 		expect(pool).toEqual(presetPool(fr));

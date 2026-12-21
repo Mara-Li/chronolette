@@ -124,21 +124,19 @@ export async function processWeather(
 			return text;
 		}
 	}
-	// Only the real weather names the city: the rest of the text is left as written
-	const { replaceName, location } = weather;
-	if (weatherInfoText && replaceName && location && !isRandomMode(weather)) {
-		const rename = (value: string) => replaceCity(value, location, replaceName);
-		weatherInfoText = {
-			...weatherInfoText,
-			long: rename(weatherInfoText.long),
-			short: rename(weatherInfoText.short),
-		};
-	}
+	// The raw weather is shared: renaming it again would give "New New London"
 	if (context && weatherInfoText) context.weather = weatherInfoText;
+	// Only the real weather names the city: the rest of the text is left as written
+	let shown = weatherInfoText;
+	const { replaceName, location } = weather;
+	if (shown && replaceName && location && !isRandomMode(weather)) {
+		const rename = (value: string) => replaceCity(value, location, replaceName);
+		shown = { ...shown, long: rename(shown.long), short: rename(shown.short) };
+	}
 	// Callbacks: a custom weather text is inserted as is, even with `$&` or `$$`
-	text = text.replace(weatherTemplate.emoji, () => weatherInfoText?.emoji ?? "");
-	text = text.replace(weatherTemplate.short, () => weatherInfoText?.short ?? "");
-	text = text.replace(weatherTemplate.long, () => weatherInfoText?.long ?? "");
+	text = text.replace(weatherTemplate.emoji, () => shown?.emoji ?? "");
+	text = text.replace(weatherTemplate.short, () => shown?.short ?? "");
+	text = text.replace(weatherTemplate.long, () => shown?.long ?? "");
 
 	return text;
 }

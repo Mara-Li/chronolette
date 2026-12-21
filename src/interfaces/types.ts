@@ -110,6 +110,8 @@ export type WeatherValue = {
 	emoji: string;
 	long: string;
 	short: string;
+	/** Key of the prefab entry it comes from: only these are translated when the language changes */
+	preset?: string;
 };
 
 export type WeatherMode = "real" | "random";
