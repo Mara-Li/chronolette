@@ -2,7 +2,15 @@ import { MersenneTwister19937, Random } from "random-js";
 import { describe, expect, it } from "vitest";
 import { buildRandomWeatherPanel } from "../src/commands/template/randomWeather";
 import type { RandomWeatherEntry } from "../src/interfaces";
-import { activePool, drawWeather, mergePools, sameWeather } from "../src/randomWeather";
+import i18next from "../src/localization/init";
+import {
+	activePool,
+	drawWeather,
+	localizePreset,
+	mergePools,
+	presetPool,
+	sameWeather,
+} from "../src/randomWeather";
 
 const sun: RandomWeatherEntry = { emoji: "☀️", short: "Sunny", long: "Sunny all day" };
 const rain: RandomWeatherEntry = { emoji: "🌧️", short: "Rain", long: "Rain all day" };
@@ -116,5 +124,27 @@ describe("buildRandomWeatherPanel", () => {
 		expect(() =>
 			buildRandomWeatherPanel({ ...base, pool: [sun, rain] }, ul)
 		).not.toThrow();
+	});
+});
+
+describe("localizePreset", () => {
+	const en = i18next.getFixedT("en");
+	const fr = i18next.getFixedT("fr");
+
+	it("translates a prefab entry saved in another language", () => {
+		const [first] = presetPool(en);
+		expect(localizePreset({ ...first!, weight: 3 }, fr)).toEqual({
+			...presetPool(fr)[0],
+			weight: 3,
+		});
+	});
+
+	it("keeps a custom entry as is", () => {
+		expect(localizePreset(sun, fr)).toBe(sun);
+	});
+
+	it("gives a saved prefab pool in the current language", () => {
+		const pool = activePool({ location: "", pool: presetPool(en) } as never, fr);
+		expect(pool).toEqual(presetPool(fr));
 	});
 });

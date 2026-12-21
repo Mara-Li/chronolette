@@ -10,7 +10,7 @@ import {
 	type WeatherValue,
 } from "@/interface";
 import { ln } from "@/localization";
-import { drawGuildWeather, isRandomMode } from "@/randomWeather";
+import { drawGuildWeather, isRandomMode, localizePreset } from "@/randomWeather";
 import { decimals, getSettings } from "@/utils";
 
 /** Current value of the counter, with its number of decimals */
@@ -58,6 +58,16 @@ export function processDate(
 	return text;
 }
 
+/**
+ * Replace the city in a weather text, whatever its case: the API capitalizes the name typed by
+ * the user. The new name is inserted as is, even with `$&` or `$$`.
+ */
+export function replaceCity(text: string, location: string, name: string) {
+	const escaped = location.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	if (!escaped) return text;
+	return text.replace(new RegExp(escaped, "giu"), () => name);
+}
+
 export async function processWeather(
 	client: EClient,
 	guild: Djs.Guild,
@@ -82,7 +92,10 @@ export async function processWeather(
 
 	let weatherInfoText: WeatherValue | undefined;
 	if (weather.currentValue) {
-		weatherInfoText = weather.currentValue;
+		// A prefab weather drawn before the language changed is given in the current one
+		weatherInfoText = isRandomMode(weather)
+			? localizePreset(weather.currentValue, ln(lang))
+			: weather.currentValue;
 	} else if (context?.weather) {
 		weatherInfoText = context.weather;
 	} else if (isRandomMode(weather)) {
@@ -95,17 +108,26 @@ export async function processWeather(
 			lang: locale as "fr" | "en",
 			timezone: settings.settings?.zone,
 		});
-		const weatherInfo = await wyd.byCity(weather.location);
-		weatherInfoText = {
-			emoji: weatherInfo.emoji,
-			long: weatherInfo.text.long,
-			short: weatherInfo.text.short,
-		};
+		try {
+			const weatherInfo = await wyd.byCity(weather.location);
+			weatherInfoText = {
+				emoji: weatherInfo.emoji,
+				long: weatherInfo.text.long,
+				short: weatherInfo.text.short,
+			};
+		} catch (err) {
+			// The placeholders are kept: the next update will try again
+			console.error(
+				`[${guild.id}] Failed to get the weather of ${weather.location}:`,
+				err
+			);
+			return text;
+		}
 	}
 	// Only the real weather names the city: the rest of the text is left as written
 	const { replaceName, location } = weather;
 	if (weatherInfoText && replaceName && location && !isRandomMode(weather)) {
-		const rename = (value: string) => value.replaceAll(location, () => replaceName);
+		const rename = (value: string) => replaceCity(value, location, replaceName);
 		weatherInfoText = {
 			...weatherInfoText,
 			long: rename(weatherInfoText.long),

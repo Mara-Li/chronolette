@@ -38,8 +38,11 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 					liveCounter,
 					ln(liveSettings?.settings?.language ?? Djs.Locale.EnglishUS)
 				);
-				if (!drawn) return;
-				client.settings.set(guild.id, drawn, "templates.weather.currentValue");
+				if (drawn) client.settings.set(guild.id, drawn, "templates.weather.currentValue");
+				// Empty list: the weather drawn before must not stay displayed
+				else if (liveCounter.currentValue)
+					client.settings.delete(guild.id, "templates.weather.currentValue");
+				else return;
 				await processTemplateChannels(
 					guild,
 					client,

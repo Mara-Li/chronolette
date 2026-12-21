@@ -8,6 +8,7 @@ import {
 	type WeatherT,
 	type WeatherValue,
 } from "@/interface";
+import { allLn } from "@/localization";
 
 const random = new Random(nodeCrypto);
 
@@ -25,12 +26,29 @@ export function presetPool(ul: TFunction): RandomWeatherEntry[] {
 	}));
 }
 
+/** The prefab list in every language of the bot, to recognize a saved prefab entry */
+let presetTranslations: RandomWeatherEntry[][] | undefined;
+
+/**
+ * A prefab entry saved in another language (drawn or copied before the language changed) is
+ * given back in the language of `ul`. Any other value is returned as is.
+ */
+export function localizePreset<T extends WeatherValue>(value: T, ul: TFunction): T {
+	presetTranslations ??= allLn().map((l) => presetPool(l));
+	const index = RANDOM_WEATHER_PRESET.findIndex((_, i) =>
+		presetTranslations!.some((pool) => sameWeather(pool[i], value))
+	);
+	if (index === -1) return value;
+	const { emoji, short, long } = presetPool(ul)[index]!;
+	return { ...value, emoji, short, long };
+}
+
 /**
  * The list actually used for the draw: the custom pool, or the preset when there is none.
  * An empty custom pool (the list was cleared) draws nothing.
  */
 export function activePool(weather: WeatherT | undefined, ul: TFunction) {
-	return weather?.pool ?? presetPool(ul);
+	return weather?.pool?.map((entry) => localizePreset(entry, ul)) ?? presetPool(ul);
 }
 
 export function isRandomMode(weather?: WeatherT) {
@@ -75,9 +93,10 @@ export function drawGuildWeather(
 	weather: WeatherT,
 	ul: TFunction
 ): WeatherValue | undefined {
+	const previous = weather.currentValue ?? weather.lastDraw;
 	const drawn = drawWeather(
 		activePool(weather, ul),
-		weather.currentValue ?? weather.lastDraw,
+		previous && localizePreset(previous, ul),
 		weather.noRepeat
 	);
 	if (drawn) client.settings.set(guild.id, drawn, "templates.weather.lastDraw");

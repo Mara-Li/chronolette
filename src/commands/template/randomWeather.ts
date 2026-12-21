@@ -26,7 +26,14 @@ import {
 } from "@/interface";
 import { tFn } from "@/localization";
 import { log } from "@/logs";
-import { activePool, drawWeather, mergePools, presetPool } from "@/randomWeather";
+import {
+	activePool,
+	drawWeather,
+	isRandomMode,
+	localizePreset,
+	mergePools,
+	presetPool,
+} from "@/randomWeather";
 import { fingerprint, getSettings } from "@/utils";
 
 /**
@@ -42,6 +49,10 @@ const id = (action: RandomWeatherAction, extra?: string | number) =>
 
 function savePool(client: EClient, guildId: string, pool: RandomWeatherEntry[]) {
 	client.settings.set(guildId, pool, "templates.weather.pool");
+	// An empty list draws nothing: the random weather drawn before must not stay displayed
+	const weather = client.settings.get(guildId)?.templates.weather;
+	if (pool.length === 0 && isRandomMode(weather) && weather?.currentValue)
+		client.settings.delete(guildId, "templates.weather.currentValue");
 }
 
 function logPool(
@@ -268,7 +279,9 @@ export async function handleRandomWeather(
 		if (action === "edit") {
 			const index = indexes[0];
 			if (index === undefined) return update(weather);
-			return interaction.showModal(buildModal(ul, index, pool[index], extra));
+			return interaction.showModal(
+				buildModal(ul, index, localizePreset(pool[index]!, ul), extra)
+			);
 		}
 		if (action === "delete") {
 			const newPool = pool.filter((_, i) => !indexes.includes(i));
@@ -294,7 +307,9 @@ export async function handleRandomWeather(
 		case "add":
 			return interaction.showModal(buildModal(ul));
 		case "import": {
-			const merged = mergePools(pool, presetPool(ul), MAX_RANDOM_WEATHER);
+			// Prefab entries saved in another language are translated, so they aren't added twice
+			const current = pool.map((entry) => localizePreset(entry, ul));
+			const merged = mergePools(current, presetPool(ul), MAX_RANDOM_WEATHER);
 			savePool(client, guild.id, merged.pool);
 			const message = (l: TFunction) =>
 				[

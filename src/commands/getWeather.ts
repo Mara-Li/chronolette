@@ -1,6 +1,7 @@
 import "../discord_ext.js";
 import * as Djs from "discord.js";
 import { WeatherDescribe } from "weather-describe";
+import { replaceCity } from "@/buffer/templates";
 import type { EClient } from "@/client";
 import { normalizeLocale } from "@/duration";
 import { t, tFn } from "@/localization";
@@ -51,7 +52,7 @@ export const getWeather = {
 			const weatherInfo = await wyd.byCity(location);
 			if (!weatherInfo) throw new Error("weather.locationNotFound");
 			let content = weatherInfo.text.long;
-			if (replaceName) content = content.replaceAll(location, replaceName);
+			if (replaceName) content = replaceCity(content, location, replaceName);
 
 			return interaction.reply({
 				content,
