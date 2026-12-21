@@ -33,7 +33,8 @@ export function setCount(guild: Djs.Guild, client: EClient) {
 				guild,
 				client,
 				liveSettings?.renameChannels,
-				liveSettings?.textChannels
+				liveSettings?.textChannels,
+				"count"
 			);
 		},
 		start: true,
