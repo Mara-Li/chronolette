@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.3.0](https://github.com/Mara-Li/chronolette/compare/1.2.0...1.3.0) (2026-12-21)
+
+### Features
+
+* add pnpm workspace configuration and update TypeScript module resolution ([7aa102e](https://github.com/Mara-Li/chronolette/commit/7aa102ee141a559079bf94011d7bfacc82644dab))
+* better process for /schedule, adding wizard + rename bot ([#2](https://github.com/Mara-Li/chronolette/issues/2)) ([ee1e1c8](https://github.com/Mara-Li/chronolette/commit/ee1e1c8a2de2a9159521ec0f0148c5b8fa490528))
+* **weather:** random weather with list management ([f5d0b16](https://github.com/Mara-Li/chronolette/commit/f5d0b1637ea2949b129112669618816e849842bf))
+
+### Bug Fixes
+
+* **cron:** only refresh the channels whose template uses the variable ([27aff3a](https://github.com/Mara-Li/chronolette/commit/27aff3a0c48e7551de74b3205b3dd2102cd1188f))
+
 ## [1.2.0](https://github.com/Mara-Li/narrakit/compare/1.1.2...1.2.0) (2026-03-15)
 
 
