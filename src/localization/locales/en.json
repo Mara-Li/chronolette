@@ -101,6 +101,10 @@
     "unauthorized": "This action is not for you.",
     "unknown": "Unknown error: {{error}}",
     "unknownSubcommand": "Unknow subcommand",
+    "updated": {
+      "content": "Event name: `{{name}}`",
+      "title": "Chronolette can't update the event ID {{id}}"
+    },
     "wizardNotFound": "Wizard state not found or has expired."
   },
   "globalSettings": {
@@ -448,7 +452,8 @@
         "description": "Replace the city name by this text (if present)",
         "name": "replace_name"
       },
-      "resume": "The weather timer has been restarted."
+      "resume": "The weather timer has been restarted.",
+      "success": "The weather was successfully changed:\n- __Location:__ `{{saved.location}}`\n- __Compute at start:__ {{compute}}\n- __Cron:__ {{cron}}\n- __Mode:__ `{{saved.mode}}`\n- __Replace name:__  `{{saved.replaceName}}`"
     }
   },
   "timezone": {

@@ -89,13 +89,11 @@ async function set(
 			saved
 		);
 		if (cron) setWeather(interaction.guild, client);
-		if (found) return interaction.reply(ul("common.success"));
-		return interaction.reply({
-			content: ul("weather.locationNotFound", {
-				location,
-			}),
-			flags: Djs.MessageFlags.Ephemeral,
-		});
+		if (found) return interaction.reply(ul("template.weather.success", {saved,
+			compute: saved.computeAtStart ? "✓" : "✕",
+			cron: saved.cron ? saved.cron : "✕"
+		}));
+		throw new Error(`City not found: ${weather.location}`);
 	} catch (e) {
 		console.error(e);
 		return interaction.reply({
