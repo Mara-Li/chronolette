@@ -34,6 +34,8 @@ export const template = {
 							opt
 								.setNames("common.format")
 								.setDescriptions("template.date.format")
+								// The reply shows the old and the new value: it must stay under 2000 characters
+								.setMaxLength(100)
 								.setRequired(false)
 						)
 						.addStringOption((opt) =>
@@ -114,6 +116,8 @@ export const template = {
 							opt
 								.setNames("weather.location")
 								.setDescriptions("description.location")
+								// The reply shows the old and the new value: it must stay under 2000 characters
+								.setMaxLength(100)
 								.setRequired(false)
 						)
 						.addBooleanOption((opt) =>
@@ -150,8 +154,10 @@ export const template = {
 							opt
 								.setNames("template.weather.replaceName.name")
 								.setDescriptions("template.weather.replaceName.description")
+								// The reply shows the old and the new value: it must stay under 2000 characters
+								.setMaxLength(100)
 								.setRequired(false)
-						)
+						);
 				})
 		)
 		/**

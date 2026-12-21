@@ -14,7 +14,10 @@ export const getWeather = {
 		.setDescriptions("weather.description")
 		.setContexts(Djs.InteractionContextType.Guild)
 		.addStringOption((opt) =>
-			opt.setNames("weather.location").setDescriptions("description.location")
+			opt
+				.setNames("weather.location")
+				.setDescriptions("description.location")
+				.setMaxLength(100)
 		)
 		.addStringOption((opt) =>
 			opt.setNames("timezone.name").setDescriptions("timezone.description")
@@ -23,6 +26,7 @@ export const getWeather = {
 			opt
 				.setNames("template.weather.replaceName.name")
 				.setDescriptions("template.weather.replaceName.description")
+				.setMaxLength(100)
 		),
 	async execute(interaction: Djs.ChatInputCommandInteraction, client: EClient) {
 		const settings = client.settings.get(interaction.guild!.id);
