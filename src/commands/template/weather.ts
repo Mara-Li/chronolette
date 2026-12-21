@@ -61,8 +61,10 @@ async function set(
 				lang: normalizeLocale(locale) as "fr" | "en",
 				timezone: client.settings.get(interaction.guild.id)?.settings?.zone,
 			});
-			found = !!(await wyd.byCity(weather.location)).current;
+			found = !!(await wyd.byCity(weather.location))?.current;
 		}
+		// An unknown city is never saved
+		if (!found) throw new Error(`City not found: ${weather.location}`);
 		// Read again after the lookup: what the command doesn't set keeps its current value, as
 		// another manager may have changed it meanwhile, like removing the cron or pausing it
 		const live = client.settings.get(interaction.guild.id)?.templates?.weather;
@@ -89,13 +91,18 @@ async function set(
 			saved
 		);
 		if (cron) setWeather(interaction.guild, client);
-		if (found) return interaction.reply(ul("template.weather.success", {saved,
-			compute: saved.computeAtStart ? "✓" : "✕",
-			cron: saved.cron ? saved.cron : "✕"
-		}));
-		throw new Error(`City not found: ${weather.location}`);
+		return interaction.reply(
+			ul("template.weather.success", {
+				saved,
+				compute: saved.computeAtStart ? "✓" : "✕",
+				cron: saved.cron ? saved.cron : "✕",
+				replaceName: saved.replaceName || "✕",
+			})
+		);
 	} catch (e) {
 		console.error(e);
+		// The success reply itself may have failed: never answer twice
+		if (interaction.replied || interaction.deferred) return;
 		return interaction.reply({
 			content: ul("weather.locationNotFound", {
 				location,
@@ -117,7 +124,8 @@ export function weather(
 	const computeAtStart = options.getBoolean(t("template.compute.name"));
 	const cron = options.getString(t("common.cron"));
 	const mode = options.getString(t("template.weather.mode.name"));
-	if (!location && computeAtStart == null && !cron && !mode)
+	const replaceName = options.getString(t("template.weather.replaceName.name"));
+	if (!location && computeAtStart == null && !cron && !mode && !replaceName)
 		return displayVariables(interaction, client);
 
 	return set(client, interaction, ul, locale);

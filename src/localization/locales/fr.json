@@ -453,7 +453,7 @@
         "name": "remplacer_nom"
       },
       "resume": "Le timer de la météo a été relancé.",
-      "success": "La configuration météo a été modifiée avec succès :\n- __Emplacement :__ `{{saved.location}}`\n- __Calcul au démarrage :__ {{compute}}\n- __Cron :__ {{cron}}\n- __Mode :__ `{{saved.mode}}`\n- __Remplacer le nom :__  `{{saved.replaceName}}`"
+      "success": "La configuration météo a été modifiée avec succès :\n- __Emplacement :__ `{{saved.location}}`\n- __Calcul au démarrage :__ {{compute}}\n- __Cron :__ {{cron}}\n- __Mode :__ `{{saved.mode}}`\n- __Remplacer le nom :__  `{{replaceName}}`"
     }
   },
   "timezone": {

@@ -453,7 +453,7 @@
         "name": "replace_name"
       },
       "resume": "The weather timer has been restarted.",
-      "success": "The weather was successfully changed:\n- __Location:__ `{{saved.location}}`\n- __Compute at start:__ {{compute}}\n- __Cron:__ {{cron}}\n- __Mode:__ `{{saved.mode}}`\n- __Replace name:__  `{{saved.replaceName}}`"
+      "success": "The weather was successfully changed:\n- __Location:__ `{{saved.location}}`\n- __Compute at start:__ {{compute}}\n- __Cron:__ {{cron}}\n- __Mode:__ `{{saved.mode}}`\n- __Replace name:__  `{{replaceName}}`"
     }
   },
   "timezone": {

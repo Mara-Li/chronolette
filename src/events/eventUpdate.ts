@@ -1,8 +1,8 @@
 import * as Djs from "discord.js";
 import { processTemplate } from "@/buffer/templates";
 import type { EClient } from "@/client";
-import {TEMPLATES, type TemplateContext, COLORS} from "@/interface";
-import {log} from "../logs";
+import { COLORS, TEMPLATES, type TemplateContext } from "@/interface";
+import { log } from "../logs";
 
 /** Every template of an event, nested ones included */
 const EVENT_TEMPLATES: RegExp[] = [
@@ -32,7 +32,14 @@ export async function updateEventTemplates(
 	// shared between name and description so a random weather stays the same
 	const context: TemplateContext = {};
 	const description = event.description
-		? await processTemplate(event.description, client, guild, isOngoing, TEMPLATES, context)
+		? await processTemplate(
+				event.description,
+				client,
+				guild,
+				isOngoing,
+				TEMPLATES,
+				context
+			)
 		: undefined;
 	const name = event.name
 		? await processTemplate(event.name, client, guild, isOngoing, TEMPLATES, context)
@@ -44,14 +51,17 @@ export async function updateEventTemplates(
 		return false;
 	//update the event with the computed description
 	try {
-		await event.edit({description, name});
+		await event.edit({ description, name });
 	} catch (e) {
 		console.error(`[${guild.id}] Failed to update the templates of ${event.id}:`, e);
 		//send to log channel
 		void log(client, guild, undefined, (ul) => ({
-			title: ul(`error.updated.title`, {id: event.id}),
-			lines: [ul("error.updated.content", {name: event.name}), `\`\`\`${(e as Error).message}\`\`\``],
-			color: COLORS.danger
+			title: ul("error.updated.title", { id: event.id }),
+			lines: [
+				ul("error.updated.content", { name: event.name }),
+				`\`\`\`${(e as Error).message}\`\`\``,
+			],
+			color: COLORS.danger,
 		}));
 		return false;
 	}
@@ -89,7 +99,15 @@ export default (client: EClient): void => {
 				newEvent.status === Djs.GuildScheduledEventStatus.Active) ||
 			oldEvent?.name !== newEvent.name ||
 			oldEvent?.description !== newEvent.description
-		)
-			await updateEventTemplates(client, newEvent);
+		) {
+			try {
+				await updateEventTemplates(client, newEvent);
+			} catch (err) {
+				console.error(
+					`[${newEvent.guild.id}] Failed to update the templates of ${newEvent.id}:`,
+					err
+				);
+			}
+		}
 	});
 };
