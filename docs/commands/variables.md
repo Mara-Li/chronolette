@@ -55,11 +55,14 @@ It opens a panel (only visible to you) where you can:
 - **No repeat**: never draw the same weather twice in a row
 - **Test**: show a random draw
 - **Clear**: empty the whole list (nothing is drawn until you add entries or import the prefab list)
+- **Done**: close the panel (every change is already saved)
+
+If someone else changed the list while your panel was open, editing, deleting or clearing from it is refused and the panel is refreshed: check the list and do it again.
 
 As long as you have not edited the list, the prefab list is used. Adding an entry first copies it. The list holds up to 25 entries.
 
 When is the weather drawn?
-- With a `cron`, a new weather is drawn on each tick and used everywhere until the next one.
+- With a `cron`, a new weather is drawn on each tick and used everywhere until the next one. Before the first tick, the first draw is kept the same way.
 - Without a `cron`, each event gets its own draw (the name and the description of one event share it), at creation or at start depending on `compute_at_start`.
 
 # Switch

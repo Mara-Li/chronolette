@@ -145,7 +145,13 @@ export const template = {
 										name_localizations: cmdLn("template.weather.mode.random"),
 									}
 								)
-						);
+						)
+						.addStringOption((opt) =>
+							opt
+								.setNames("template.weather.replaceName.name")
+								.setDescriptions("template.weather.replaceName.description")
+								.setRequired(false)
+						)
 				})
 		)
 		/**

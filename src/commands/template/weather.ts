@@ -23,6 +23,7 @@ async function set(
 	const computeAtStart = options.getBoolean(t("template.compute.name"));
 	const cron = options.getString(t("common.cron"));
 	const mode = options.getString(t("template.weather.mode.name")) as WeatherMode | null;
+	const replaceName = options.getString(t("template.weather.replaceName.name"), false);
 	const oldSettings = client.settings.get(interaction.guild.id)?.templates?.weather;
 	const temp = defaultTemplate();
 
@@ -33,6 +34,7 @@ async function set(
 			computeAtStart ?? oldSettings?.computeAtStart ?? temp.weather.computeAtStart,
 		cron: oldSettings?.cron || temp.weather.cron,
 		mode: mode ?? oldSettings?.mode ?? "real",
+		replaceName: replaceName ?? undefined,
 	};
 
 	// The saved value is the one of the previous city
@@ -70,6 +72,7 @@ async function set(
 			computeAtStart: computeAtStart ?? live?.computeAtStart ?? weather.computeAtStart,
 			cron: cron ? weather.cron : live?.cron,
 			mode: mode ?? live?.mode ?? weather.mode,
+			replaceName: replaceName ?? live?.replaceName ?? weather.replaceName,
 		};
 		const modeChanged = (saved.mode ?? "real") !== (live?.mode ?? "real");
 		// The cached value is only kept for the city it was computed for, and for its mode

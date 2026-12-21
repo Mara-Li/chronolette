@@ -107,6 +107,9 @@ export async function processWeather(
 	text = text.replace(weatherTemplate.emoji, () => weatherInfoText?.emoji ?? "");
 	text = text.replace(weatherTemplate.short, () => weatherInfoText?.short ?? "");
 	text = text.replace(weatherTemplate.long, () => weatherInfoText?.long ?? "");
+	const replaceName = settings.templates.weather.replaceName;
+	if (replaceName)
+		text = text.replace(settings.templates.weather.location, () => replaceName);
 
 	return text;
 }

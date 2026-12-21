@@ -99,6 +99,10 @@ export type Templates = {
 		noRepeat?: boolean;
 		/** Last random draw, used by `noRepeat` when there is no cron value. */
 		lastDraw?: WeatherValue;
+		/**
+		 * If the city name rendered by the result should be removed or replaced
+		 */
+		replaceName?: string;
 	};
 };
 

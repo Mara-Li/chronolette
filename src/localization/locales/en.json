@@ -1,489 +1,493 @@
 {
-	"anchor": {
-		"description": "First event date",
-		"name": "start_date"
-	},
-	"bloc": {
-		"description": "Interval between the start of successive events (e.g., 2d, 48h)",
-		"name": "bloc"
-	},
-	"cancel": {
-		"allPartial": "🧹 All the cycles are deleted, but not all their Discord events.",
-		"allSuccess": "🧹 All the cycles are deleted, with their current and upcoming Discord events.",
-		"failed_one": "⚠️ **{{count}}** event could not be deleted: check the permissions of the bot, which will try again, or delete it from Discord.",
-		"failed_other": "⚠️ **{{count}}** events could not be deleted: check the permissions of the bot, which will try again, or delete them from Discord.",
-		"partial": "🧹 Cycle **{{scheduleId}}** deleted, but not all its Discord events.",
-		"success": "🧹 Cycle **{{scheduleId}}** deleted, with its current and upcoming Discord events."
-	},
-	"common": {
-		"all": "All",
-		"cancel": "Cancel",
-		"channel": "channel",
-		"cron": "cron",
-		"date": "date",
-		"description": "Description",
-		"disable": "Disable",
-		"disabled": "disabled",
-		"enable": "Enable",
-		"enabled": "activated",
-		"example": "__Example__: `{{ex}}`",
-		"format": "format",
-		"id": "id",
-		"label": "Label",
-		"len": "len",
-		"message": "text",
-		"not_set": "/",
-		"start": "start_time",
-		"step": "step",
-		"success": "The settings was successfully saved.",
-		"type": "type",
-		"value": "value"
-	},
-	"config": {
-		"block": "Bloc duration",
-		"channel": "Voice or stage channel",
-		"channelHelp": "Leave empty if the event takes place elsewhere.",
-		"durationHelp": "E.g. 2 days, 48h, 1h30m",
-		"len": "Event's duration",
-		"locationText": "Elsewhere (if not in a channel)",
-		"locationTextHelp": "E.g. Twitch, an address, a link",
-		"start": "Start time and time zone",
-		"startHelp": "E.g. 21:00 Europe/Paris",
-		"title": "Cycle settings"
-	},
-	"count": {
-		"name": "count",
-		"start": "start_number"
-	},
-	"date": {
-		"set": {
-			"success": "The date was set successfully.\n__Example__: {{ex}}"
-		}
-	},
-	"description": {
-		"cron": "Set the schedule (cron) for when the variable should be updated",
-		"location": "Enter the location for which you want the weather.",
-		"start": {
-			"date": "First date that will be used",
-			"number": "Set the start number"
-		},
-		"step": "How much to add to the variable"
-	},
-	"error": {
-		"blockTooShort": "The interval between two blocs must be at least one minute, not “{{lenStr}}”.",
-		"blocksNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
-		"blocksNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
-		"configNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
-		"configNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
-		"configNotEdited_one": "⚠️ The settings were saved, but **{{count}}** upcoming event could not be edited on Discord and keeps the previous ones. Check the permissions of the bot, then save the settings again to retry.",
-		"configNotEdited_other": "⚠️ The settings were saved, but **{{count}}** upcoming events could not be edited on Discord and keep the previous ones. Check the permissions of the bot, then save the settings again to retry.",
-		"confirming": "The wizard is already being confirmed.",
-		"cron": "The cron is invalid.",
-		"duplicateLabel": "The label `{{label}}` is already used for block {{index}}. Each label must be unique.",
-		"emptyLabel": "Every bloc must have a label.",
-		"invalidAnchorDate": "Invalid anchor date \"{{anchorISO}}\". Expected format `{{format}}`.",
-		"invalidBanner": "⚠️ `{{file}}` can't be used as a banner: send a PNG, JPEG or GIF image.\nThe text of the bloc is saved: click \"Edit\" to send another image.",
-		"invalidBuffer": "The number of events must be between 1 and {{max}}.",
-		"invalidDecimal": "The number of decimals must be between 0 and {{max}}.",
-		"invalidLength": "Invalid duration “{{lenStr}}”",
-		"invalidScheduleId": "No cycle with id `{{scheduleId}}` found.",
-		"invalidStartTime": "Invalid time “{{startHHMM}}”. Expected format `HH:MM`.",
-		"invalidTimezone": "The time zone `{{tz}}` is invalid. Expected example: `Europe/Paris`.",
-		"invalid_cron": "The Cron used is invalid.",
-		"limitReached": "You cannot have more than 5 channels for auto-renaming.",
-		"locationConflict": "Only one location can be used at the same time.",
-		"missingPermission": "You need the \"Manage Events\" permission to do this.",
-		"noLocation": "A location is mandatory for event.",
-		"noSchedules": "No cycle configured",
-		"outdatedBlock": "The blocks changed since this window was opened: open it again to edit the block.",
-		"outdatedConfig": "The settings of this cycle changed since this window was opened: open it again to see them.",
-		"pastAnchorDate": "The start_date `{{anchor}}` is in the past.",
-		"unauthorized": "This action is not for you.",
-		"unknown": "Unknown error: {{error}}",
-		"unknownSubcommand": "Unknow subcommand",
-		"wizardNotFound": "Wizard state not found or has expired."
-	},
-	"globalSettings": {
-		"autorename": {
-			"description": "Automatically rename channels that contain templates",
-			"name": "autorename_channel",
-			"set": "Auto renaming was {{status}}.",
-			"switch": "Enable/disable auto-renaming"
-		},
-		"description": "Edit the global bot settings",
-		"display": {
-			"description": "Display and edit the bot settings",
-			"name": "display"
-		},
-		"language": {
-			"description": "Change the lang of the bot",
-			"name": "language",
-			"set": "The bot language is now {{lang}}."
-		},
-		"logs": {
-			"channel": "Channel of the logs (empty to disable)",
-			"description": "Channel where the changes are logged; leave empty to disable the logs",
-			"disabled": "The logs are disabled.",
-			"memberCannotSend": "You can't post in <#{{channel}}>: choose a channel where you can send messages.",
-			"missingPermissions": "I need these permissions in <#{{channel}}>: {{permissions}}.",
-			"name": "logs",
-			"set": "The changes will be logged in <#{{channel}}>."
-		},
-		"minFuturBlock": {
-			"description": "Adjust the number of event that will be created at each cycle.",
-			"name": "buffer_size",
-			"set": "Each cycle will create {{futurMinBlock}} events."
-		},
-		"panel": {
-			"buffer": "Events created in advance",
-			"language": "Language",
-			"logs": "Logs channel",
-			"rename": "Automatic channel renaming",
-			"timezone": "Default time zone",
-			"title": "Bot settings"
-		},
-		"settings": "settings",
-		"timezone": {
-			"set": "The default time zone has been set to {{tz}}."
-		}
-	},
-	"list": {
-		"active": "Active",
-		"anchor": "Start date:",
-		"block": "Bloc duration:",
-		"closed": "✅ Panel closed.",
-		"config": "Settings",
-		"confirmDelete": "⚠️ Delete **{{scheduleId}}** and all its events? This cannot be undone.",
-		"confirmDeleteAll_one": "⚠️ Delete the **{{count}}** cycle and all its events? This cannot be undone.",
-		"confirmDeleteAll_other": "⚠️ Delete the **{{count}}** cycles and all their events? This cannot be undone.",
-		"createdBy": "Created by:",
-		"delete": "Delete",
-		"deleteAll": "Delete all",
-		"deleteAllChanged": "The list of cycles changed: check it, then confirm again.",
-		"done": "Done",
-		"edit": "Edit blocs",
-		"labels_one": "Label:",
-		"labels_other": "Labels:",
-		"len": "Event's duration:",
-		"location": "Location:",
-		"more_one": "… and {{count}} more",
-		"more_other": "… and {{count}} more",
-		"noUpcoming": "No upcoming events.",
-		"page": "Cycle {{current}}/{{total}}",
-		"pause": "Pause",
-		"pauseAll": "Pause all",
-		"paused": "Paused",
-		"resume": "Resume",
-		"resumeAll": "Resume all",
-		"select": "Choose a cycle",
-		"start": "First bloc start time:",
-		"upcomingEvents": "Upcoming events:"
-	},
-	"location": {
-		"string": {
-			"description": "Set any location (plain text)",
-			"name": "location_elsewhere"
-		},
-		"vocal": {
-			"description": "Set a channel location (stage or voice)",
-			"name": "location_channel"
-		}
-	},
-	"logs": {
-		"bannersNotStored": "-# Some banners could not be copied in the logs channel: check the permissions of the bot there, or they may be lost after 24 hours.",
-		"by": "By {{user}} · {{date}}",
-		"change": "**{{name}}**: {{before}} → {{after}}",
-		"noBanners": "-# Set a logs channel with `/settings logs` to keep the banners beyond 24 hours.",
-		"paused": "Variable **{{variable}}** paused",
-		"rename": "Channel renaming updated",
-		"resumed": "Variable **{{variable}}** resumed",
-		"schedule": {
-			"configured": "Settings of the cycle `{{scheduleId}}` edited",
-			"created": "Cycle `{{scheduleId}}` created",
-			"deleted": "Cycle `{{scheduleId}}` deleted",
-			"edited": "Blocs of the cycle `{{scheduleId}}` edited",
-			"paused": "Cycle `{{scheduleId}}` paused",
-			"resumed": "Cycle `{{scheduleId}}` resumed"
-		},
-		"send": "Channel message updated",
-		"settings": "Bot settings updated",
-		"variable": "Variable **{{variable}}** updated"
-	},
-	"modals": {
-		"canceled": "Wizard canceled, nothing was changed.",
-		"description": "Supports Markdown syntax, newlines and links.",
-		"placeholder": "Supports placeholder variables. Refer to the documentation for more information.",
-		"scheduleEvent": {
-			"completedError": "Error: {{e}}",
-			"completedQuick": "The event `{{scheduleId}}` has been planned correctly! Please wait a few minutes before viewing.",
-			"edited": "The event `{{scheduleId}}` has been correctly modified! \nPlease wait a few minutes before updating.",
-			"image": {
-				"description": "PNG, JPEG or GIF (optional). Recommended size: at least 800 × 320 px.",
-				"label": "Banner"
-			}
-		},
-		"title": "Cycle creation"
-	},
-	"randomWeather": {
-		"add": {
-			"success": "`{{short}}` added."
-		},
-		"button": {
-			"add": "Add",
-			"clear": "Clear",
-			"done": "Done",
-			"import": "Import prefab",
-			"test": "Test"
-		},
-		"clear": {
-			"confirm": "Clear the whole list? Nothing will be drawn until you add entries or import the prefab list.",
-			"outdated": "The list changed since the confirmation was displayed: check it and clear it again if needed.",
-			"success": "The list was cleared."
-		},
-		"delete": {
-			"success_one": "{{count}} entry deleted.",
-			"success_other": "{{count}} entries deleted."
-		},
-		"description": "Manage the list used by the random weather",
-		"done_one": "✅ Random weather list saved ({{count}} entry).",
-		"done_other": "✅ Random weather list saved ({{count}} entries).",
-		"done_zero": "✅ Random weather list saved: it is empty, nothing will be drawn.",
-		"edit": {
-			"success": "`{{short}}` updated."
-		},
-		"empty": "The list is empty.",
-		"error": {
-			"full": "The list cannot have more than {{max}} entries.",
-			"notFound": "This entry no longer exists, the list was changed in the meantime.",
-			"required": "The emoji and the short text are required.",
-			"weight": "The weight must be a whole number between 1 and 100."
-		},
-		"import": {
-			"overflow_one": "{{count}} entry skipped: the list is full.",
-			"overflow_other": "{{count}} entries skipped: the list is full.",
-			"success_one": "{{count}} entry imported from the prefab list.",
-			"success_other": "{{count}} entries imported from the prefab list."
-		},
-		"log": "Random weather list updated",
-		"modal": {
-			"addTitle": "Add a weather",
-			"editTitle": "Edit a weather",
-			"emoji": {
-				"description": "Used by {{placeholder}}",
-				"label": "Emoji"
-			},
-			"long": {
-				"description": "Used by {{placeholder}}. Defaults to the short text.",
-				"label": "Long text"
-			},
-			"short": {
-				"description": "Used by {{placeholder}}",
-				"label": "Short text"
-			},
-			"weight": {
-				"description": "Relative probability, from 1 to 100 (default: 1)",
-				"label": "Weight"
-			}
-		},
-		"name": "random_weather",
-		"panel": {
-			"cleared": "The list is empty: nothing is drawn. Add entries or import the prefab list.",
-			"custom_one": "Custom list: {{count}} entry.",
-			"custom_other": "Custom list: {{count}} entries.",
-			"list": "List",
-			"modeOff": "Random mode is disabled. Enable it with `/variables config weather mode:Random`.",
-			"modeOn": "🎲 Random mode is **enabled**.",
-			"noRepeat": "No repeat",
-			"preset": "Prefab list",
-			"title": "Random weather",
-			"usingPreset": "Using the prefab list. Adding an entry copies the prefab list first, so you can edit it."
-		},
-		"preset": {
-			"cloudy": {
-				"long": "Grey skies, the sun stays hidden.",
-				"short": "Cloudy"
-			},
-			"drizzle": {
-				"long": "Light showers with some sunny spells.",
-				"short": "Drizzle"
-			},
-			"fog": {
-				"long": "Thick fog, visibility is low.",
-				"short": "Foggy"
-			},
-			"heatwave": {
-				"long": "Scorching heat, stay in the shade.",
-				"short": "Heatwave"
-			},
-			"partlyCloudy": {
-				"long": "A mix of sun and clouds.",
-				"short": "Partly cloudy"
-			},
-			"rain": {
-				"long": "Steady rain, don't forget your umbrella.",
-				"short": "Rainy"
-			},
-			"snow": {
-				"long": "Snow is falling, everything turns white.",
-				"short": "Snowy"
-			},
-			"storm": {
-				"long": "Thunderstorms with heavy rain and lightning.",
-				"short": "Stormy"
-			},
-			"sunny": {
-				"long": "Clear skies and bright sunshine all day.",
-				"short": "Sunny"
-			},
-			"wind": {
-				"long": "Strong gusts of wind.",
-				"short": "Windy"
-			}
-		},
-		"select": {
-			"delete": "Delete entries…",
-			"edit": "Edit an entry…"
-		},
-		"test": "{{emoji}} **{{short}}**\n{{long}}"
-	},
-	"schedule": {
-		"create": {
-			"description": "Create a new recurring event",
-			"len": {
-				"description": "Len of each events (eg, 2h)"
-			},
-			"name": "create",
-			"start": "Local time at which the first event starts",
-			"zone": {
-				"name": "Time zone (e.g. Europe/Paris)"
-			}
-		},
-		"description": "Manage cycles events based on duration",
-		"list": {
-			"description": "Browse, pause, edit or delete the cycles, and see their upcoming events",
-			"id": "Cycle ID to display",
-			"name": "manage"
-		},
-		"name": "schedule"
-	},
-	"template": {
-		"channels": {
-			"channelId": "Channel ID to change",
-			"description": "Rename or send messages related to templates at times of changes.",
-			"display": {
-				"description": "Shows configuration for channels (message/renaming)",
-				"name": "display",
-				"noTemplates": "No channels configured.",
-				"rename_one": "__Renamed channel__:",
-				"rename_other": "__Renamed channels__:",
-				"send_one": "__Message sent__:",
-				"send_other": "__Messages sent__:",
-				"type": "Type we want to display"
-			},
-			"rename": {
-				"deleteSuccess": "The channel <#{{channel}}> will no longer be renamed automatically.",
-				"description": "Rename a channel according to a template",
-				"name": "rename",
-				"success": "The channel <#{{channel}}> will be renamed according to `{{template}}`."
-			},
-			"send": {
-				"deleteSuccess": "The channel <#{{channel}}> will no longer receive messages automatically.",
-				"description": "Send a message with templates in a channel when values ​​change.",
-				"name": "send",
-				"success": "The channel <#{{channel}}> will receive the message `{{template}}` when there is a change in variables."
-			},
-			"text": {
-				"description": "Text with template values ​​to use"
-			}
-		},
-		"compute": {
-			"description": "Allows you to calculate (or not) the value at the time the event is launched.",
-			"name": "compute_at_start"
-		},
-		"count": {
-			"description": "Number to increment or decrement",
-			"pause": "The count was paused.",
-			"resume": "The count was correctly restarted."
-		},
-		"currentValue": "Current value: {{ex}}",
-		"date": {
-			"description": "Manage date: timezone, cron, format, start...",
-			"format": "Set how the date should be displayed",
-			"pause": "The date template was successfully paused.",
-			"resume": "The date template was successfully restarted.",
-			"step": "Duration to add as set"
-		},
-		"decimal": {
-			"description": "Number of digits after the decimal point",
-			"name": "decimal"
-		},
-		"description": "Manage variables template (date, number and weather)",
-		"manage": {
-			"description": "Manage template settings (date, weather, and counter)",
-			"name": "config"
-		},
-		"name": "variables",
-		"panel": {
-			"noCron": "No automatic update",
-			"title": "Variables"
-		},
-		"pause": {
-			"description": "Pause or restart one (or all) of the variables",
-			"name": "switch",
-			"variable": "Variable to pause or restart"
-		},
-		"weather": {
-			"cron": "Set the schedule (cron) for the weather update. Use \"/\" to delete.",
-			"description": "Set the weather location",
-			"mode": {
-				"description": "Real weather (API) or random weather drawn from a list",
-				"name": "mode",
-				"random": "Random",
-				"real": "Real (API)",
-				"title": "Mode"
-			},
-			"not_set": "The weather cron is not configured. ",
-			"pause": "The weather cron has been paused.",
-			"resume": "The weather timer has been restarted."
-		}
-	},
-	"timezone": {
-		"description": "Set the timezone (eg Europe/Paris)",
-		"name": "timezone"
-	},
-	"weather": {
-		"description": "Get the weather for a given city / default template city",
-		"display": {
-			"location": "Location"
-		},
-		"location": "location",
-		"locationNotFound": "The city {{location}} cannot be found.",
-		"name": "weather"
-	},
-	"wizard": {
-		"add": "Add a bloc",
-		"block": "Bloc {{index}}",
-		"blocks": "Back to the blocs",
-		"confirm": "Confirm",
-		"createOngoing": "Create the current bloc",
-		"editTitle": "Editing {{scheduleId}}",
-		"editWarning": "The upcoming events will be deleted, then recreated.",
-		"empty": "No bloc yet: add at least one event.",
-		"fix": "Fix",
-		"ignore": "Ignore the changes",
-		"kept": "Your input is kept.",
-		"modify": "Edit",
-		"noDescription": "No description",
-		"ongoing": "The bloc `{{label}}` has already started.",
-		"ongoingExpired": "⏳ The current bloc changed before the confirmation: its event was not created.",
-		"ongoingOff": "Its event will not be created: the first one will be the next bloc.",
-		"ongoingOn": "Its event will start one minute after the creation, and end at the planned time.",
-		"remove": "Delete this bloc",
-		"removeBanner": "Remove the current banner",
-		"select": "Choose a bloc",
-		"startDate": "Start date",
-		"startDateHelp": "Format: YYYY-MM-DD",
-		"step": "Bloc {{current}}/{{total}}",
-		"summary": "Summary"
-	}
+  "anchor": {
+    "description": "First event date",
+    "name": "start_date"
+  },
+  "bloc": {
+    "description": "Interval between the start of successive events (e.g., 2d, 48h)",
+    "name": "bloc"
+  },
+  "cancel": {
+    "allPartial": "🧹 All the cycles are deleted, but not all their Discord events.",
+    "allSuccess": "🧹 All the cycles are deleted, with their current and upcoming Discord events.",
+    "failed_one": "⚠️ **{{count}}** event could not be deleted: check the permissions of the bot, which will try again, or delete it from Discord.",
+    "failed_other": "⚠️ **{{count}}** events could not be deleted: check the permissions of the bot, which will try again, or delete them from Discord.",
+    "partial": "🧹 Cycle **{{scheduleId}}** deleted, but not all its Discord events.",
+    "success": "🧹 Cycle **{{scheduleId}}** deleted, with its current and upcoming Discord events."
+  },
+  "common": {
+    "all": "All",
+    "cancel": "Cancel",
+    "channel": "channel",
+    "cron": "cron",
+    "date": "date",
+    "description": "Description",
+    "disable": "Disable",
+    "disabled": "disabled",
+    "enable": "Enable",
+    "enabled": "activated",
+    "example": "__Example__: `{{ex}}`",
+    "format": "format",
+    "id": "id",
+    "label": "Label",
+    "len": "len",
+    "message": "text",
+    "not_set": "/",
+    "start": "start_time",
+    "step": "step",
+    "success": "The settings was successfully saved.",
+    "type": "type",
+    "value": "value"
+  },
+  "config": {
+    "block": "Bloc duration",
+    "channel": "Voice or stage channel",
+    "channelHelp": "Leave empty if the event takes place elsewhere.",
+    "durationHelp": "E.g. 2 days, 48h, 1h30m",
+    "len": "Event's duration",
+    "locationText": "Elsewhere (if not in a channel)",
+    "locationTextHelp": "E.g. Twitch, an address, a link",
+    "start": "Start time and time zone",
+    "startHelp": "E.g. 21:00 Europe/Paris",
+    "title": "Cycle settings"
+  },
+  "count": {
+    "name": "count",
+    "start": "start_number"
+  },
+  "date": {
+    "set": {
+      "success": "The date was set successfully.\n__Example__: {{ex}}"
+    }
+  },
+  "description": {
+    "cron": "Set the schedule (cron) for when the variable should be updated",
+    "location": "Enter the location for which you want the weather.",
+    "start": {
+      "date": "First date that will be used",
+      "number": "Set the start number"
+    },
+    "step": "How much to add to the variable"
+  },
+  "error": {
+    "blockTooShort": "The interval between two blocs must be at least one minute, not “{{lenStr}}”.",
+    "blocksNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
+    "blocksNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the blocks were not changed. Check the permissions of the bot, then confirm again.",
+    "configNotApplied_one": "⚠️ **{{count}}** upcoming event could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
+    "configNotApplied_other": "⚠️ **{{count}}** upcoming events could not be deleted: the settings were not changed. Check the permissions of the bot, then try again.",
+    "configNotEdited_one": "⚠️ The settings were saved, but **{{count}}** upcoming event could not be edited on Discord and keeps the previous ones. Check the permissions of the bot, then save the settings again to retry.",
+    "configNotEdited_other": "⚠️ The settings were saved, but **{{count}}** upcoming events could not be edited on Discord and keep the previous ones. Check the permissions of the bot, then save the settings again to retry.",
+    "confirming": "The wizard is already being confirmed.",
+    "cron": "The cron is invalid.",
+    "duplicateLabel": "The label `{{label}}` is already used for block {{index}}. Each label must be unique.",
+    "emptyLabel": "Every bloc must have a label.",
+    "invalidAnchorDate": "Invalid anchor date \"{{anchorISO}}\". Expected format `{{format}}`.",
+    "invalidBanner": "⚠️ `{{file}}` can't be used as a banner: send a PNG, JPEG or GIF image.\nThe text of the bloc is saved: click \"Edit\" to send another image.",
+    "invalidBuffer": "The number of events must be between 1 and {{max}}.",
+    "invalidDecimal": "The number of decimals must be between 0 and {{max}}.",
+    "invalidLength": "Invalid duration “{{lenStr}}”",
+    "invalidScheduleId": "No cycle with id `{{scheduleId}}` found.",
+    "invalidStartTime": "Invalid time “{{startHHMM}}”. Expected format `HH:MM`.",
+    "invalidTimezone": "The time zone `{{tz}}` is invalid. Expected example: `Europe/Paris`.",
+    "invalid_cron": "The Cron used is invalid.",
+    "limitReached": "You cannot have more than 5 channels for auto-renaming.",
+    "locationConflict": "Only one location can be used at the same time.",
+    "missingPermission": "You need the \"Manage Events\" permission to do this.",
+    "noLocation": "A location is mandatory for event.",
+    "noSchedules": "No cycle configured",
+    "outdatedBlock": "The blocks changed since this window was opened: open it again to edit the block.",
+    "outdatedConfig": "The settings of this cycle changed since this window was opened: open it again to see them.",
+    "pastAnchorDate": "The start_date `{{anchor}}` is in the past.",
+    "unauthorized": "This action is not for you.",
+    "unknown": "Unknown error: {{error}}",
+    "unknownSubcommand": "Unknow subcommand",
+    "wizardNotFound": "Wizard state not found or has expired."
+  },
+  "globalSettings": {
+    "autorename": {
+      "description": "Automatically rename channels that contain templates",
+      "name": "autorename_channel",
+      "set": "Auto renaming was {{status}}.",
+      "switch": "Enable/disable auto-renaming"
+    },
+    "description": "Edit the global bot settings",
+    "display": {
+      "description": "Display and edit the bot settings",
+      "name": "display"
+    },
+    "language": {
+      "description": "Change the lang of the bot",
+      "name": "language",
+      "set": "The bot language is now {{lang}}."
+    },
+    "logs": {
+      "channel": "Channel of the logs (empty to disable)",
+      "description": "Channel where the changes are logged; leave empty to disable the logs",
+      "disabled": "The logs are disabled.",
+      "memberCannotSend": "You can't post in <#{{channel}}>: choose a channel where you can send messages.",
+      "missingPermissions": "I need these permissions in <#{{channel}}>: {{permissions}}.",
+      "name": "logs",
+      "set": "The changes will be logged in <#{{channel}}>."
+    },
+    "minFuturBlock": {
+      "description": "Adjust the number of event that will be created at each cycle.",
+      "name": "buffer_size",
+      "set": "Each cycle will create {{futurMinBlock}} events."
+    },
+    "panel": {
+      "buffer": "Events created in advance",
+      "language": "Language",
+      "logs": "Logs channel",
+      "rename": "Automatic channel renaming",
+      "timezone": "Default time zone",
+      "title": "Bot settings"
+    },
+    "settings": "settings",
+    "timezone": {
+      "set": "The default time zone has been set to {{tz}}."
+    }
+  },
+  "list": {
+    "active": "Active",
+    "anchor": "Start date:",
+    "block": "Bloc duration:",
+    "closed": "✅ Panel closed.",
+    "config": "Settings",
+    "confirmDelete": "⚠️ Delete **{{scheduleId}}** and all its events? This cannot be undone.",
+    "confirmDeleteAll_one": "⚠️ Delete the **{{count}}** cycle and all its events? This cannot be undone.",
+    "confirmDeleteAll_other": "⚠️ Delete the **{{count}}** cycles and all their events? This cannot be undone.",
+    "createdBy": "Created by:",
+    "delete": "Delete",
+    "deleteAll": "Delete all",
+    "deleteAllChanged": "The list of cycles changed: check it, then confirm again.",
+    "done": "Done",
+    "edit": "Edit blocs",
+    "labels_one": "Label:",
+    "labels_other": "Labels:",
+    "len": "Event's duration:",
+    "location": "Location:",
+    "more_one": "… and {{count}} more",
+    "more_other": "… and {{count}} more",
+    "noUpcoming": "No upcoming events.",
+    "page": "Cycle {{current}}/{{total}}",
+    "pause": "Pause",
+    "pauseAll": "Pause all",
+    "paused": "Paused",
+    "resume": "Resume",
+    "resumeAll": "Resume all",
+    "select": "Choose a cycle",
+    "start": "First bloc start time:",
+    "upcomingEvents": "Upcoming events:"
+  },
+  "location": {
+    "string": {
+      "description": "Set any location (plain text)",
+      "name": "location_elsewhere"
+    },
+    "vocal": {
+      "description": "Set a channel location (stage or voice)",
+      "name": "location_channel"
+    }
+  },
+  "logs": {
+    "bannersNotStored": "-# Some banners could not be copied in the logs channel: check the permissions of the bot there, or they may be lost after 24 hours.",
+    "by": "By {{user}} · {{date}}",
+    "change": "**{{name}}**: {{before}} → {{after}}",
+    "noBanners": "-# Set a logs channel with `/settings logs` to keep the banners beyond 24 hours.",
+    "paused": "Variable **{{variable}}** paused",
+    "rename": "Channel renaming updated",
+    "resumed": "Variable **{{variable}}** resumed",
+    "schedule": {
+      "configured": "Settings of the cycle `{{scheduleId}}` edited",
+      "created": "Cycle `{{scheduleId}}` created",
+      "deleted": "Cycle `{{scheduleId}}` deleted",
+      "edited": "Blocs of the cycle `{{scheduleId}}` edited",
+      "paused": "Cycle `{{scheduleId}}` paused",
+      "resumed": "Cycle `{{scheduleId}}` resumed"
+    },
+    "send": "Channel message updated",
+    "settings": "Bot settings updated",
+    "variable": "Variable **{{variable}}** updated"
+  },
+  "modals": {
+    "canceled": "Wizard canceled, nothing was changed.",
+    "description": "Supports Markdown syntax, newlines and links.",
+    "placeholder": "Supports placeholder variables. Refer to the documentation for more information.",
+    "scheduleEvent": {
+      "completedError": "Error: {{e}}",
+      "completedQuick": "The event `{{scheduleId}}` has been planned correctly! Please wait a few minutes before viewing.",
+      "edited": "The event `{{scheduleId}}` has been correctly modified! \nPlease wait a few minutes before updating.",
+      "image": {
+        "description": "PNG, JPEG or GIF (optional). Recommended size: at least 800 × 320 px.",
+        "label": "Banner"
+      }
+    },
+    "title": "Cycle creation"
+  },
+  "randomWeather": {
+    "add": {
+      "success": "`{{short}}` added."
+    },
+    "button": {
+      "add": "Add",
+      "clear": "Clear",
+      "done": "Done",
+      "import": "Import prefab",
+      "test": "Test"
+    },
+    "clear": {
+      "confirm": "Clear the whole list? Nothing will be drawn until you add entries or import the prefab list.",
+      "outdated": "The list changed since the confirmation was displayed: check it and clear it again if needed.",
+      "success": "The list was cleared."
+    },
+    "delete": {
+      "success_one": "{{count}} entry deleted.",
+      "success_other": "{{count}} entries deleted."
+    },
+    "description": "Manage the list used by the random weather",
+    "done_one": "✅ Random weather list saved ({{count}} entry).",
+    "done_other": "✅ Random weather list saved ({{count}} entries).",
+    "done_zero": "✅ Random weather list saved: it is empty, nothing will be drawn.",
+    "edit": {
+      "success": "`{{short}}` updated."
+    },
+    "empty": "The list is empty.",
+    "error": {
+      "full": "The list cannot have more than {{max}} entries.",
+      "notFound": "This entry no longer exists, the list was changed in the meantime.",
+      "required": "The emoji and the short text are required.",
+      "weight": "The weight must be a whole number between 1 and 100."
+    },
+    "import": {
+      "overflow_one": "{{count}} entry skipped: the list is full.",
+      "overflow_other": "{{count}} entries skipped: the list is full.",
+      "success_one": "{{count}} entry imported from the prefab list.",
+      "success_other": "{{count}} entries imported from the prefab list."
+    },
+    "log": "Random weather list updated",
+    "modal": {
+      "addTitle": "Add a weather",
+      "editTitle": "Edit a weather",
+      "emoji": {
+        "description": "Used by {{placeholder}}",
+        "label": "Emoji"
+      },
+      "long": {
+        "description": "Used by {{placeholder}}. Defaults to the short text.",
+        "label": "Long text"
+      },
+      "short": {
+        "description": "Used by {{placeholder}}",
+        "label": "Short text"
+      },
+      "weight": {
+        "description": "Relative probability, from 1 to 100 (default: 1)",
+        "label": "Weight"
+      }
+    },
+    "name": "random_weather",
+    "panel": {
+      "cleared": "The list is empty: nothing is drawn. Add entries or import the prefab list.",
+      "custom_one": "Custom list: {{count}} entry.",
+      "custom_other": "Custom list: {{count}} entries.",
+      "list": "List",
+      "modeOff": "Random mode is disabled. Enable it with `/variables config weather mode:Random`.",
+      "modeOn": "🎲 Random mode is **enabled**.",
+      "noRepeat": "No repeat",
+      "preset": "Prefab list",
+      "title": "Random weather",
+      "usingPreset": "Using the prefab list. Adding an entry copies the prefab list first, so you can edit it."
+    },
+    "preset": {
+      "cloudy": {
+        "long": "Grey skies, the sun stays hidden.",
+        "short": "Cloudy"
+      },
+      "drizzle": {
+        "long": "Light showers with some sunny spells.",
+        "short": "Drizzle"
+      },
+      "fog": {
+        "long": "Thick fog, visibility is low.",
+        "short": "Foggy"
+      },
+      "heatwave": {
+        "long": "Scorching heat, stay in the shade.",
+        "short": "Heatwave"
+      },
+      "partlyCloudy": {
+        "long": "A mix of sun and clouds.",
+        "short": "Partly cloudy"
+      },
+      "rain": {
+        "long": "Steady rain, don't forget your umbrella.",
+        "short": "Rainy"
+      },
+      "snow": {
+        "long": "Snow is falling, everything turns white.",
+        "short": "Snowy"
+      },
+      "storm": {
+        "long": "Thunderstorms with heavy rain and lightning.",
+        "short": "Stormy"
+      },
+      "sunny": {
+        "long": "Clear skies and bright sunshine all day.",
+        "short": "Sunny"
+      },
+      "wind": {
+        "long": "Strong gusts of wind.",
+        "short": "Windy"
+      }
+    },
+    "select": {
+      "delete": "Delete entries…",
+      "edit": "Edit an entry…"
+    },
+    "test": "{{emoji}} **{{short}}**\n{{long}}"
+  },
+  "schedule": {
+    "create": {
+      "description": "Create a new recurring event",
+      "len": {
+        "description": "Len of each events (eg, 2h)"
+      },
+      "name": "create",
+      "start": "Local time at which the first event starts",
+      "zone": {
+        "name": "Time zone (e.g. Europe/Paris)"
+      }
+    },
+    "description": "Manage cycles events based on duration",
+    "list": {
+      "description": "Browse, pause, edit or delete the cycles, and see their upcoming events",
+      "id": "Cycle ID to display",
+      "name": "manage"
+    },
+    "name": "schedule"
+  },
+  "template": {
+    "channels": {
+      "channelId": "Channel ID to change",
+      "description": "Rename or send messages related to templates at times of changes.",
+      "display": {
+        "description": "Shows configuration for channels (message/renaming)",
+        "name": "display",
+        "noTemplates": "No channels configured.",
+        "rename_one": "__Renamed channel__:",
+        "rename_other": "__Renamed channels__:",
+        "send_one": "__Message sent__:",
+        "send_other": "__Messages sent__:",
+        "type": "Type we want to display"
+      },
+      "rename": {
+        "deleteSuccess": "The channel <#{{channel}}> will no longer be renamed automatically.",
+        "description": "Rename a channel according to a template",
+        "name": "rename",
+        "success": "The channel <#{{channel}}> will be renamed according to `{{template}}`."
+      },
+      "send": {
+        "deleteSuccess": "The channel <#{{channel}}> will no longer receive messages automatically.",
+        "description": "Send a message with templates in a channel when values ​​change.",
+        "name": "send",
+        "success": "The channel <#{{channel}}> will receive the message `{{template}}` when there is a change in variables."
+      },
+      "text": {
+        "description": "Text with template values ​​to use"
+      }
+    },
+    "compute": {
+      "description": "Allows you to calculate (or not) the value at the time the event is launched.",
+      "name": "compute_at_start"
+    },
+    "count": {
+      "description": "Number to increment or decrement",
+      "pause": "The count was paused.",
+      "resume": "The count was correctly restarted."
+    },
+    "currentValue": "Current value: {{ex}}",
+    "date": {
+      "description": "Manage date: timezone, cron, format, start...",
+      "format": "Set how the date should be displayed",
+      "pause": "The date template was successfully paused.",
+      "resume": "The date template was successfully restarted.",
+      "step": "Duration to add as set"
+    },
+    "decimal": {
+      "description": "Number of digits after the decimal point",
+      "name": "decimal"
+    },
+    "description": "Manage variables template (date, number and weather)",
+    "manage": {
+      "description": "Manage template settings (date, weather, and counter)",
+      "name": "config"
+    },
+    "name": "variables",
+    "panel": {
+      "noCron": "No automatic update",
+      "title": "Variables"
+    },
+    "pause": {
+      "description": "Pause or restart one (or all) of the variables",
+      "name": "switch",
+      "variable": "Variable to pause or restart"
+    },
+    "weather": {
+      "cron": "Set the schedule (cron) for the weather update. Use \"/\" to delete.",
+      "description": "Set the weather location",
+      "mode": {
+        "description": "Real weather (API) or random weather drawn from a list",
+        "name": "mode",
+        "random": "Random",
+        "real": "Real (API)",
+        "title": "Mode"
+      },
+      "not_set": "The weather cron is not configured. ",
+      "pause": "The weather cron has been paused.",
+      "replaceName": {
+        "description": "Replace the city name by this text (if present)",
+        "name": "replace_name"
+      },
+      "resume": "The weather timer has been restarted."
+    }
+  },
+  "timezone": {
+    "description": "Set the timezone (eg Europe/Paris)",
+    "name": "timezone"
+  },
+  "weather": {
+    "description": "Get the weather for a given city / default template city",
+    "display": {
+      "location": "Location"
+    },
+    "location": "location",
+    "locationNotFound": "The city {{location}} cannot be found.",
+    "name": "weather"
+  },
+  "wizard": {
+    "add": "Add a bloc",
+    "block": "Bloc {{index}}",
+    "blocks": "Back to the blocs",
+    "confirm": "Confirm",
+    "createOngoing": "Create the current bloc",
+    "editTitle": "Editing {{scheduleId}}",
+    "editWarning": "The upcoming events will be deleted, then recreated.",
+    "empty": "No bloc yet: add at least one event.",
+    "fix": "Fix",
+    "ignore": "Ignore the changes",
+    "kept": "Your input is kept.",
+    "modify": "Edit",
+    "noDescription": "No description",
+    "ongoing": "The bloc `{{label}}` has already started.",
+    "ongoingExpired": "⏳ The current bloc changed before the confirmation: its event was not created.",
+    "ongoingOff": "Its event will not be created: the first one will be the next bloc.",
+    "ongoingOn": "Its event will start one minute after the creation, and end at the planned time.",
+    "remove": "Delete this bloc",
+    "removeBanner": "Remove the current banner",
+    "select": "Choose a bloc",
+    "startDate": "Start date",
+    "startDateHelp": "Format: YYYY-MM-DD",
+    "step": "Bloc {{current}}/{{total}}",
+    "summary": "Summary"
+  }
 }
