@@ -49,7 +49,8 @@ export function setDate(guild: Djs.Guild, client: EClient) {
 				guild,
 				client,
 				liveSettings?.renameChannels,
-				liveSettings?.textChannels
+				liveSettings?.textChannels,
+				"date"
 			);
 		},
 		start: true,

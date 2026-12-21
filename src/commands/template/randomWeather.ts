@@ -15,7 +15,6 @@ import {
 import { processTemplateChannels } from "@/cron/channels";
 import {
 	COLORS,
-	LimitedMap,
 	MAX_RANDOM_WEATHER,
 	MAX_RANDOM_WEATHER_LENGTH,
 	type PanelInteraction,
@@ -24,7 +23,6 @@ import {
 	RANDOM_WEATHER_PREFIX,
 	type RandomWeatherAction,
 	type RandomWeatherEntry,
-	TEMPLATES,
 	type WeatherT,
 } from "@/interface";
 import { tFn } from "@/localization";
@@ -50,19 +48,6 @@ const id = (action: RandomWeatherAction, extra?: string | number) =>
 		? `${RANDOM_WEATHER_PREFIX}:${action}`
 		: `${RANDOM_WEATHER_PREFIX}:${action}:${extra}`;
 
-/**
- * Only the channels whose template shows the weather: the other messages would be sent again
- * and the other names computed again for nothing.
- */
-function weatherChannels(channels?: LimitedMap<string, string>) {
-	if (!channels) return undefined;
-	const kept = new LimitedMap<string, string>(channels.size);
-	for (const [channelId, template] of channels)
-		if (Object.values(TEMPLATES.weather).some((tpl) => template.search(tpl) !== -1))
-			kept.set(channelId, template);
-	return kept.size > 0 ? kept : undefined;
-}
-
 function savePool(client: EClient, guild: Djs.Guild, pool: RandomWeatherEntry[]) {
 	client.settings.set(guild.id, pool, "templates.weather.pool");
 	// An empty list draws nothing: the random weather drawn before must not stay displayed
@@ -74,8 +59,9 @@ function savePool(client: EClient, guild: Djs.Guild, pool: RandomWeatherEntry[])
 		void processTemplateChannels(
 			guild,
 			client,
-			weatherChannels(settings?.renameChannels),
-			weatherChannels(settings?.textChannels)
+			settings?.renameChannels,
+			settings?.textChannels,
+			"weather"
 		).catch((err) => console.error(`[${guild.id}] Failed to refresh the channels:`, err));
 	}
 }

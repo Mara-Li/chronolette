@@ -1,17 +1,39 @@
 import type * as Djs from "discord.js";
 import { processTemplate } from "@/buffer/templates";
 import type { EClient } from "@/client";
-import type { ChannelTextT, LimitedMap, RenameChannel } from "@/interface";
+import {
+	type ChannelTextT,
+	type LimitedMap,
+	type RenameChannel,
+	TEMPLATES,
+	type VariableName,
+} from "@/interface";
 
+/** True if the template shows the variable; `search` ignores the `lastIndex` of the regex */
+export function usesVariable(template: string, variable: VariableName) {
+	const patterns = TEMPLATES[variable];
+	return (patterns instanceof RegExp ? [patterns] : Object.values(patterns)).some(
+		(tpl) => template.search(tpl) !== -1
+	);
+}
+
+/**
+ * Rename the channels and send the messages from their templates.
+ * @param variable only the channels whose template shows it: the others haven't changed, so
+ * their messages would be sent again and their names computed again for nothing
+ */
 export async function processTemplateChannels(
 	guild: Djs.Guild,
 	client: EClient,
 	channelData?: RenameChannel,
-	channelText?: ChannelTextT
+	channelText?: ChannelTextT,
+	variable?: VariableName
 ) {
 	if (!channelData && !channelText) return;
-	const entriesOrEmpty = <T>(m?: LimitedMap<string, T>) =>
-		m ? Array.from(m.entries()) : ([] as [string, T][]);
+	const entriesOrEmpty = (m?: LimitedMap<string, string>) =>
+		(m ? Array.from(m.entries()) : []).filter(
+			([, template]) => !variable || usesVariable(template, variable)
+		);
 
 	const renameTasks = entriesOrEmpty(channelData).map(async ([channelId, template]) => {
 		try {

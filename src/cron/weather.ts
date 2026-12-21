@@ -47,7 +47,8 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 					guild,
 					client,
 					liveSettings?.renameChannels,
-					liveSettings?.textChannels
+					liveSettings?.textChannels,
+					"weather"
 				);
 				return;
 			}
@@ -82,7 +83,8 @@ export function setWeather(guild: Djs.Guild, client: EClient) {
 					guild,
 					client,
 					liveSettings?.renameChannels,
-					liveSettings?.textChannels
+					liveSettings?.textChannels,
+					"weather"
 				);
 			} catch (e) {
 				return;
