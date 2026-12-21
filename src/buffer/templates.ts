@@ -109,7 +109,7 @@ export async function processWeather(
 	text = text.replace(weatherTemplate.long, () => weatherInfoText?.long ?? "");
 	const replaceName = settings.templates.weather.replaceName;
 	if (replaceName)
-		text = text.replace(settings.templates.weather.location, () => replaceName);
+		text = text.replaceAll(settings.templates.weather.location, () => replaceName);
 
 	return text;
 }

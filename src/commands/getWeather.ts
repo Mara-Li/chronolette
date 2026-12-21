@@ -17,7 +17,11 @@ export const getWeather = {
 		)
 		.addStringOption((opt) =>
 			opt.setNames("timezone.name").setDescriptions("timezone.description")
-		),
+		)
+		.addStringOption((opt) =>
+			opt.setNames("template.weather.replaceName.name").setDescriptions("template.weather.replaceName.description")
+			)
+	,
 	async execute(interaction: Djs.ChatInputCommandInteraction, client: EClient) {
 		const settings = client.settings.get(interaction.guild!.id);
 		const location =
@@ -25,6 +29,7 @@ export const getWeather = {
 			settings?.templates?.weather.location;
 		const timezone =
 			interaction.options.getString(t("timezone.name")) ?? settings?.settings?.zone;
+		const replaceName = interaction.options.getString(t("template.weather.replaceName.name"), false);
 		const { ul, locale } = tFn(
 			interaction.locale,
 			interaction.guild!,
@@ -37,19 +42,15 @@ export const getWeather = {
 			lang: localeSettings as "fr" | "en",
 			timezone,
 		});
+		if (!location) throw new Error("weather.locationNotFound");
 		try {
 			const weatherInfo = await wyd.byCity(location);
-			if (!weatherInfo) {
-				return interaction.reply({
-					content: ul("weather.locationNotFound", {
-						location: location?.toTitle(),
-					}),
-					flags: Djs.MessageFlags.Ephemeral,
-				});
-			}
+			if (!weatherInfo) throw new Error("weather.locationNotFound");
+			let content = weatherInfo.text.long;
+			if (replaceName) content = content.replaceAll(location, replaceName);
 
 			return interaction.reply({
-				content: weatherInfo.text.long,
+				content,
 			});
 		} catch (e) {
 			return interaction.reply({
