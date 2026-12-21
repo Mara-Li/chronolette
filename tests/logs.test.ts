@@ -11,9 +11,15 @@ const { default: onLogsDelete } = await import("../src/events/logsDelete");
 
 const unknown = (code: number) =>
 	new DiscordAPIError({ code, message: "Unknown" }, code, 404, "GET", "", {});
-const { code, logChanges, logSchedule, publishPending, splitLines } = await import(
-	"../src/logs"
-);
+const {
+	changeLines,
+	code,
+	logChanges,
+	logSchedule,
+	publishPending,
+	splitLines,
+	variableChanges,
+} = await import("../src/logs");
 
 const fetched: string[] = [];
 beforeEach(() => {
@@ -331,6 +337,25 @@ describe("logChanges", () => {
 
 		await logChanges(client, guild, "1", () => "Title", [[() => "same", 1, 1]]);
 		expect(sent).toHaveLength(1);
+	});
+
+	it("describes the changed fields of a variable, for the reply of a command", () => {
+		const ul = ((key: string, opts?: Record<string, string>) =>
+			key === "logs.change"
+				? `${opts?.name}: ${opts?.before} → ${opts?.after}`
+				: key) as never;
+		const lines = changeLines(
+			ul,
+			variableChanges(
+				{ start: 0, step: 1, cron: "0 0 * * *", computeAtStart: false },
+				{ start: 5, step: 1, cron: "0 0 * * *", computeAtStart: true }
+			)
+		);
+		expect(lines).toEqual([
+			"start: `0` → `5`",
+			"computeAtStart: common.disabled → common.enabled",
+		]);
+		expect(changeLines(ul, variableChanges({ step: 1 }, { step: 1 }))).toEqual([]);
 	});
 });
 

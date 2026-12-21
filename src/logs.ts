@@ -304,6 +304,20 @@ function display(value: unknown, ul: TFunction) {
 	return String(value);
 }
 
+/** Lines describing the settings that really changed, in the language of `ul` */
+export function changeLines(ul: TFunction, changes: Change[]) {
+	return changes
+		.filter(([, before, after]) => before !== after)
+		.map(([name, before, after, format]) => {
+			const shown = (value: unknown) => (format ? format(value as never) : value);
+			return ul("logs.change", {
+				name: name(ul),
+				before: display(shown(before), ul),
+				after: display(shown(after), ul),
+			});
+		});
+}
+
 /** Log the settings that really changed, if any */
 export async function logChanges(
 	client: EClient,
@@ -312,18 +326,10 @@ export async function logChanges(
 	title: (ul: TFunction) => string,
 	changes: Change[]
 ) {
-	const changed = changes.filter(([, before, after]) => before !== after);
-	if (!changed.length) return;
+	if (!changes.some(([, before, after]) => before !== after)) return;
 	await log(client, guild, userId, (ul) => ({
 		title: title(ul),
-		lines: changed.map(([name, before, after, format]) => {
-			const shown = (value: unknown) => (format ? format(value as never) : value);
-			return ul("logs.change", {
-				name: name(ul),
-				before: display(shown(before), ul),
-				after: display(shown(after), ul),
-			});
-		}),
+		lines: changeLines(ul, changes),
 	}));
 }
 
@@ -348,6 +354,43 @@ export const code = (value?: string | number) => {
 export const variableName = (variable: VariableName, ul: TFunction) =>
 	ul(VARIABLE_NAMES[variable]);
 
+/** Changes of the fields of a variable; the nested objects are ignored. */
+export function variableChanges<T extends object>(before: T | undefined, after: T) {
+	const fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
+	return (
+		[...fields]
+			.map((field): Change => {
+				const value = (o?: object) => (o as Record<string, unknown> | undefined)?.[field];
+				return [() => field, value(before), value(after)];
+			})
+			.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object")
+			// Compared as they are, then formatted
+			.map(
+				([name, a, b]): Change => [
+					name,
+					a,
+					b,
+					(v: string | number | boolean | undefined) =>
+						typeof v === "boolean" ? v : code(v),
+				]
+			)
+	);
+}
+
+/**
+ * Reply of a command that edited a variable: the fields that changed, like in the logs but
+ * without who made it.
+ * @returns undefined if nothing changed
+ */
+export function variableReply<T extends object>(
+	ul: TFunction,
+	before: T | undefined,
+	after: T
+) {
+	const lines = changeLines(ul, variableChanges(before, after));
+	if (lines.length) return `${ul("template.updated")}\n${lines.join("\n")}`;
+}
+
 /** Log the fields of a variable that changed; the computed values are ignored. */
 export function logVariable<T extends object>(
 	client: EClient,
@@ -357,28 +400,11 @@ export function logVariable<T extends object>(
 	before: T | undefined,
 	after: T
 ) {
-	const fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
-	const changes: Change[] = [...fields]
-		.map((field): Change => {
-			const value = (o?: object) => (o as Record<string, unknown> | undefined)?.[field];
-			return [() => field, value(before), value(after)];
-		})
-		.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object")
-		// Compared as they are, then formatted
-		.map(
-			([name, a, b]): Change => [
-				name,
-				a,
-				b,
-				(v: string | number | boolean | undefined) =>
-					typeof v === "boolean" ? v : code(v),
-			]
-		);
 	return logChanges(
 		client,
 		guild,
 		userId,
 		(ul) => ul("logs.variable", { variable: variableName(variable, ul) }),
-		changes
+		variableChanges(before, after)
 	);
 }

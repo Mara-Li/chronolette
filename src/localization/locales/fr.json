@@ -57,6 +57,7 @@
   },
   "date": {
     "set": {
+      "example": "__Exemple__ : {{ex}}",
       "success": "La date a été correctement enregistrée.\n__Exemple__ : {{ex}}"
     }
   },
@@ -436,6 +437,7 @@
       "name": "switch",
       "variable": "Variable à mettre en pause ou relancer"
     },
+    "updated": "Les paramètres ont été mis à jour :",
     "weather": {
       "cron": "Définissez le calendrier (cron) pour la mise à jour de la météo. Utilisez \"/\" pour supprimer.",
       "description": "Définir la localisation de la météo",

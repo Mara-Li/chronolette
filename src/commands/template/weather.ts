@@ -7,7 +7,7 @@ import { setWeather } from "@/cron";
 import { normalizeLocale } from "@/duration";
 import type { WeatherMode, WeatherT } from "@/interface";
 import { t } from "@/localization";
-import { logVariable } from "@/logs";
+import { logVariable, variableReply } from "@/logs";
 import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -92,12 +92,13 @@ async function set(
 		);
 		if (cron) setWeather(interaction.guild, client);
 		return interaction.reply(
-			ul("template.weather.success", {
-				saved,
-				compute: saved.computeAtStart ? "✓" : "✕",
-				cron: saved.cron ? saved.cron : "✕",
-				replaceName: saved.replaceName || "✕",
-			})
+			variableReply(ul, live, saved) ??
+				ul("template.weather.success", {
+					saved,
+					compute: saved.computeAtStart ? "✓" : "✕",
+					cron: saved.cron ? saved.cron : "✕",
+					replaceName: saved.replaceName || "✕",
+				})
 		);
 	} catch (e) {
 		console.error(e);

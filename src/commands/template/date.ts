@@ -7,7 +7,7 @@ import { setDate } from "@/cron";
 import { parseDurationLocalized } from "@/duration";
 import type { DateT, EventGuildData } from "@/interface";
 import { t } from "@/localization";
-import { logVariable } from "@/logs";
+import { logVariable, variableReply } from "@/logs";
 import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -94,12 +94,14 @@ export function set(
 	);
 
 	setDate(interaction.guild, client);
+	const ex = DateTime.now()
+		.setZone(timezone)
+		.toFormat(format as string);
+	const changed = variableReply(ul, settings.templates.date, date);
 	return interaction.reply(
-		ul("date.set.success", {
-			ex: DateTime.now()
-				.setZone(timezone)
-				.toFormat(format as string),
-		})
+		changed
+			? `${changed}\n${ul("date.set.example", { ex })}`
+			: ul("date.set.success", { ex })
 	);
 }
 

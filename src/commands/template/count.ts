@@ -5,7 +5,7 @@ import type { EClient } from "@/client";
 import { setCount } from "@/cron";
 import { type CountT, type EventGuildData, MAX_DECIMALS } from "@/interface";
 import { t } from "@/localization";
-import { logVariable } from "@/logs";
+import { logVariable, variableReply } from "@/logs";
 import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -82,7 +82,9 @@ function set(
 		template.count
 	);
 	setCount(interaction.guild, client);
-	return interaction.reply(ul("common.success"));
+	return interaction.reply(
+		variableReply(ul, before, template.count) ?? ul("common.success")
+	);
 }
 
 export function count(

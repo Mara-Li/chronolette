@@ -57,6 +57,7 @@
   },
   "date": {
     "set": {
+      "example": "__Example__: {{ex}}",
       "success": "The date was set successfully.\n__Example__: {{ex}}"
     }
   },
@@ -436,6 +437,7 @@
       "name": "switch",
       "variable": "Variable to pause or restart"
     },
+    "updated": "The settings were updated:",
     "weather": {
       "cron": "Set the schedule (cron) for the weather update. Use \"/\" to delete.",
       "description": "Set the weather location",
