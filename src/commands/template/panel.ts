@@ -2,24 +2,20 @@ import * as Djs from "discord.js";
 import humanizeDuration from "humanize-duration";
 import type { TFunction } from "i18next";
 import { DateTime } from "luxon";
+import { formatCount } from "@/buffer/templates";
 import type { EClient } from "@/client";
-import {
-	button,
-	canManage,
-	panelMessage,
-	replyError,
-	separator,
-	text,
-} from "@/commands/components";
+import { button, panelMessage, separator, text } from "@/commands/components";
 import { normalizeLocale } from "@/duration";
-import type { EventGuildData, PanelInteraction, TranslationKey, Variable } from "@/interface";
-import { COLORS, VARIABLES_PREFIX } from "@/interface/constant";
+import {
+	COLORS,
+	type EventGuildData,
+	type TranslationKey,
+	VARIABLES_PREFIX,
+	type Variable,
+	type VariableField,
+} from "@/interface";
 import { tFn } from "@/localization";
 import { getSettings } from "@/utils";
-import { formatCount } from "./count";
-import { setVariablePaused } from "./pause";
-
-type Field = [name: string, value: string | number | undefined];
 
 /** Panel with the configuration, the value and the state of each variable */
 export function buildVariablesPanel(
@@ -42,7 +38,7 @@ export function buildVariablesPanel(
 		title: string,
 		config: { cron?: string; stopped?: boolean; computeAtStart: boolean },
 		value: string | undefined,
-		fields: Field[]
+		fields: VariableField[]
 	) => {
 		// Without cron there is nothing to pause: the variable is computed when needed
 		const status = !config.cron
@@ -93,9 +89,23 @@ export function buildVariablesPanel(
 			)
 			.addSeparatorComponents(separator())
 			.addSectionComponents(
-				section("weather", name("weather.name"), weather, weather.currentValue?.short, [
-					[ul("weather.display.location"), weather.location],
-				])
+				section(
+					"weather",
+					name("weather.name"),
+					weather,
+					weather.currentValue?.short,
+					weather.mode === "random"
+						? [
+								[ul("template.weather.mode.title"), ul("template.weather.mode.random")],
+								[
+									ul("randomWeather.panel.list"),
+									weather.pool
+										? ul("randomWeather.panel.custom", { count: weather.pool.length })
+										: ul("randomWeather.panel.preset"),
+								],
+							]
+						: [[ul("weather.display.location"), weather.location]]
+				)
 			),
 	];
 }
@@ -108,27 +118,4 @@ export function displayVariables(
 	const data = getSettings(client, interaction.guild!, interaction.locale);
 	const { ul, locale } = tFn(interaction.locale, interaction.guild!, data);
 	return interaction.reply(panelMessage(buildVariablesPanel(data, ul, locale)));
-}
-
-export async function handleVariables(interaction: PanelInteraction, client: EClient) {
-	if (!interaction.isButton()) return;
-	const guild = interaction.guild!;
-	const data = getSettings(client, guild, interaction.locale);
-	const { ul, locale } = tFn(interaction.locale, guild, data);
-	if (!(await canManage(interaction, ul))) return;
-
-	const [, action, variable] = interaction.customId.split(":") as [
-		string,
-		"pause" | "resume",
-		Variable,
-	];
-	// The cron may have been removed since the panel was sent
-	if (!data.templates[variable].cron)
-		return replyError(
-			interaction,
-			ul("template.weather.not_set", { variable: ul("weather.name") })
-		);
-	setVariablePaused(client, guild, variable, action === "pause", interaction.user.id);
-	const updated = client.settings.get(guild.id)!;
-	await interaction.update(panelMessage(buildVariablesPanel(updated, ul, locale)));
 }

@@ -1,18 +1,5 @@
-/** biome-ignore-all lint/suspicious/noExplicitAny: simplification */
-import type * as Djs from "discord.js";
 import { DateTime } from "luxon";
-import type { EClient } from "@/client";
-import * as count from "@/commands/template/count";
-import * as date from "@/commands/template/date";
-import * as weather from "@/commands/template/weather";
-import type { Schedule } from "@/interface";
-import { TEMPLATES } from "@/interface/constant";
-
-const MINUTE_MS = 60 * 1000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-/** Discord refuses the events starting in the past: an ongoing block starts a bit later */
-const ONGOING_DELAY = MINUTE_MS;
+import { DAY_MS, HOUR_MS, MINUTE_MS, ONGOING_DELAY, type Schedule } from "@/interface";
 
 /** Time displayed by the clock of the zone, counted as if there were no time change */
 function wallClock(date: DateTime) {
@@ -112,45 +99,4 @@ function labelAt(s: Pick<Schedule, "labels">, blockIndex: number) {
 	return s.labels[i];
 }
 
-async function processTemplate(
-	text: string,
-	client: EClient,
-	guild: Djs.Guild,
-	start = false,
-	templatesRegex = TEMPLATES
-): Promise<string> {
-	function getAllValues(obj: Record<string, any>): any[] {
-		return Object.values(obj).flatMap((v) =>
-			typeof v === "object" && !(v instanceof RegExp) ? getAllValues(v) : [v]
-		);
-	}
-
-	const templates: RegExp[] = getAllValues(templatesRegex);
-	let result = text;
-	for (const tpl of templates) {
-		switch (tpl) {
-			case templatesRegex.date:
-				result = date.processTemplate(client, guild, result, start, templatesRegex);
-				continue;
-
-			case templatesRegex.count:
-				result = count.processTemplate(client, guild, result, start, templatesRegex);
-				continue;
-
-			case templatesRegex.weather.emoji:
-			case templatesRegex.weather.short:
-			case templatesRegex.weather.long:
-				result = await weather.processTemplate(
-					client,
-					guild,
-					result,
-					start,
-					templatesRegex
-				);
-		}
-	}
-
-	return result;
-}
-
-export { blockStartAt, computeInitialBlockIndex, labelAt, ongoingBlock, processTemplate };
+export { blockStartAt, computeInitialBlockIndex, labelAt, ongoingBlock };

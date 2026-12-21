@@ -98,6 +98,7 @@ describe("buildSchedulePanel", () => {
 			"schedule:config:cycle-0",
 			"schedule:edit:cycle-0",
 			"schedule:delete:cycle-0",
+			"schedule:done:cycle-0",
 		]);
 	});
 

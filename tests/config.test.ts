@@ -16,7 +16,7 @@ const { buildConfigModal, configValues, editableDuration, parseAnchor, parseConf
 const { schedule: command } = await import("../src/commands/schedule");
 const { buildSettingsPanel } = await import("../src/commands/settingsPanel");
 const { buildVariablesPanel } = await import("../src/commands/template/panel");
-const { processTemplate } = await import("../src/commands/template/count");
+const { processCount } = await import("../src/buffer/templates");
 const { defaultTemplate } = await import("../src/utils");
 
 const schedule = {
@@ -154,7 +154,7 @@ describe("other panels", () => {
 		const templates = defaultTemplate();
 		Object.assign(templates.count, { currentValue: 3, decimal: 0 });
 		const client = { settings: { ensure: () => ({ templates }) } };
-		const result = processTemplate(
+		const result = processCount(
 			client as unknown as EClient,
 			{ id: "1" } as Guild,
 			"{{count}} {{date}}"

@@ -36,6 +36,11 @@ Use in events: `{{count}}`
 > [!example]
 > `/variables config weather location:London compute_at_start:true`
 
+Random weather instead of the real one (a new draw every morning):
+> [!example]
+> `/variables config weather mode:Random cron:0 6 * * *`
+> `/variables random_weather` — edit the list of possible weathers
+
 Use in events: `{{weather:emoji}}` `{{weather:short}}` `{{weather:long}}`
 
 ### Channel
@@ -134,6 +139,7 @@ Every option is optional: the missing settings are asked in a modal.
 | Events not created | Check buffer: `/settings future_min_blocks:5` |
 | Placeholder not working | Configure template: `/variables config date` |
 | Weather not found | Try `London, UK` instead of `London` |
+| Random weather placeholders stay empty | The list was cleared: add entries or import the prefab list in `/variables random_weather` |
 | Wrong time | Set timezone: `/settings timezone:America/New_York` |
 
 ---

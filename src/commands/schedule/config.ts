@@ -5,17 +5,18 @@ import { labelCover } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
 import { normalizeLocale, tryParseDuration } from "@/duration";
-import type {
-	ConfigChanges,
-	ConfigFailure,
-	ConfigValues,
-	EventGuildData,
-	EventKey,
-	EventRow,
-	Schedule,
-	ScheduleSettings,
+import {
+	type ConfigChanges,
+	type ConfigFailure,
+	type ConfigValues,
+	type EventGuildData,
+	type EventKey,
+	type EventRow,
+	HHMM,
+	MIN_BLOCK_MS,
+	type Schedule,
+	type ScheduleSettings,
 } from "@/interface";
-import { HHMM, MIN_BLOCK_MS } from "@/interface/constant";
 import { downloadBanners, logSchedule, saveStoredBanners } from "@/logs";
 import { fingerprint, ownEntry, updateGuild, withGuildLock } from "@/utils";
 import { deleteFutureEvents, futureEvents } from "./events";

@@ -1,13 +1,20 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import type { EClient } from "@/client";
+import { canManage, panelMessage, replyError } from "@/commands/components";
 import { setCount, setDate, setWeather } from "@/cron";
-import type { Variable } from "@/interface";
-import { COLORS, CountJobs, DateJobs, WeatherJobs } from "@/interface/constant";
+import {
+	COLORS,
+	CountJobs,
+	DateJobs,
+	type PanelInteraction,
+	type Variable,
+	WeatherJobs,
+} from "@/interface";
 import { t, tFn } from "@/localization";
 import { log, variableName } from "@/logs";
 import { getSettings } from "@/utils";
-import { displayVariables } from "./panel";
+import { buildVariablesPanel, displayVariables } from "./panel";
 
 const CRONS = {
 	date: { jobs: DateJobs, start: setDate },
@@ -72,4 +79,28 @@ function toggle(
 		return ul("template.weather.not_set", { variable: ul("weather.name") });
 	setVariablePaused(client, guild, variable, !stopped, userId);
 	return ul(`template.${variable}.${stopped ? "resume" : "pause"}`);
+}
+
+/** Buttons of the panel */
+export async function handleVariables(interaction: PanelInteraction, client: EClient) {
+	if (!interaction.isButton()) return;
+	const guild = interaction.guild!;
+	const data = getSettings(client, guild, interaction.locale);
+	const { ul, locale } = tFn(interaction.locale, guild, data);
+	if (!(await canManage(interaction, ul))) return;
+
+	const [, action, variable] = interaction.customId.split(":") as [
+		string,
+		"pause" | "resume",
+		Variable,
+	];
+	// The cron may have been removed since the panel was sent
+	if (!data.templates[variable].cron)
+		return replyError(
+			interaction,
+			ul("template.weather.not_set", { variable: ul("weather.name") })
+		);
+	setVariablePaused(client, guild, variable, action === "pause", interaction.user.id);
+	const updated = client.settings.get(guild.id)!;
+	await interaction.update(panelMessage(buildVariablesPanel(updated, ul, locale)));
 }

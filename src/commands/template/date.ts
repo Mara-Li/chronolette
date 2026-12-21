@@ -6,9 +6,8 @@ import type { EClient } from "@/client";
 import { setDate } from "@/cron";
 import { parseDurationLocalized } from "@/duration";
 import type { DateT, EventGuildData } from "@/interface";
-import { TEMPLATES } from "@/interface/constant";
 import { t } from "@/localization";
-import { logVariable } from "@/logs";
+import { logVariable, variableReply } from "@/logs";
 import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
@@ -95,12 +94,14 @@ export function set(
 	);
 
 	setDate(interaction.guild, client);
+	const ex = DateTime.now()
+		.setZone(timezone)
+		.toFormat(format as string);
+	const changed = variableReply(ul, settings.templates.date, date);
 	return interaction.reply(
-		ul("date.set.success", {
-			ex: DateTime.now()
-				.setZone(timezone)
-				.toFormat(format as string),
-		})
+		changed
+			? `${changed}\n${ul("date.set.example", { ex })}`
+			: ul("date.set.success", { ex })
 	);
 }
 
@@ -122,24 +123,4 @@ export function date(
 		return displayVariables(interaction, client);
 
 	return set(client, interaction, settings, ul);
-}
-
-export function processTemplate(
-	client: EClient,
-	guild: Djs.Guild,
-	text: string,
-	start = false,
-	templatesRegex = TEMPLATES
-) {
-	const settings = client.settings.get(guild.id);
-	const dateTemplate = settings?.templates.date;
-	if (!dateTemplate || (dateTemplate.computeAtStart && !start)) return text;
-	const template = templatesRegex.date;
-	if (text.match(template)) {
-		const dt = DateTime.fromISO(dateTemplate.currentValue, {
-			zone: dateTemplate.timezone,
-		}).toFormat(dateTemplate.format);
-		return text.replace(template, dt);
-	}
-	return text;
 }

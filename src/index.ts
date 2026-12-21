@@ -3,20 +3,17 @@ import { loadEnvFile } from "node:process";
 import * as Djs from "discord.js";
 import { EClient } from "@/client";
 import "uniformize";
-import pkg from "../package.json" with { type: "json" };
 import {
 	interaction,
 	join,
+	onChannelCreate,
+	onChannelDelete,
+	onChannelUpdate,
 	onGuildScheduledEventCreate,
 	onLogsDelete,
 	onQuit,
 	ready,
 } from "./events";
-import {
-	onChannelCreate,
-	onChannelDelete,
-	onChannelUpdate,
-} from "./events/channelUpdate";
 
 loadEnvFile(".env");
 
@@ -37,8 +34,6 @@ export const client = new EClient({
 		Djs.Partials.Message,
 	],
 });
-
-export const VERSION = pkg.version ?? "0.0.0";
 
 try {
 	ready(client);

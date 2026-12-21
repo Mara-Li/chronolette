@@ -1,10 +1,12 @@
 import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
-import type { BannerSpec, PanelInteraction } from "@/interface";
-import { COLORS } from "@/interface/constant";
+import {
+	type BannerSpec,
+	COLORS,
+	MAX_GALLERY_ITEMS,
+	type PanelInteraction,
+} from "@/interface";
 import { ownEntry } from "@/utils";
-
-const MAX_GALLERY_ITEMS = 10;
 
 /** Options of a V2 message. The mentions it contains never ping anyone. */
 export function panelMessage<T>(components: T[]) {

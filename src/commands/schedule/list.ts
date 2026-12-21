@@ -2,9 +2,15 @@ import * as Djs from "discord.js";
 import { labelCover } from "@/banners";
 import { ensureBufferForGuild } from "@/buffer";
 import type { EClient } from "@/client";
-import { canManage, panelMessage, replyError } from "@/commands/components";
-import type { ConfigFailure, PanelAction, PanelInteraction } from "@/interface";
-import { COLORS } from "@/interface/constant";
+import { canManage, notice, panelMessage, replyError } from "@/commands/components";
+import {
+	BULK_ACTIONS,
+	COLORS,
+	type ConfigFailure,
+	NAVIGATION_ACTIONS,
+	type PanelAction,
+	type PanelInteraction,
+} from "@/interface";
 import { t, tFn } from "@/localization";
 import { log } from "@/logs";
 import { ownEntry } from "@/utils";
@@ -20,11 +26,6 @@ import {
 } from "./config";
 import { startEdition } from "./create/wizard";
 import { buildEmptyPanel, buildSchedulePanel, panelId, schedulesRevision } from "./panel";
-
-/** Actions that only change what is displayed, hence allowed to everyone */
-const NAVIGATION: PanelAction[] = ["select", "show"];
-/** Actions on every schedule, whichever is displayed */
-const ALL: PanelAction[] = ["pauseAll", "resumeAll", "deleteAll", "confirmAll"];
 
 /** Render a schedule, or the first one if it doesn't exist (anymore). */
 function render(
@@ -91,10 +92,10 @@ export async function handleListComponent(
 	const ids = Object.keys(data?.schedules ?? {});
 	const index = ids.indexOf(scheduleId);
 
-	if (!NAVIGATION.includes(action)) {
+	if (!NAVIGATION_ACTIONS.includes(action)) {
 		if (!(await canManage(interaction, ul))) return;
 		// The panel is outdated
-		if (index === -1 && !ALL.includes(action))
+		if (index === -1 && !BULK_ACTIONS.includes(action) && action !== "done")
 			return replyError(interaction, ul("error.invalidScheduleId", { scheduleId }));
 	}
 
@@ -102,6 +103,8 @@ export async function handleListComponent(
 		return saveConfig(interaction, client, scheduleId, isSingle, revision);
 
 	switch (action) {
+		case "done":
+			return interaction.update(panelMessage([notice(ul("list.closed"), COLORS.active)]));
 		case "select":
 			if (!interaction.isStringSelectMenu()) return;
 			return interaction.update(show(interaction.values[0]));

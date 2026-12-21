@@ -4,15 +4,22 @@ import { labelCover, readBanner } from "@/banners";
 import type { EClient } from "@/client";
 import { panelMessage, text } from "@/commands/components";
 import { formatSchedule, scheduleLabels } from "@/commands/schedule/panel";
-import type { BannerFile, BannerSpec, Change, Schedule, VariableName } from "@/interface";
-import { COLORS, VARIABLE_NAMES } from "@/interface/constant";
+import {
+	BANNER_TYPE_EXTENSIONS,
+	type BannerFile,
+	type BannerSpec,
+	type Change,
+	COLORS,
+	type LogContent,
+	MAX_FILES,
+	MAX_TEXT,
+	type Schedule,
+	TEXT_MARGIN,
+	VARIABLE_NAMES,
+	type VariableName,
+} from "@/interface";
 import { tFn } from "@/localization";
 import { ownEntry, updateGuild } from "@/utils";
-
-/** Discord allows at most 10 files by message, and 10 items by gallery */
-const MAX_FILES = 10;
-
-type LogContent = { title: string; lines?: string[]; color?: number };
 
 /** The logs are written in the language of the server, whoever triggered them */
 function translate(client: EClient, guild: Djs.Guild) {
@@ -51,11 +58,6 @@ async function send(
 		console.error(`[${guild.id}] Failed to send a log:`, err);
 	}
 }
-
-/** Characters allowed in all the text components of a V2 message */
-const MAX_TEXT = 4000;
-/** Kept for the number of the part added to the title, and the separators between lines */
-const TEXT_MARGIN = 50;
 
 /** Group the lines in texts of at most `max` characters, cutting the lines that are longer. */
 export function splitLines(lines: string[], max: number) {
@@ -104,14 +106,10 @@ export async function log(
 	}
 }
 
-const EXTENSIONS: Record<string, string> = {
-	"image/png": "png",
-	"image/jpeg": "jpg",
-	"image/gif": "gif",
-};
-
 function extension(contentType: string | null) {
-	return EXTENSIONS[contentType?.split(";")[0].trim().toLowerCase() ?? ""] ?? "png";
+	return (
+		BANNER_TYPE_EXTENSIONS[contentType?.split(";")[0].trim().toLowerCase() ?? ""] ?? "png"
+	);
 }
 
 function gallery(files: Djs.AttachmentBuilder[]) {
@@ -306,6 +304,20 @@ function display(value: unknown, ul: TFunction) {
 	return String(value);
 }
 
+/** Lines describing the settings that really changed, in the language of `ul` */
+export function changeLines(ul: TFunction, changes: Change[]) {
+	return changes
+		.filter(([, before, after]) => before !== after)
+		.map(([name, before, after, format]) => {
+			const shown = (value: unknown) => (format ? format(value as never) : value);
+			return ul("logs.change", {
+				name: name(ul),
+				before: display(shown(before), ul),
+				after: display(shown(after), ul),
+			});
+		});
+}
+
 /** Log the settings that really changed, if any */
 export async function logChanges(
 	client: EClient,
@@ -314,18 +326,10 @@ export async function logChanges(
 	title: (ul: TFunction) => string,
 	changes: Change[]
 ) {
-	const changed = changes.filter(([, before, after]) => before !== after);
-	if (!changed.length) return;
+	if (!changes.some(([, before, after]) => before !== after)) return;
 	await log(client, guild, userId, (ul) => ({
 		title: title(ul),
-		lines: changed.map(([name, before, after, format]) => {
-			const shown = (value: unknown) => (format ? format(value as never) : value);
-			return ul("logs.change", {
-				name: name(ul),
-				before: display(shown(before), ul),
-				after: display(shown(after), ul),
-			});
-		}),
+		lines: changeLines(ul, changes),
 	}));
 }
 
@@ -350,6 +354,43 @@ export const code = (value?: string | number) => {
 export const variableName = (variable: VariableName, ul: TFunction) =>
 	ul(VARIABLE_NAMES[variable]);
 
+/** Changes of the fields of a variable; the nested objects are ignored. */
+export function variableChanges<T extends object>(before: T | undefined, after: T) {
+	const fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
+	return (
+		[...fields]
+			.map((field): Change => {
+				const value = (o?: object) => (o as Record<string, unknown> | undefined)?.[field];
+				return [() => field, value(before), value(after)];
+			})
+			.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object")
+			// Compared as they are, then formatted
+			.map(
+				([name, a, b]): Change => [
+					name,
+					a,
+					b,
+					(v: string | number | boolean | undefined) =>
+						typeof v === "boolean" ? v : code(v),
+				]
+			)
+	);
+}
+
+/**
+ * Reply of a command that edited a variable: the fields that changed, like in the logs but
+ * without who made it.
+ * @returns undefined if nothing changed
+ */
+export function variableReply<T extends object>(
+	ul: TFunction,
+	before: T | undefined,
+	after: T
+) {
+	const lines = changeLines(ul, variableChanges(before, after));
+	if (lines.length) return `${ul("template.updated")}\n${lines.join("\n")}`;
+}
+
 /** Log the fields of a variable that changed; the computed values are ignored. */
 export function logVariable<T extends object>(
 	client: EClient,
@@ -359,28 +400,11 @@ export function logVariable<T extends object>(
 	before: T | undefined,
 	after: T
 ) {
-	const fields = new Set([...Object.keys(before ?? {}), ...Object.keys(after)]);
-	const changes: Change[] = [...fields]
-		.map((field): Change => {
-			const value = (o?: object) => (o as Record<string, unknown> | undefined)?.[field];
-			return [() => field, value(before), value(after)];
-		})
-		.filter(([, a, b]) => typeof a !== "object" && typeof b !== "object")
-		// Compared as they are, then formatted
-		.map(
-			([name, a, b]): Change => [
-				name,
-				a,
-				b,
-				(v: string | number | boolean | undefined) =>
-					typeof v === "boolean" ? v : code(v),
-			]
-		);
 	return logChanges(
 		client,
 		guild,
 		userId,
 		(ul) => ul("logs.variable", { variable: variableName(variable, ul) }),
-		changes
+		variableChanges(before, after)
 	);
 }

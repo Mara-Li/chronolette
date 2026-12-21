@@ -3,11 +3,10 @@ import * as Djs from "discord.js";
 import type { TFunction } from "i18next";
 import type { EClient } from "@/client";
 import { setCount } from "@/cron";
-import type { CountT, EventGuildData } from "@/interface";
-import { MAX_DECIMALS, TEMPLATES } from "@/interface/constant";
+import { type CountT, type EventGuildData, MAX_DECIMALS } from "@/interface";
 import { t } from "@/localization";
-import { logVariable } from "@/logs";
-import { decimals, defaultTemplate, getSettings } from "@/utils";
+import { logVariable, variableReply } from "@/logs";
+import { defaultTemplate } from "@/utils";
 import { displayVariables } from "./panel";
 
 function getOptions(
@@ -83,7 +82,9 @@ function set(
 		template.count
 	);
 	setCount(interaction.guild, client);
-	return interaction.reply(ul("common.success"));
+	return interaction.reply(
+		variableReply(ul, before, template.count) ?? ul("common.success")
+	);
 }
 
 export function count(
@@ -98,29 +99,4 @@ export function count(
 		return displayVariables(interaction, client);
 
 	return set(client, interaction, settings, ul);
-}
-
-/** Current value of the counter, with its number of decimals */
-export function formatCount(count: CountT) {
-	const value = count.currentValue ?? count.start ?? 0;
-	const digits = decimals(count);
-	const factor = 10 ** digits;
-	return (Math.round(value * factor) / factor).toFixed(digits);
-}
-
-export function processTemplate(
-	client: EClient,
-	guild: Djs.Guild,
-	text: string,
-	start = false,
-	templatesRegex = TEMPLATES
-) {
-	const settings = getSettings(client, guild, Djs.Locale.EnglishUS);
-	const template = templatesRegex.count;
-	const count = settings.templates.count;
-	if (!count || (count.computeAtStart && !start)) return text;
-	if (text.match(template)) {
-		return text.replaceAll(template, formatCount(count));
-	}
-	return text;
 }

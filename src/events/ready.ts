@@ -5,9 +5,12 @@ import type { EClient } from "@/client";
 import { commandsList } from "@/commands";
 import { pruneWizards } from "@/commands/schedule/create/wizard";
 import { initAll } from "@/cron";
-import { VERSION } from "@/root";
+import pkg from "../../package.json" with { type: "json" };
+import { catchUpEventTemplates } from "./eventUpdate";
 
 loadEnvFile(".env");
+
+const VERSION = pkg.version ?? "0.0.0";
 
 export default (client: EClient): void => {
 	client.on("clientReady", async () => {
@@ -39,6 +42,14 @@ export default (client: EClient): void => {
 				initAll(guild, client);
 			} catch (error) {
 				console.error(`[${guild.name}] Failure during commands registration:`, error);
+			}
+			// The events started while the bot was stopped still show their templates
+			try {
+				const edited = await catchUpEventTemplates(client, guild);
+				if (edited)
+					console.info(`[${guild.name}] Templates of ongoing events updated: ${edited}`);
+			} catch (error) {
+				console.error(`[${guild.name}] Failed to update the ongoing events:`, error);
 			}
 		});
 

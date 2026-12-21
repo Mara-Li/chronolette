@@ -2,8 +2,8 @@ import { CronJob } from "cron";
 import type * as Djs from "discord.js";
 import { DateTime } from "luxon";
 import type { EClient } from "@/client";
-import { DateJobs } from "@/interface/constant";
-import { processTemplateChannels } from "./index.js";
+import { DateJobs } from "@/interface";
+import { processTemplateChannels } from "./channels";
 export function setDate(guild: Djs.Guild, client: EClient) {
 	//stop any existing job
 	const settings = client.settings.get(guild.id);

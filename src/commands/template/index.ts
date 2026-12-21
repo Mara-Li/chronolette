@@ -4,13 +4,13 @@ import type { EClient } from "@/client";
 import { cmdLn, t, tFn } from "@/localization";
 import { weather } from "./weather";
 import "../../discord_ext.js";
-import { MAX_DECIMALS } from "@/interface/constant";
+import { LimitedMap, MAX_DECIMALS } from "@/interface";
 import { code, logChanges } from "@/logs";
 import { getSettings } from "@/utils";
-import { LimitedMap } from "../../interfaces/limitedMap";
 import { count } from "./count";
 import { date } from "./date";
 import { pauseTemplateVariable } from "./pause";
+import { randomWeatherPanel } from "./randomWeather";
 
 export const template = {
 	data: new Djs.SlashCommandBuilder()
@@ -34,6 +34,8 @@ export const template = {
 							opt
 								.setNames("common.format")
 								.setDescriptions("template.date.format")
+								// The reply shows the old and the new value: it must stay under 2000 characters
+								.setMaxLength(100)
 								.setRequired(false)
 						)
 						.addStringOption((opt) =>
@@ -114,6 +116,8 @@ export const template = {
 							opt
 								.setNames("weather.location")
 								.setDescriptions("description.location")
+								// The reply shows the old and the new value: it must stay under 2000 characters
+								.setMaxLength(100)
 								.setRequired(false)
 						)
 						.addBooleanOption((opt) =>
@@ -127,8 +131,40 @@ export const template = {
 								.setNames("common.cron")
 								.setDescriptions("template.weather.cron")
 								.setRequired(false)
+						)
+						.addStringOption((opt) =>
+							opt
+								.setNames("template.weather.mode.name")
+								.setDescriptions("template.weather.mode.description")
+								.setRequired(false)
+								.addChoices(
+									{
+										name: t("template.weather.mode.real"),
+										value: "real",
+										name_localizations: cmdLn("template.weather.mode.real"),
+									},
+									{
+										name: t("template.weather.mode.random"),
+										value: "random",
+										name_localizations: cmdLn("template.weather.mode.random"),
+									}
+								)
+						)
+						.addStringOption((opt) =>
+							opt
+								.setNames("template.weather.replaceName.name")
+								.setDescriptions("template.weather.replaceName.description")
+								// The reply shows the old and the new value: it must stay under 2000 characters
+								.setMaxLength(100)
+								.setRequired(false)
 						);
 				})
+		)
+		/**
+		 * Random weather list panel
+		 */
+		.addSubcommand((sub) =>
+			sub.setNames("randomWeather.name").setDescriptions("randomWeather.description")
 		)
 		/**
 		 * Set on pause
@@ -247,6 +283,8 @@ export const template = {
 				return date(client, interaction, ul, settings);
 			case t("count.name"):
 				return count(client, interaction, ul, settings);
+			case t("randomWeather.name"):
+				return await randomWeatherPanel(client, interaction);
 			case t("template.pause.name"):
 				return await pauseTemplateVariable(client, interaction);
 			case t("template.channels.rename.name"):

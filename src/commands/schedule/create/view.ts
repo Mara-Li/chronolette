@@ -11,11 +11,18 @@ import {
 	truncate,
 } from "@/commands/components";
 import { scheduleLabels, scheduleSettings } from "@/commands/schedule/panel";
-import type { ScheduleSettings, WizardAction, WizardState } from "@/interface";
-import { BANNER_EXTENSIONS, COLORS, MAX_BLOCKS, WIZARD_PREFIX } from "@/interface/constant";
-import { ownEntry } from "@/utils";
+import {
+	BANNER_EXTENSIONS,
+	COLORS,
+	MAX_BLOCKS,
+	type ScheduleSettings,
+	WIZARD_PREFIX,
+	type WizardAction,
+	type WizardId,
+	type WizardState,
+} from "@/interface";
 
-type WizardId = Pick<WizardState, "userId" | "startedAt">;
+import { ownEntry } from "@/utils";
 
 export function wizardId(
 	action: WizardAction,
