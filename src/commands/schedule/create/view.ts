@@ -61,8 +61,8 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 		.setPlaceholder(ul("modals.description"));
 	if (description) descriptionInput.setValue(description);
 
-	const modal = new Djs.ModalBuilder()
-		// Bound to the blocks as displayed: another client may change them meanwhile
+	// Bound to the blocks as displayed: another client may change them meanwhile
+	return new Djs.ModalBuilder()
 		.setCustomId(wizardId("block", state, index, state.revision ?? 0))
 		.setTitle(ul("wizard.block", { index }))
 		.addLabelComponents(
@@ -85,13 +85,6 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 						.setFileTypes(...BANNER_EXTENSIONS)
 				)
 		);
-	if (label && ownEntry(state.banners, label))
-		modal.addLabelComponents(
-			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.removeBanner"))
-				.setCheckboxComponent((input) => input.setCustomId("removeBanner"))
-		);
-	return modal;
 }
 
 export function buildStartDateModal(state: WizardState, ul: TFunction) {
@@ -185,11 +178,20 @@ function buildBlock(state: WizardState, ul: TFunction) {
 
 	container.addSeparatorComponents(separator());
 	if (total > 1) container.addActionRowComponents(blockSelect(state, ul));
+	const blockButtons = [
+		wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
+		wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️"),
+	];
+	if (ownEntry(state.banners, label))
+		// Bound to the displayed block: an outdated panel must not change another one
+		blockButtons.push(
+			button(
+				wizardId("removeBanner", state, current, state.revision ?? 0),
+				ul("wizard.removeBanner")
+			).setEmoji("🖼️")
+		);
 	container.addActionRowComponents(
-		buttonRow(
-			wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
-			wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️")
-		),
+		buttonRow(...blockButtons),
 		buttonRow(
 			wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary)
 				.setEmoji("➕")

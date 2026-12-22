@@ -29,6 +29,7 @@ export type WizardAction =
 	| "modify"
 	| "add"
 	| "remove"
+	| "removeBanner"
 	| "blocks"
 	| "summary"
 	| "settings"

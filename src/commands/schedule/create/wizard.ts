@@ -166,6 +166,18 @@ export function removeBlock(state: WizardState) {
 	state.current = Math.max(1, Math.min(state.current, state.labels.length));
 }
 
+/**
+ * Remove the banner of the block `index` (1-based), and display this block.
+ * Nothing changes if the blocks are not the ones of `revision` anymore.
+ */
+export function removeBanner(state: WizardState, index: number, revision: number) {
+	const label: string | undefined = state.labels[index - 1];
+	if (label === undefined || revision !== (state.revision ?? 0)) return;
+	delete state.banners[label];
+	state.revision = revision + 1;
+	state.current = index;
+}
+
 /** Handle the buttons and the modals of the wizard */
 export async function handleWizard(interaction: PanelInteraction, client: EClient) {
 	const [, action, userId, startedAt, index, revision] = interaction.customId.split(
@@ -225,6 +237,10 @@ export async function handleWizard(interaction: PanelInteraction, client: EClien
 			return interaction.showModal(buildBlockModal(state, state.labels.length + 1, ul));
 		case "remove":
 			removeBlock(state);
+			break;
+		case "removeBanner":
+			// From an outdated panel, it is only refreshed
+			removeBanner(state, Number(index), Number(revision));
 			break;
 		case "summary":
 		case "blocks":
@@ -305,12 +321,9 @@ export function saveBlock(
 
 	// The descriptions and banners are stored by label: move them when it is renamed
 	const oldLabel = state.labels[index - 1] ?? label;
-	const removeBanner =
-		interaction.fields.fields.has("removeBanner") &&
-		interaction.fields.getCheckbox("removeBanner");
+	// The field can't be prefilled: left empty, the current banner is kept
 	const banner =
-		getUploadedBanner(interaction).banner ??
-		(removeBanner ? undefined : ownEntry(state.banners, oldLabel));
+		getUploadedBanner(interaction).banner ?? ownEntry(state.banners, oldLabel);
 	delete state.descriptions[oldLabel];
 	delete state.banners[oldLabel];
 	if (description) state.descriptions[label] = description;

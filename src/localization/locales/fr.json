@@ -490,7 +490,7 @@
     "ongoingOff": "Son évènement ne sera pas créé : le premier sera celui du bloc suivant.",
     "ongoingOn": "Son évènement commencera une minute après la création, et finira à l'heure prévue.",
     "remove": "Supprimer ce bloc",
-    "removeBanner": "Retirer la bannière actuelle",
+    "removeBanner": "Retirer la bannière",
     "select": "Choisir un bloc",
     "startDate": "Date de début",
     "startDateHelp": "Format : AAAA-MM-JJ",
