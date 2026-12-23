@@ -54,6 +54,7 @@ function setup(isAllowed = true) {
 			{ ...base, options: { getString: () => id } } as never,
 			{ settings } as never
 		);
+	const wizards = new Map();
 	const click = async (customId: string, values?: string[]) => {
 		const calls = { update: vi.fn(), editReply: vi.fn(), followUp: vi.fn() };
 		const interaction = {
@@ -64,9 +65,11 @@ function setup(isAllowed = true) {
 			memberPermissions: { has: () => isAllowed },
 			isModalSubmit: () => false,
 			isStringSelectMenu: () => !!values,
+			isButton: () => false,
+			isMenuActionItem: () => !values,
 			values,
 		};
-		await handleListComponent(interaction as never, { settings } as never);
+		await handleListComponent(interaction as never, { settings, wizards } as never);
 		return calls;
 	};
 	return { open, click, reply, deleted, data: () => saved };
@@ -105,6 +108,12 @@ describe("/schedule manage", () => {
 		await click("schedule:resumeAll:a");
 		expect(active(data())).toEqual([true, true]);
 		expect(ensureBufferForGuild).toHaveBeenCalledOnce();
+	});
+
+	it("edits the blocks from the actions menu", async () => {
+		const { click, reply } = setup();
+		await click("schedule:edit:a");
+		expect(shown(reply).join()).toContain("wizard:");
 	});
 
 	const confirmAllId = (customIds: string[]) =>

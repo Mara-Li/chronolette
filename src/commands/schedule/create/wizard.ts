@@ -17,6 +17,7 @@ import {
 } from "@/commands/schedule/config";
 import { deleteFutureEvents } from "@/commands/schedule/events";
 import {
+	type ClickInteraction,
 	COLORS,
 	type CommittedWizard,
 	type ConfigValues,
@@ -80,7 +81,7 @@ export async function startCreation(
 
 /** Start the edition of the blocks of a schedule, from the existing ones */
 export async function startEdition(
-	interaction: Djs.ButtonInteraction,
+	interaction: ClickInteraction,
 	client: EClient,
 	schedule: Schedule
 ) {
@@ -101,7 +102,7 @@ export async function startEdition(
 }
 
 function newState(
-	interaction: Djs.ChatInputCommandInteraction | Djs.ButtonInteraction,
+	interaction: Djs.ChatInputCommandInteraction | ClickInteraction,
 	client: EClient,
 	values: Partial<WizardState> & Pick<WizardState, "zone">
 ) {
@@ -328,7 +329,7 @@ export function saveBlock(
 
 /** Create or update the schedule with the content of the wizard */
 async function confirmWizard(
-	interaction: Djs.ButtonInteraction,
+	interaction: ClickInteraction,
 	client: EClient,
 	state: WizardState
 ) {
@@ -367,7 +368,7 @@ function consumeWizard(client: EClient, state: WizardState) {
 }
 
 async function commitWizard(
-	interaction: Djs.ButtonInteraction,
+	interaction: ClickInteraction,
 	client: EClient,
 	state: WizardState,
 	ul: TFunction

@@ -62,14 +62,9 @@ export function buildSchedulePanel(options: PanelOptions) {
 		.addSeparatorComponents(new Djs.SeparatorBuilder())
 		.addTextDisplayComponents(text(settings(options)))
 		.addSeparatorComponents(new Djs.SeparatorBuilder())
-		.addTextDisplayComponents(text(scheduleLabels(s.labels, s.description, ul)));
-
-	const gallery = bannerGallery(s.labels, s.banners, options.getCover);
-	if (gallery) container.addMediaGalleryComponents(gallery);
-
-	container
-		.addSeparatorComponents(new Djs.SeparatorBuilder())
-		.addTextDisplayComponents(text(upcoming(options)))
+		.addCollapsibleComponents(
+			new Djs.CollapsibleBuilder().addItems(blocksItem(options), upcomingItem(options))
+		)
 		.addSeparatorComponents(new Djs.SeparatorBuilder());
 
 	if (confirmDelete)
@@ -81,13 +76,13 @@ export function buildSchedulePanel(options: PanelOptions) {
 			)
 		);
 	container.addActionRowComponents(
-		confirmDelete ? confirmRow(options, confirmDelete) : actionRow(options)
+		confirmDelete
+			? confirmRow(options, confirmDelete)
+			: actionRow(options, ids.length > 1 && !isSingle)
 	);
 
 	if (ids.length < 2) return [container];
-	const select = selectRow(options, ids);
-	if (isSingle || confirmDelete) return [container, select];
-	return [container, select, allRow(options)];
+	return [container, selectRow(options, ids)];
 }
 
 function eventStart(ev: EventRow) {
@@ -142,8 +137,17 @@ export function scheduleLabels(
 	descriptions: Record<string, string> | undefined,
 	ul: TFunction
 ) {
-	const lines = [`### ${ul("list.labels", { count: labels.length })}`];
-	let length = lines[0].length;
+	const title = `### ${ul("list.labels", { count: labels.length })}`;
+	return `${title}\n${labelLines(labels, descriptions, ul)}`;
+}
+
+function labelLines(
+	labels: string[],
+	descriptions: Record<string, string> | undefined,
+	ul: TFunction
+) {
+	const lines: string[] = [];
+	let length = 0;
 	for (const [index, label] of labels.entries()) {
 		const description = ownEntry(descriptions, label)?.replace(/\s+/g, " ").trim();
 		const content = description ? `${label}: ${truncate(description, 100)}` : label;
@@ -159,14 +163,30 @@ export function scheduleLabels(
 	return lines.join("\n");
 }
 
-function upcoming({ data, scheduleId, ul }: PanelOptions) {
+/** The blocks with their banners, folded by default */
+function blocksItem({ data, scheduleId, ul, getCover }: PanelOptions) {
+	const { labels, description, banners } = data.schedules[scheduleId];
+	const item = new Djs.CollapsibleItemBuilder()
+		.setLabel(ul("list.blocks", { count: labels.length }))
+		.addTextDisplayComponents(text(labelLines(labels, description, ul)));
+	const summary = truncate(labels.join(", "), 100);
+	if (summary) item.setDescription(summary);
+	const gallery = bannerGallery(labels, banners, getCover);
+	return gallery ? item.addMediaGalleryComponents(gallery) : item;
+}
+
+/** The next events, folded by default with the first one as a summary */
+function upcomingItem({ data, scheduleId, ul }: PanelOptions) {
 	const events = listUpcomingEvents(data, scheduleId).slice(0, MAX_UPCOMING);
 	const lines = events.map((ev) => {
 		const ts = Math.floor(eventStart(ev).toSeconds());
 		return `- \`${ev.label}\` — <t:${ts}:f> (<t:${ts}:R>)`;
 	});
 	if (!lines.length) lines.push(`-# ${ul("list.noUpcoming")}`);
-	return [`### ${ul("list.upcomingEvents")}`, ...lines].join("\n");
+	return new Djs.CollapsibleItemBuilder()
+		.setLabel(ul("list.upcomingEvents"))
+		.setDescription(truncate(events[0]?.label || ul("list.noUpcoming"), 100))
+		.addTextDisplayComponents(text(lines.join("\n")));
 }
 
 function panelButton(
@@ -177,39 +197,61 @@ function panelButton(
 	return button(panelId(action, scheduleId, isSingle), label);
 }
 
-function actionRow(options: PanelOptions) {
+function menuItem(
+	action: PanelAction,
+	{ scheduleId, isSingle }: PanelOptions,
+	label: string,
+	emoji: string
+) {
+	return new Djs.MenuActionItemBuilder()
+		.setCustomId(panelId(action, scheduleId, isSingle))
+		.setLabel(label)
+		.setEmoji({ name: emoji });
+}
+
+/** The most common actions as buttons, and the other ones in a menu */
+function actionRow(options: PanelOptions, hasBulkActions: boolean) {
 	const { data, scheduleId, ul } = options;
-	return buttonRow(
+	const menu = new Djs.OverflowMenuBuilder().addGroups(
+		new Djs.OverflowMenuGroupBuilder()
+			.setLabel(truncate(scheduleId, 80))
+			.addComponents(
+				menuItem("config", options, ul("list.config"), "⚙️"),
+				menuItem("edit", options, ul("list.edit"), "✏️"),
+				menuItem("delete", options, ul("list.delete"), "🗑️").setStyle(
+					Djs.MenuActionItemStyle.Danger
+				)
+			)
+	);
+	if (hasBulkActions) menu.addGroups(bulkGroup(options));
+	return new Djs.ActionRowBuilder<
+		Djs.ButtonBuilder | Djs.OverflowMenuBuilder
+	>().addComponents(
 		data.schedules[scheduleId].active
 			? panelButton("pause", options, ul("list.pause")).setEmoji("⏸️")
 			: panelButton("resume", options, ul("list.resume"))
 					.setEmoji("▶️")
 					.setStyle(Djs.ButtonStyle.Success),
-		panelButton("config", options, ul("list.config")).setEmoji("⚙️"),
-		panelButton("edit", options, ul("list.edit")).setEmoji("✏️"),
-		panelButton("delete", options, ul("list.delete"))
-			.setEmoji("🗑️")
-			.setStyle(Djs.ButtonStyle.Danger),
 		panelButton("done", options, ul("list.done"))
 			.setEmoji("✅")
-			.setStyle(Djs.ButtonStyle.Success)
+			.setStyle(Djs.ButtonStyle.Success),
+		menu
 	);
 }
 
 /** Actions on every schedule */
-function allRow(options: PanelOptions) {
+function bulkGroup(options: PanelOptions) {
 	const { ul } = options;
 	const schedules = Object.values(options.data.schedules);
-	const buttons: Djs.ButtonBuilder[] = [];
+	const group = new Djs.OverflowMenuGroupBuilder().setLabel(ul("list.allSchedules"));
 	if (schedules.some((s) => s.active))
-		buttons.push(panelButton("pauseAll", options, ul("list.pauseAll")).setEmoji("⏸️"));
+		group.addComponents(menuItem("pauseAll", options, ul("list.pauseAll"), "⏸️"));
 	if (schedules.some((s) => !s.active))
-		buttons.push(panelButton("resumeAll", options, ul("list.resumeAll")).setEmoji("▶️"));
-	return buttonRow(
-		...buttons,
-		panelButton("deleteAll", options, ul("list.deleteAll"))
-			.setEmoji("🗑️")
-			.setStyle(Djs.ButtonStyle.Danger)
+		group.addComponents(menuItem("resumeAll", options, ul("list.resumeAll"), "▶️"));
+	return group.addComponents(
+		menuItem("deleteAll", options, ul("list.deleteAll"), "🗑️").setStyle(
+			Djs.MenuActionItemStyle.Danger
+		)
 	);
 }
 

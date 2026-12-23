@@ -154,8 +154,11 @@
   },
   "list": {
     "active": "Actif",
+    "allSchedules": "Tous les cycles",
     "anchor": "Date de début :",
     "block": "Durée d'un bloc :",
+    "blocks_one": "{{count}} bloc",
+    "blocks_other": "{{count}} blocs",
     "closed": "✅ Panneau fermé.",
     "config": "Configurer",
     "confirmDelete": "⚠️ Supprimer **{{scheduleId}}** et tous ses évènements ? Cette action est irréversible.",
@@ -182,7 +185,7 @@
     "resumeAll": "Tout reprendre",
     "select": "Choisir un cycle",
     "start": "Heure du premier bloc :",
-    "upcomingEvents": "Prochains évènements :"
+    "upcomingEvents": "Prochains évènements"
   },
   "location": {
     "string": {

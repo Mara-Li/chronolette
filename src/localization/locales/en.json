@@ -154,8 +154,11 @@
   },
   "list": {
     "active": "Active",
+    "allSchedules": "All cycles",
     "anchor": "Start date:",
     "block": "Bloc duration:",
+    "blocks_one": "{{count}} bloc",
+    "blocks_other": "{{count}} blocs",
     "closed": "✅ Panel closed.",
     "config": "Settings",
     "confirmDelete": "⚠️ Delete **{{scheduleId}}** and all its events? This cannot be undone.",
@@ -182,7 +185,7 @@
     "resumeAll": "Resume all",
     "select": "Choose a cycle",
     "start": "First bloc start time:",
-    "upcomingEvents": "Upcoming events:"
+    "upcomingEvents": "Upcoming events"
   },
   "location": {
     "string": {

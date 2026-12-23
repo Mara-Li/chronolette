@@ -13,7 +13,18 @@ export function flatten(components: { toJSON(): unknown }[]): Json[] {
 	const walk = (items: Json[]): Json[] =>
 		items.flatMap((c) => [
 			c,
-			...walk([...(c.components ?? []), c.accessory, c.component].filter(Boolean)),
+			...walk(
+				[
+					...(c.components ?? []),
+					// Groups of an actions menu, and items of a collapsible
+					...(c.groups ?? []).flatMap((group: Json) => group.components),
+					...(c.type === ComponentType.Collapsible ? c.items : []).flatMap(
+						(item: Json) => item.components
+					),
+					c.accessory,
+					c.component,
+				].filter(Boolean)
+			),
 		]);
 	return walk(components.map((c) => c.toJSON()));
 }

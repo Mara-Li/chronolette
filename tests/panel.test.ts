@@ -1,4 +1,4 @@
-import { ComponentType } from "discord.js";
+import { ComponentType, MenuActionItemStyle } from "discord.js";
 import { describe, expect, it } from "vitest";
 import { buildSchedulePanel, scheduleLabels } from "../src/commands/schedule/panel";
 import type { EventGuildData, Schedule } from "../src/interfaces";
@@ -95,10 +95,10 @@ describe("buildSchedulePanel", () => {
 	it("hides the navigation when there is only one schedule", () => {
 		expect(ids(render(guildData(1, 2), "cycle-0"))).toEqual([
 			"schedule:pause:cycle-0",
+			"schedule:done:cycle-0",
 			"schedule:config:cycle-0",
 			"schedule:edit:cycle-0",
 			"schedule:delete:cycle-0",
-			"schedule:done:cycle-0",
 		]);
 	});
 
@@ -133,6 +133,39 @@ describe("buildSchedulePanel", () => {
 	it("remembers that a schedule was asked", () => {
 		const customIds = ids(render(guildData(2, 2), "cycle-1", { isSingle: true }));
 		expect(customIds.every((id) => id.endsWith(":cycle-1:single"))).toBe(true);
+	});
+
+	it("groups the other actions in a menu, the irreversible ones being highlighted", () => {
+		const menu = render(guildData(2, 2), "cycle-1").find(
+			(c) => c.type === ComponentType.OverflowMenu
+		);
+		expect(menu.groups.map((g: { label: string }) => g.label)).toEqual([
+			"cycle-1",
+			"Tous les cycles",
+		]);
+		const danger = menu.groups
+			.flatMap((g: { components: unknown[] }) => g.components)
+			.filter((c: { style?: number }) => c.style === MenuActionItemStyle.Danger);
+		expect(ids(danger)).toEqual([
+			"schedule:delete:cycle-1",
+			"schedule:deleteAll:cycle-1",
+		]);
+	});
+
+	it("folds the blocks and the upcoming events, with a summary", () => {
+		const items = (data: EventGuildData) =>
+			render(data, "cycle-0").find((c) => c.type === ComponentType.Collapsible).items;
+		const [blocks, upcoming] = items(guildData(1, 2));
+		expect(blocks).toMatchObject({ label: "2 blocs", description: "0-label, 1-label" });
+		expect(upcoming).toMatchObject({
+			label: "Prochains évènements",
+			description: "0-label",
+		});
+		expect(blocks.expanded || upcoming.expanded).toBeFalsy();
+		expect(items({ ...guildData(1, 1), events: {} })).toMatchObject([
+			{ label: "1 bloc" },
+			{ description: "Aucun évènement à venir." },
+		]);
 	});
 
 	it("ignores the expired banners without cover", () => {
