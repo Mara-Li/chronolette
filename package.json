@@ -42,7 +42,7 @@
 		"cron-validator": "^1.4.0",
 		"cross-env": "^10.1.0",
 		"dedent": "^1.7.2",
-		"discord.js": "^14.28.1",
+		"discord.js": "^14.29.0",
 		"enmap": "npm:@dicelette/enmap@^6.1.6",
 		"esbuild-fix-imports-plugin": "^1.0.23",
 		"esbuild-plugin-tsconfig-paths": "^1.0.2",
