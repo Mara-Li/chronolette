@@ -63,8 +63,8 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 		.setPlaceholder(ul("modals.description"));
 	if (description) descriptionInput.setValue(description);
 
-	const modal = new Djs.ModalBuilder()
-		// Bound to the blocks as displayed: another client may change them meanwhile
+	// Bound to the blocks as displayed: another client may change them meanwhile
+	return new Djs.ModalBuilder()
 		.setCustomId(wizardId("block", state, index, state.revision ?? 0))
 		.setTitle(ul("wizard.block", { index }))
 		.addLabelComponents(
@@ -87,13 +87,6 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 						.setFileTypes(...BANNER_EXTENSIONS)
 				)
 		);
-	if (label && ownEntry(state.banners, label))
-		modal.addLabelComponents(
-			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.removeBanner"))
-				.setCheckboxComponent((input) => input.setCustomId("removeBanner"))
-		);
-	return modal;
 }
 
 export function buildStartDateModal(state: WizardState, ul: TFunction) {
@@ -210,8 +203,19 @@ function buildBlock(state: WizardState, ul: TFunction) {
 
 /** The actions losing something, kept away from the other ones */
 function blockMenu(state: WizardState, ul: TFunction) {
+	const { current, labels, banners, revision = 0 } = state;
+	const group = new Djs.OverflowMenuGroupBuilder();
+	if (ownEntry(banners, labels[current - 1]))
+		// Bound to the displayed block: an outdated panel must not change another one
+		group.addComponents(
+			menuItem(
+				wizardId("removeBanner", state, current, revision),
+				ul("wizard.removeBanner"),
+				"🖼️"
+			)
+		);
 	return new Djs.OverflowMenuBuilder().addGroups(
-		new Djs.OverflowMenuGroupBuilder().addComponents(
+		group.addComponents(
 			menuItem(wizardId("remove", state), ul("wizard.remove"), "🗑️").setStyle(
 				Djs.MenuActionItemStyle.Danger
 			),

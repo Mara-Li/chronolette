@@ -493,7 +493,7 @@
     "ongoingOff": "Its event will not be created: the first one will be the next bloc.",
     "ongoingOn": "Its event will start one minute after the creation, and end at the planned time.",
     "remove": "Delete this bloc",
-    "removeBanner": "Remove the current banner",
+    "removeBanner": "Remove the banner",
     "select": "Choose a bloc",
     "startDate": "Start date",
     "startDateHelp": "Format: YYYY-MM-DD",
