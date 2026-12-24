@@ -204,10 +204,10 @@ function buildBlock(state: WizardState, ul: TFunction) {
 /** The actions losing something, kept away from the other ones */
 function blockMenu(state: WizardState, ul: TFunction) {
 	const { current, labels, banners, revision = 0 } = state;
-	const group = new Djs.OverflowMenuGroupBuilder();
+	const deletion = new Djs.OverflowMenuGroupBuilder().setLabel(ul("list.delete"));
 	if (ownEntry(banners, labels[current - 1]))
 		// Bound to the displayed block: an outdated panel must not change another one
-		group.addComponents(
+		deletion.addComponents(
 			menuItem(
 				wizardId("removeBanner", state, current, revision),
 				ul("wizard.removeBanner"),
@@ -215,10 +215,12 @@ function blockMenu(state: WizardState, ul: TFunction) {
 			)
 		);
 	return new Djs.OverflowMenuBuilder().addGroups(
-		group.addComponents(
+		deletion.addComponents(
 			menuItem(wizardId("remove", state), ul("wizard.remove"), "🗑️").setStyle(
 				Djs.MenuActionItemStyle.Danger
-			),
+			)
+		),
+		new Djs.OverflowMenuGroupBuilder().addComponents(
 			menuItem(wizardId("cancel", state), ul("common.cancel"), "✖️")
 		)
 	);

@@ -110,7 +110,10 @@ describe("wizard panel", () => {
 			ids(list).map((id) => id.split(":")[1]);
 		const menu = components.find((c) => c.type === ComponentType.OverflowMenu);
 		expect(components.find((c) => c.type === ComponentType.Button).label).toBe("a");
-		expect(actionsOf(menu.groups[0].components)).toEqual(["remove", "cancel"]);
+		expect(menu.groups[0].label).toBe("Supprimer");
+		expect(
+			menu.groups.map((g: { components: never[] }) => actionsOf(g.components))
+		).toEqual([["remove"], ["cancel"]]);
 		expect(actionsOf(components)).toEqual([
 			"modify",
 			"add",
