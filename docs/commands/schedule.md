@@ -38,7 +38,7 @@ For each bloc (up to 20), a modal will prompt for:
 The wizard stays in a single message, that shows the current bloc:
 
 - **Menu** — choose the bloc to display, once there are at least two of them
-- **Edit** — change the displayed bloc, with the button next to its title
+- **Title of the bloc** — click on it to change the label, the description or the banner
 - **Add a bloc** — open the modal of a new bloc, added at the end
 - **Summary** — check everything; for a new cycle, the settings and the start date can still be changed there
 - **Create the current bloc** — in the summary of a new cycle, only when a bloc has already started (e.g., a cycle starting today at `00:00`). Off by default: the first event is then the next bloc. When on, the event of the current bloc starts one minute after the creation, and ends at the planned time

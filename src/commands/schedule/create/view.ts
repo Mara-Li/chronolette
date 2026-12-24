@@ -16,6 +16,7 @@ import {
 	BANNER_EXTENSIONS,
 	COLORS,
 	MAX_BLOCKS,
+	MAX_BUTTON_LABEL,
 	type ScheduleSettings,
 	WIZARD_PREFIX,
 	type WizardAction,
@@ -175,17 +176,20 @@ function buildBlock(state: WizardState, ul: TFunction) {
 	const label = labels[current - 1];
 	const description = ownEntry(state.descriptions, label);
 
+	// The title of the block is the button to edit it; it is repeated in full if it is cut there
+	const isCut = label.length > MAX_BUTTON_LABEL;
 	const container = new Djs.ContainerBuilder()
 		.setAccentColor(COLORS.info)
 		.addTextDisplayComponents(title(state, ul, ul("wizard.step", { current, total })))
-		.addSectionComponents(
-			new Djs.SectionBuilder()
-				.addTextDisplayComponents(
-					text(`### ${label}\n${description || `-# ${ul("wizard.noDescription")}`}`)
-				)
-				.setButtonAccessory(
-					wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️")
-				)
+		.addActionRowComponents(
+			buttonRow(
+				wizardButton("modify", state, truncate(label, MAX_BUTTON_LABEL)).setEmoji("✏️")
+			)
+		)
+		.addTextDisplayComponents(
+			text(
+				`${isCut ? `### ${label}\n` : ""}${description || `-# ${ul("wizard.noDescription")}`}`
+			)
 		);
 	const gallery = bannerGallery([label], state.banners);
 	if (gallery) container.addMediaGalleryComponents(gallery);

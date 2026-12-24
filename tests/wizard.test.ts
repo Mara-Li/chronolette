@@ -99,13 +99,12 @@ describe("wizard panel", () => {
 		]);
 	});
 
-	it("puts the edition next to the block, and the losing actions in a menu", () => {
+	it("uses the title of the block as its edit button, and the losing actions in a menu", () => {
 		const components = flatten(buildWizardPanel(wizard(["a"]), ul, "fr"));
 		const actionsOf = (list: Parameters<typeof ids>[0]) =>
 			ids(list).map((id) => id.split(":")[1]);
-		const section = components.find((c) => c.type === ComponentType.Section);
 		const menu = components.find((c) => c.type === ComponentType.OverflowMenu);
-		expect(actionsOf([section.accessory])).toEqual(["modify"]);
+		expect(components.find((c) => c.type === ComponentType.Button).label).toBe("a");
 		expect(actionsOf(menu.groups[0].components)).toEqual(["remove", "cancel"]);
 		expect(actionsOf(components)).toEqual([
 			"modify",
@@ -114,6 +113,15 @@ describe("wizard panel", () => {
 			"remove",
 			"cancel",
 		]);
+	});
+
+	it("shows the title in full when it is too long for the button", () => {
+		const content = (label: string) =>
+			flatten(buildWizardPanel(wizard([label]), ul, "fr"))
+				.map((c) => c.content ?? "")
+				.join();
+		expect(content("a".repeat(80))).not.toContain("a".repeat(80));
+		expect(content("a".repeat(81))).toContain(`### ${"a".repeat(81)}`);
 	});
 
 	it("only asks for a block when there are none", () => {
