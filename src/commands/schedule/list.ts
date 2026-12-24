@@ -70,7 +70,7 @@ export async function handleList(
 	return interaction.reply(render(interaction, client, id, !!id));
 }
 
-/** Handle the buttons, the select menu and the modal of the panel */
+/** Handle the buttons, the actions menu, the select menu and the modal of the panel */
 export async function handleListComponent(
 	interaction: PanelInteraction,
 	client: EClient
@@ -140,7 +140,7 @@ export async function handleListComponent(
 				)
 			);
 		case "edit":
-			if (!interaction.isButton()) return;
+			if (!interaction.isButton() && !interaction.isMenuActionItem()) return;
 			return startEdition(interaction, client, data!.schedules[scheduleId]);
 		case "delete":
 			return interaction.update(show(scheduleId, "one"));

@@ -38,11 +38,12 @@ For each bloc (up to 20), a modal will prompt for:
 The wizard stays in a single message, that shows the current bloc:
 
 - **Menu** — choose the bloc to display, once there are at least two of them
-- **Edit** / **Delete this bloc** — change the displayed bloc
+- **Title of the bloc** — click on it to change the label, the description or the banner
 - **Add a bloc** — open the modal of a new bloc, added at the end
 - **Summary** — check everything; for a new cycle, the settings and the start date can still be changed there
 - **Create the current bloc** — in the summary of a new cycle, only when a bloc has already started (e.g., a cycle starting today at `00:00`). Off by default: the first event is then the next bloc. When on, the event of the current bloc starts one minute after the creation, and ends at the planned time
-- **Cancel** — leave without saving anything
+- **Delete** — in the menu next to the buttons: the **Banner** of the displayed bloc, when it has one, or the **Bloc** itself
+- **Cancel** — leave without saving anything; in the same menu while a bloc is displayed, else a button
 
 The cycle is only saved when you **Confirm** the summary. After that, the bot saves the cycle and immediately starts maintaining the future event buffer.
 
@@ -60,23 +61,25 @@ A wizard in progress is kept if the bot restarts. When the bot starts, the ones 
 The bot replies with a panel showing one cycle at a time, green when active and grey when paused. Use the menu to display another one. For each cycle you'll see:
 
 - **Schedule ID** — the name of the cycle, to open it directly with the `id` option
-- **Labels** — the event titles in this cycle, with the start of their description
 - **Bloc duration** — interval between events
 - **Event duration**
 - **Start time** and time zone
 - **Start date** (anchor)
 - **Location** — channel or external text
-- **Banners** — the images of the cycle, when still available
+
+Two sections are folded, click on them to see their content:
+
+- **Blocs** — the event titles in this cycle, with the start of their description, and their banners when still available
 - **Upcoming events** — next 5 scheduled occurrences
 
-Members with the **Manage Events** permission can also use the buttons of the panel:
+Members with the **Manage Events** permission can also use the actions of the panel. **Pause** / **Resume** and **Done**, which closes the panel, are buttons; the other ones are in the menu next to them:
 
 - **Pause** / **Resume** — stop or restart the creation of events; the existing ones remain in Discord
 - **Settings** — edit the timing and the location in a modal; the upcoming events are recreated if the bloc duration, the start time or the time zone changes
 - **Edit blocs** — change the labels, descriptions and banners in the wizard, which starts from the existing blocs; the upcoming events are recreated once confirmed
 - **Delete** — delete the cycle with its current and upcoming events, after a confirmation. If some of them can't be deleted (e.g., missing permission), the bot tells how many are left: delete them from Discord
 
-Without `id`, and with at least two cycles, other buttons act on all of them at once:
+Without `id`, and with at least two cycles, the menu also has actions on all of them at once:
 
 - **Pause all** / **Resume all**
 - **Delete all** — delete every cycle with its events, after a confirmation. The events that were not created by the bot are kept

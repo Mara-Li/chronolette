@@ -36,6 +36,14 @@ export function buttonRow(...buttons: Djs.ButtonBuilder[]) {
 	return new Djs.ActionRowBuilder<Djs.ButtonBuilder>().addComponents(...buttons);
 }
 
+/** An action of an overflow menu */
+export function menuItem(customId: string, label: string, emoji: string) {
+	return new Djs.MenuActionItemBuilder()
+		.setCustomId(customId)
+		.setLabel(label)
+		.setEmoji({ name: emoji });
+}
+
 /** A single short message in a container, used to close a panel */
 export function notice(content: string, color = COLORS.info) {
 	return new Djs.ContainerBuilder()

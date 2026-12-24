@@ -154,8 +154,11 @@
   },
   "list": {
     "active": "Actif",
+    "allSchedules": "Tous les cycles",
     "anchor": "Date de début :",
     "block": "Durée d'un bloc :",
+    "blocks_one": "{{count}} bloc",
+    "blocks_other": "{{count}} blocs",
     "closed": "✅ Panneau fermé.",
     "config": "Configurer",
     "confirmDelete": "⚠️ Supprimer **{{scheduleId}}** et tous ses évènements ? Cette action est irréversible.",
@@ -182,7 +185,7 @@
     "resumeAll": "Tout reprendre",
     "select": "Choisir un cycle",
     "start": "Heure du premier bloc :",
-    "upcomingEvents": "Prochains évènements :"
+    "upcomingEvents": "Prochains évènements"
   },
   "location": {
     "string": {
@@ -489,8 +492,8 @@
     "ongoingExpired": "⏳ Le bloc en cours a changé avant la confirmation : son évènement n'a pas été créé.",
     "ongoingOff": "Son évènement ne sera pas créé : le premier sera celui du bloc suivant.",
     "ongoingOn": "Son évènement commencera une minute après la création, et finira à l'heure prévue.",
-    "remove": "Supprimer ce bloc",
-    "removeBanner": "Retirer la bannière actuelle",
+    "remove": "Bloc",
+    "removeBanner": "Bannière",
     "select": "Choisir un bloc",
     "startDate": "Date de début",
     "startDateHelp": "Format : AAAA-MM-JJ",

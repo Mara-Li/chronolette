@@ -3,9 +3,12 @@ import type { ParseKeys, TFunction } from "i18next";
 import type parse from "parse-duration";
 import type { LimitedMap } from "./limitedMap";
 
+/** Click on a button, or on an action of a menu */
+export type ClickInteraction = Djs.ButtonInteraction | Djs.MenuActionItemInteraction;
+
 /** Interactions triggered by a component or a modal of the bot */
 export type PanelInteraction =
-	Djs.ButtonInteraction | Djs.StringSelectMenuInteraction | Djs.ModalSubmitInteraction;
+	ClickInteraction | Djs.StringSelectMenuInteraction | Djs.ModalSubmitInteraction;
 
 export type PanelAction =
 	| "select"
@@ -29,6 +32,7 @@ export type WizardAction =
 	| "modify"
 	| "add"
 	| "remove"
+	| "removeBanner"
 	| "blocks"
 	| "summary"
 	| "settings"

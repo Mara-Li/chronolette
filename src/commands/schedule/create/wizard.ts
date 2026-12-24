@@ -17,6 +17,7 @@ import {
 } from "@/commands/schedule/config";
 import { deleteFutureEvents } from "@/commands/schedule/events";
 import {
+	type ClickInteraction,
 	COLORS,
 	type CommittedWizard,
 	type ConfigValues,
@@ -80,7 +81,7 @@ export async function startCreation(
 
 /** Start the edition of the blocks of a schedule, from the existing ones */
 export async function startEdition(
-	interaction: Djs.ButtonInteraction,
+	interaction: ClickInteraction,
 	client: EClient,
 	schedule: Schedule
 ) {
@@ -101,7 +102,7 @@ export async function startEdition(
 }
 
 function newState(
-	interaction: Djs.ChatInputCommandInteraction | Djs.ButtonInteraction,
+	interaction: Djs.ChatInputCommandInteraction | ClickInteraction,
 	client: EClient,
 	values: Partial<WizardState> & Pick<WizardState, "zone">
 ) {
@@ -166,6 +167,18 @@ export function removeBlock(state: WizardState) {
 	state.current = Math.max(1, Math.min(state.current, state.labels.length));
 }
 
+/**
+ * Remove the banner of the block `index` (1-based), and display this block.
+ * Nothing changes if the blocks are not the ones of `revision` anymore.
+ */
+export function removeBanner(state: WizardState, index: number, revision: number) {
+	const label: string | undefined = state.labels[index - 1];
+	if (label === undefined || revision !== (state.revision ?? 0)) return;
+	delete state.banners[label];
+	state.revision = revision + 1;
+	state.current = index;
+}
+
 /** Handle the buttons and the modals of the wizard */
 export async function handleWizard(interaction: PanelInteraction, client: EClient) {
 	const [, action, userId, startedAt, index, revision] = interaction.customId.split(
@@ -225,6 +238,10 @@ export async function handleWizard(interaction: PanelInteraction, client: EClien
 			return interaction.showModal(buildBlockModal(state, state.labels.length + 1, ul));
 		case "remove":
 			removeBlock(state);
+			break;
+		case "removeBanner":
+			// From an outdated panel, it is only refreshed
+			removeBanner(state, Number(index), Number(revision));
 			break;
 		case "summary":
 		case "blocks":
@@ -305,12 +322,9 @@ export function saveBlock(
 
 	// The descriptions and banners are stored by label: move them when it is renamed
 	const oldLabel = state.labels[index - 1] ?? label;
-	const removeBanner =
-		interaction.fields.fields.has("removeBanner") &&
-		interaction.fields.getCheckbox("removeBanner");
+	// The field can't be prefilled: left empty, the current banner is kept
 	const banner =
-		getUploadedBanner(interaction).banner ??
-		(removeBanner ? undefined : ownEntry(state.banners, oldLabel));
+		getUploadedBanner(interaction).banner ?? ownEntry(state.banners, oldLabel);
 	delete state.descriptions[oldLabel];
 	delete state.banners[oldLabel];
 	if (description) state.descriptions[label] = description;
@@ -328,7 +342,7 @@ export function saveBlock(
 
 /** Create or update the schedule with the content of the wizard */
 async function confirmWizard(
-	interaction: Djs.ButtonInteraction,
+	interaction: ClickInteraction,
 	client: EClient,
 	state: WizardState
 ) {
@@ -367,7 +381,7 @@ function consumeWizard(client: EClient, state: WizardState) {
 }
 
 async function commitWizard(
-	interaction: Djs.ButtonInteraction,
+	interaction: ClickInteraction,
 	client: EClient,
 	state: WizardState,
 	ul: TFunction

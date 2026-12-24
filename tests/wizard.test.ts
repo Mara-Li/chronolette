@@ -10,8 +10,15 @@ const { wizardKey } = await import("../src/interfaces/constant");
 const { buildBlockModal, buildWizardPanel, wizardId } = await import(
 	"../src/commands/schedule/create/view"
 );
-const { handleWizard, pruneWizards, removeBlock, saveBlock, saveSettings, startEdition } =
-	await import("../src/commands/schedule/create/wizard");
+const {
+	handleWizard,
+	pruneWizards,
+	removeBanner,
+	removeBlock,
+	saveBlock,
+	saveSettings,
+	startEdition,
+} = await import("../src/commands/schedule/create/wizard");
 
 const banner = { url: "https://cdn.discordapp.com/a.png", contentType: "image/png" };
 
@@ -38,13 +45,11 @@ function wizard(labels: string[], extra: Partial<WizardState> = {}) {
 	} as WizardState;
 }
 
-function submit(label: string, description = "", removeBanner?: boolean) {
+function submit(label: string, description = "") {
 	const values: Record<string, string> = { label, description };
 	return {
 		fields: {
-			fields: new Map(removeBanner === undefined ? [] : [["removeBanner", {}]]),
 			getTextInputValue: (id: string) => values[id],
-			getCheckbox: () => removeBanner,
 			getUploadedFiles: () => null,
 		},
 	} as unknown as ModalSubmitInteraction;
@@ -99,6 +104,34 @@ describe("wizard panel", () => {
 		]);
 	});
 
+	it("uses the title of the block as its edit button, and the losing actions in a menu", () => {
+		const components = flatten(buildWizardPanel(wizard(["a"]), ul, "fr"));
+		const actionsOf = (list: Parameters<typeof ids>[0]) =>
+			ids(list).map((id) => id.split(":")[1]);
+		const menu = components.find((c) => c.type === ComponentType.OverflowMenu);
+		expect(components.find((c) => c.type === ComponentType.Button).label).toBe("a");
+		expect(menu.groups[0].label).toBe("Supprimer");
+		expect(
+			menu.groups.map((g: { components: never[] }) => actionsOf(g.components))
+		).toEqual([["remove"], ["cancel"]]);
+		expect(actionsOf(components)).toEqual([
+			"modify",
+			"add",
+			"summary",
+			"remove",
+			"cancel",
+		]);
+	});
+
+	it("shows the title in full when it is too long for the button", () => {
+		const content = (label: string) =>
+			flatten(buildWizardPanel(wizard([label]), ul, "fr"))
+				.map((c) => c.content ?? "")
+				.join();
+		expect(content("a".repeat(80))).not.toContain("a".repeat(80));
+		expect(content("a".repeat(81))).toContain(`### ${"a".repeat(81)}`);
+	});
+
 	it("only asks for a block when there are none", () => {
 		expect(actions(wizard([]))).toEqual(["add", "settings", "cancel"]);
 	});
@@ -139,9 +172,14 @@ describe("wizard panel", () => {
 		vi.useRealTimers();
 	});
 
-	it("builds the modal of empty and filled blocks", () => {
+	it("only offers to remove the banner of a block which has one", () => {
+		const state = wizard(["a", "b"], { banners: { a: banner } });
+		expect(actions(state)).toContain("removeBanner");
+		expect(actions({ ...state, current: 2 })).not.toContain("removeBanner");
+	});
+
+	it("builds the modal of a block", () => {
 		const empty = flatten([buildBlockModal(wizard([]), 1, ul)]);
-		expect(empty.some((c) => c.type === ComponentType.Checkbox)).toBe(false);
 		expect(empty.find((c) => c.type === ComponentType.FileUpload).file_types).toEqual([
 			".png",
 			".jpg",
@@ -151,7 +189,8 @@ describe("wizard panel", () => {
 		const filled = flatten([
 			buildBlockModal(wizard(["a"], { banners: { a: banner } }), 1, ul),
 		]);
-		expect(filled.some((c) => c.type === ComponentType.Checkbox)).toBe(true);
+		// The banner is removed from the panel, not from the modal
+		expect(filled.some((c) => c.type === ComponentType.Checkbox)).toBe(false);
 	});
 });
 
@@ -161,19 +200,19 @@ describe("saveBlock", () => {
 			banners: { a: banner },
 			descriptions: { a: "old" },
 		});
-		expect(saveBlock(submit("c", "new", false), state, 1, ul)).toBeUndefined();
+		expect(saveBlock(submit("c", "new"), state, 1, ul)).toBeUndefined();
 		expect(state.labels).toEqual(["c", "b"]);
 		expect(state.banners).toEqual({ c: banner });
 		expect(state.descriptions).toEqual({ c: "new" });
 	});
 
-	it("removes the description and the banner", () => {
+	it("removes an emptied description, but keeps the banner", () => {
 		const state = wizard(["a"], {
 			banners: { a: banner },
 			descriptions: { a: "old" },
 		});
-		saveBlock(submit("a", "", true), state, 1, ul);
-		expect(state.banners).toEqual({});
+		saveBlock(submit("a", ""), state, 1, ul);
+		expect(state.banners).toEqual({ a: banner });
 		expect(state.descriptions).toEqual({});
 	});
 
@@ -186,7 +225,7 @@ describe("saveBlock", () => {
 
 describe("uploaded banner", () => {
 	const upload = (file: object) => {
-		const interaction = submit("a", "new", false);
+		const interaction = submit("a", "new");
 		interaction.fields.getUploadedFiles = (() => ({ first: () => file })) as never;
 		return interaction;
 	};
@@ -234,13 +273,14 @@ describe("saved wizards", () => {
 	const click = async (
 		wizards: ReturnType<typeof database>,
 		state: WizardState,
-		action: "select" | "ongoing" | "remove" | "cancel",
+		action: "select" | "ongoing" | "remove" | "removeBanner" | "cancel",
 		values: string[] = [],
-		index?: number
+		index?: number,
+		revision?: number
 	) => {
 		const update = vi.fn();
 		const interaction = {
-			customId: wizardId(action, state, index),
+			customId: wizardId(action, state, index, revision),
 			guild: { id: state.guildId },
 			guildId: state.guildId,
 			user: { id: state.userId },
@@ -271,6 +311,22 @@ describe("saved wizards", () => {
 		});
 		await click(wizards, state, "cancel");
 		expect(wizards.rows.size).toBe(0);
+	});
+
+	it("removes the banner of the displayed block", async () => {
+		const state = wizard(["a", "b"], {
+			banners: { a: banner, b: banner },
+			descriptions: { a: "text" },
+		});
+		const key = wizardKey(state.guildId, state.userId);
+		const wizards = database(state);
+		await click(wizards, state, "removeBanner", [], 1, 0);
+		expect(wizards.get(key)).toMatchObject({
+			labels: ["a", "b"],
+			descriptions: { a: "text" },
+			current: 1,
+		});
+		expect(wizards.get(key)?.banners).toEqual({ b: banner });
 	});
 
 	it("doesn't overwrite a draft started during the confirmation", async () => {
@@ -341,6 +397,16 @@ describe("blocks", () => {
 		expect(state.labels).toEqual(["b", "c"]);
 		expect(saveBlock(submit("c revised"), state, 2, ul, 1)).toBeUndefined();
 		expect(state.labels).toEqual(["b", "c revised"]);
+	});
+
+	it("doesn't remove a banner from an outdated panel", () => {
+		const state = wizard(["a", "b"], { banners: { a: banner, b: banner } });
+		removeBlock(state);
+		// Displayed for "a" at the index 1, which is now "b"
+		removeBanner(state, 1, 0);
+		expect(state.banners).toEqual({ b: banner });
+		removeBanner(state, 1, 1);
+		expect(state.banners).toEqual({});
 	});
 
 	it("doesn't read the keys inherited by the records", () => {

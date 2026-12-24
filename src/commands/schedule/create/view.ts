@@ -6,6 +6,7 @@ import {
 	bannerGallery,
 	button,
 	buttonRow,
+	menuItem,
 	separator,
 	text,
 	truncate,
@@ -15,6 +16,7 @@ import {
 	BANNER_EXTENSIONS,
 	COLORS,
 	MAX_BLOCKS,
+	MAX_BUTTON_LABEL,
 	type ScheduleSettings,
 	WIZARD_PREFIX,
 	type WizardAction,
@@ -61,8 +63,8 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 		.setPlaceholder(ul("modals.description"));
 	if (description) descriptionInput.setValue(description);
 
-	const modal = new Djs.ModalBuilder()
-		// Bound to the blocks as displayed: another client may change them meanwhile
+	// Bound to the blocks as displayed: another client may change them meanwhile
+	return new Djs.ModalBuilder()
 		.setCustomId(wizardId("block", state, index, state.revision ?? 0))
 		.setTitle(ul("wizard.block", { index }))
 		.addLabelComponents(
@@ -85,13 +87,6 @@ export function buildBlockModal(state: WizardState, index: number, ul: TFunction
 						.setFileTypes(...BANNER_EXTENSIONS)
 				)
 		);
-	if (label && ownEntry(state.banners, label))
-		modal.addLabelComponents(
-			new Djs.LabelBuilder()
-				.setLabel(ul("wizard.removeBanner"))
-				.setCheckboxComponent((input) => input.setCustomId("removeBanner"))
-		);
-	return modal;
 }
 
 export function buildStartDateModal(state: WizardState, ul: TFunction) {
@@ -174,11 +169,20 @@ function buildBlock(state: WizardState, ul: TFunction) {
 	const label = labels[current - 1];
 	const description = ownEntry(state.descriptions, label);
 
+	// The title of the block is the button to edit it; it is repeated in full if it is cut there
+	const isCut = label.length > MAX_BUTTON_LABEL;
 	const container = new Djs.ContainerBuilder()
 		.setAccentColor(COLORS.info)
+		.addTextDisplayComponents(title(state, ul, ul("wizard.step", { current, total })))
+		.addActionRowComponents(
+			buttonRow(
+				wizardButton("modify", state, truncate(label, MAX_BUTTON_LABEL)).setEmoji("✏️")
+			)
+		)
 		.addTextDisplayComponents(
-			title(state, ul, ul("wizard.step", { current, total })),
-			text(`### ${label}\n${description || `-# ${ul("wizard.noDescription")}`}`)
+			text(
+				`${isCut ? `### ${label}\n` : ""}${description || `-# ${ul("wizard.noDescription")}`}`
+			)
 		);
 	const gallery = bannerGallery([label], state.banners);
 	if (gallery) container.addMediaGalleryComponents(gallery);
@@ -186,19 +190,40 @@ function buildBlock(state: WizardState, ul: TFunction) {
 	container.addSeparatorComponents(separator());
 	if (total > 1) container.addActionRowComponents(blockSelect(state, ul));
 	container.addActionRowComponents(
-		buttonRow(
-			wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
-			wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️")
-		),
-		buttonRow(
+		new Djs.ActionRowBuilder<Djs.ButtonBuilder | Djs.OverflowMenuBuilder>().addComponents(
 			wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary)
 				.setEmoji("➕")
 				.setDisabled(total >= MAX_BLOCKS),
 			wizardButton("summary", state, ul("wizard.summary"), Djs.ButtonStyle.Success),
-			cancelButton(state, ul)
+			blockMenu(state, ul)
 		)
 	);
 	return [container];
+}
+
+/** The actions losing something, kept away from the other ones */
+function blockMenu(state: WizardState, ul: TFunction) {
+	const { current, labels, banners, revision = 0 } = state;
+	const deletion = new Djs.OverflowMenuGroupBuilder().setLabel(ul("list.delete"));
+	if (ownEntry(banners, labels[current - 1]))
+		// Bound to the displayed block: an outdated panel must not change another one
+		deletion.addComponents(
+			menuItem(
+				wizardId("removeBanner", state, current, revision),
+				ul("wizard.removeBanner"),
+				"🖼️"
+			)
+		);
+	return new Djs.OverflowMenuBuilder().addGroups(
+		deletion.addComponents(
+			menuItem(wizardId("remove", state), ul("wizard.remove"), "🗑️").setStyle(
+				Djs.MenuActionItemStyle.Danger
+			)
+		),
+		new Djs.OverflowMenuGroupBuilder().addComponents(
+			menuItem(wizardId("cancel", state), ul("common.cancel"), "✖️")
+		)
+	);
 }
 
 /** Menu to display another block: there are never more than the 25 options allowed */

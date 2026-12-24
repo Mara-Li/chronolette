@@ -154,8 +154,11 @@
   },
   "list": {
     "active": "Active",
+    "allSchedules": "All cycles",
     "anchor": "Start date:",
     "block": "Bloc duration:",
+    "blocks_one": "{{count}} bloc",
+    "blocks_other": "{{count}} blocs",
     "closed": "✅ Panel closed.",
     "config": "Settings",
     "confirmDelete": "⚠️ Delete **{{scheduleId}}** and all its events? This cannot be undone.",
@@ -182,7 +185,7 @@
     "resumeAll": "Resume all",
     "select": "Choose a cycle",
     "start": "First bloc start time:",
-    "upcomingEvents": "Upcoming events:"
+    "upcomingEvents": "Upcoming events"
   },
   "location": {
     "string": {
@@ -489,8 +492,8 @@
     "ongoingExpired": "⏳ The current bloc changed before the confirmation: its event was not created.",
     "ongoingOff": "Its event will not be created: the first one will be the next bloc.",
     "ongoingOn": "Its event will start one minute after the creation, and end at the planned time.",
-    "remove": "Delete this bloc",
-    "removeBanner": "Remove the current banner",
+    "remove": "Bloc",
+    "removeBanner": "Banner",
     "select": "Choose a bloc",
     "startDate": "Start date",
     "startDateHelp": "Format: YYYY-MM-DD",

@@ -91,6 +91,8 @@ export const BULK_ACTIONS: PanelAction[] = [
 
 /** Upcoming events displayed in the panel of a schedule */
 export const MAX_UPCOMING = 5;
+/** Characters allowed by Discord in the label of a button */
+export const MAX_BUTTON_LABEL = 80;
 /** Options allowed by Discord in a select menu */
 export const MAX_SELECT_OPTIONS = 25;
 /** A V2 message holds at most 4000 characters, shared by all its text components. */

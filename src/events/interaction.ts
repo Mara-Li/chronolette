@@ -43,6 +43,7 @@ export default (client: EClient): void => {
 			}
 		} else if (
 			interaction.isButton() ||
+			interaction.isMenuActionItem() ||
 			interaction.isStringSelectMenu() ||
 			interaction.isModalSubmit()
 		) {
