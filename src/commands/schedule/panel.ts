@@ -2,7 +2,14 @@ import * as Djs from "discord.js";
 import humanizeDuration from "humanize-duration";
 import type { TFunction } from "i18next";
 import { DateTime } from "luxon";
-import { bannerGallery, button, buttonRow, text, truncate } from "@/commands/components";
+import {
+	bannerGallery,
+	button,
+	buttonRow,
+	menuItem,
+	text,
+	truncate,
+} from "@/commands/components";
 import { normalizeLocale } from "@/duration";
 import {
 	COLORS,
@@ -197,16 +204,13 @@ function panelButton(
 	return button(panelId(action, scheduleId, isSingle), label);
 }
 
-function menuItem(
+function panelItem(
 	action: PanelAction,
 	{ scheduleId, isSingle }: PanelOptions,
 	label: string,
 	emoji: string
 ) {
-	return new Djs.MenuActionItemBuilder()
-		.setCustomId(panelId(action, scheduleId, isSingle))
-		.setLabel(label)
-		.setEmoji({ name: emoji });
+	return menuItem(panelId(action, scheduleId, isSingle), label, emoji);
 }
 
 /** The most common actions as buttons, and the other ones in a menu */
@@ -216,9 +220,9 @@ function actionRow(options: PanelOptions, hasBulkActions: boolean) {
 		new Djs.OverflowMenuGroupBuilder()
 			.setLabel(truncate(scheduleId, 80))
 			.addComponents(
-				menuItem("config", options, ul("list.config"), "⚙️"),
-				menuItem("edit", options, ul("list.edit"), "✏️"),
-				menuItem("delete", options, ul("list.delete"), "🗑️").setStyle(
+				panelItem("config", options, ul("list.config"), "⚙️"),
+				panelItem("edit", options, ul("list.edit"), "✏️"),
+				panelItem("delete", options, ul("list.delete"), "🗑️").setStyle(
 					Djs.MenuActionItemStyle.Danger
 				)
 			)
@@ -245,11 +249,11 @@ function bulkGroup(options: PanelOptions) {
 	const schedules = Object.values(options.data.schedules);
 	const group = new Djs.OverflowMenuGroupBuilder().setLabel(ul("list.allSchedules"));
 	if (schedules.some((s) => s.active))
-		group.addComponents(menuItem("pauseAll", options, ul("list.pauseAll"), "⏸️"));
+		group.addComponents(panelItem("pauseAll", options, ul("list.pauseAll"), "⏸️"));
 	if (schedules.some((s) => !s.active))
-		group.addComponents(menuItem("resumeAll", options, ul("list.resumeAll"), "▶️"));
+		group.addComponents(panelItem("resumeAll", options, ul("list.resumeAll"), "▶️"));
 	return group.addComponents(
-		menuItem("deleteAll", options, ul("list.deleteAll"), "🗑️").setStyle(
+		panelItem("deleteAll", options, ul("list.deleteAll"), "🗑️").setStyle(
 			Djs.MenuActionItemStyle.Danger
 		)
 	);

@@ -38,11 +38,12 @@ For each bloc (up to 20), a modal will prompt for:
 The wizard stays in a single message, that shows the current bloc:
 
 - **Menu** — choose the bloc to display, once there are at least two of them
-- **Edit** / **Delete this bloc** — change the displayed bloc
+- **Edit** — change the displayed bloc, with the button next to its title
 - **Add a bloc** — open the modal of a new bloc, added at the end
 - **Summary** — check everything; for a new cycle, the settings and the start date can still be changed there
 - **Create the current bloc** — in the summary of a new cycle, only when a bloc has already started (e.g., a cycle starting today at `00:00`). Off by default: the first event is then the next bloc. When on, the event of the current bloc starts one minute after the creation, and ends at the planned time
-- **Cancel** — leave without saving anything
+- **Delete this bloc** — remove the displayed bloc; in the menu next to the buttons
+- **Cancel** — leave without saving anything; in the same menu while a bloc is displayed, else a button
 
 The cycle is only saved when you **Confirm** the summary. After that, the bot saves the cycle and immediately starts maintaining the future event buffer.
 

@@ -99,6 +99,23 @@ describe("wizard panel", () => {
 		]);
 	});
 
+	it("puts the edition next to the block, and the losing actions in a menu", () => {
+		const components = flatten(buildWizardPanel(wizard(["a"]), ul, "fr"));
+		const actionsOf = (list: Parameters<typeof ids>[0]) =>
+			ids(list).map((id) => id.split(":")[1]);
+		const section = components.find((c) => c.type === ComponentType.Section);
+		const menu = components.find((c) => c.type === ComponentType.OverflowMenu);
+		expect(actionsOf([section.accessory])).toEqual(["modify"]);
+		expect(actionsOf(menu.groups[0].components)).toEqual(["remove", "cancel"]);
+		expect(actionsOf(components)).toEqual([
+			"modify",
+			"add",
+			"summary",
+			"remove",
+			"cancel",
+		]);
+	});
+
 	it("only asks for a block when there are none", () => {
 		expect(actions(wizard([]))).toEqual(["add", "settings", "cancel"]);
 	});

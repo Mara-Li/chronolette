@@ -6,6 +6,7 @@ import {
 	bannerGallery,
 	button,
 	buttonRow,
+	menuItem,
 	separator,
 	text,
 	truncate,
@@ -176,9 +177,15 @@ function buildBlock(state: WizardState, ul: TFunction) {
 
 	const container = new Djs.ContainerBuilder()
 		.setAccentColor(COLORS.info)
-		.addTextDisplayComponents(
-			title(state, ul, ul("wizard.step", { current, total })),
-			text(`### ${label}\n${description || `-# ${ul("wizard.noDescription")}`}`)
+		.addTextDisplayComponents(title(state, ul, ul("wizard.step", { current, total })))
+		.addSectionComponents(
+			new Djs.SectionBuilder()
+				.addTextDisplayComponents(
+					text(`### ${label}\n${description || `-# ${ul("wizard.noDescription")}`}`)
+				)
+				.setButtonAccessory(
+					wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️")
+				)
 		);
 	const gallery = bannerGallery([label], state.banners);
 	if (gallery) container.addMediaGalleryComponents(gallery);
@@ -186,19 +193,27 @@ function buildBlock(state: WizardState, ul: TFunction) {
 	container.addSeparatorComponents(separator());
 	if (total > 1) container.addActionRowComponents(blockSelect(state, ul));
 	container.addActionRowComponents(
-		buttonRow(
-			wizardButton("modify", state, ul("wizard.modify")).setEmoji("✏️"),
-			wizardButton("remove", state, ul("wizard.remove")).setEmoji("🗑️")
-		),
-		buttonRow(
+		new Djs.ActionRowBuilder<Djs.ButtonBuilder | Djs.OverflowMenuBuilder>().addComponents(
 			wizardButton("add", state, ul("wizard.add"), Djs.ButtonStyle.Primary)
 				.setEmoji("➕")
 				.setDisabled(total >= MAX_BLOCKS),
 			wizardButton("summary", state, ul("wizard.summary"), Djs.ButtonStyle.Success),
-			cancelButton(state, ul)
+			blockMenu(state, ul)
 		)
 	);
 	return [container];
+}
+
+/** The actions losing something, kept away from the other ones */
+function blockMenu(state: WizardState, ul: TFunction) {
+	return new Djs.OverflowMenuBuilder().addGroups(
+		new Djs.OverflowMenuGroupBuilder().addComponents(
+			menuItem(wizardId("remove", state), ul("wizard.remove"), "🗑️").setStyle(
+				Djs.MenuActionItemStyle.Danger
+			),
+			menuItem(wizardId("cancel", state), ul("common.cancel"), "✖️")
+		)
+	);
 }
 
 /** Menu to display another block: there are never more than the 25 options allowed */
