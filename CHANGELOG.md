@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.4.0](https://github.com/Mara-Li/chronolette/compare/1.3.0...1.4.0) (2026-12-26)
+
+### Features
+
+* **menu:** enhance schedule panel with actions menu ([#5](https://github.com/Mara-Li/chronolette/issues/5)) ([196daa9](https://github.com/Mara-Li/chronolette/commit/196daa901dc1c99ffd0b306fa1ddb085606b0fee))
+
 ## [1.3.0](https://github.com/Mara-Li/chronolette/compare/1.2.0...1.3.0) (2026-12-21)
 
 ### Features
